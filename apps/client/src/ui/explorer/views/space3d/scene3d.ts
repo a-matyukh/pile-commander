@@ -1,4 +1,5 @@
 import {
+	Box3,
 	BoxGeometry,
 	CircleGeometry,
 	DirectionalLight,
@@ -55,6 +56,7 @@ import { create_floor_grid, type FloorGrid } from './floor_grid'
 import { create_ground, type Ground } from './ground'
 import { plan_detail, scale_for, start_scale, type FaceState } from './detail'
 import { MIN_HOME_SCALE, px_per_unit, start_frame } from './home'
+import { focus_radius } from './focus'
 import { card_heights } from './stack'
 import { is_interrupted_error, page_visible } from '@/store/helpers/fsErrors'
 import type { LabelSpot, Scene3D, SceneFloor, SceneFrame, SceneItem, SceneOptions } from './types'
@@ -947,12 +949,21 @@ export function create_scene3d(container: HTMLElement, options: SceneOptions): S
 		away = true
 		const size = Math.max(live.item.w, live.item.h) * U
 		const model = live.item.kind === 'model'
-		void fly_to({
-			target: item_center(live),
-			radius: size * (model ? 2.3 : 2) + 0.3,
-			phi: (model ? 58 : 24) * DEG,
-			theta: current_pose().theta,
-		})
+		const target = item_center(live)
+		const phi = (model ? 58 : 24) * DEG
+		const theta = current_pose().theta
+		const box = (part: Object3D, turn = 0) => {
+			const { min, max } = new Box3().setFromObject(part)
+			return { min: min.sub(target), max: max.sub(target), turn }
+		}
+		// what a narrow view has to show: the ring, the card or the model as it is turned, and the "⋯" by a model's top right
+		const ring = box(live.ring)
+		const body = box(live.hit!, live.spin?.rotation.y)
+		const badge = new Vector3(ring.max.x, body.max.y, 0)
+		const boxes = [ring, body, { min: badge, max: badge, turn: 0 }]
+		const view = { fov: camera.fov * DEG, aspect: camera.aspect, height: view_h }
+		const radius = focus_radius(size * (model ? 2.3 : 2) + 0.3, boxes, view, phi, theta)
+		void fly_to({ target, radius, phi, theta })
 	}
 
 	function fly_into(key: string): Promise<void> {
