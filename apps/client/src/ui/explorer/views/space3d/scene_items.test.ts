@@ -75,6 +75,11 @@ describe('what the 3D scene draws for a folder', () => {
 		expect(c.paper).toBe('#FFFFFF')
 	})
 
+	test('a clear color stays clear: the scene draws such a note as its text alone', () => {
+		const [title] = to_scene_items([file('Title.md', { is_preview: true, background: 'transparent' })], look({ note: '# Harbor' }))
+		expect(title).toMatchObject({ kind: 'note', paper: 'transparent' })
+	})
+
 	test('a .md the board shows as a file is a file card here too', () => {
 		const [item] = to_scene_items([file('Readme.md')], look())
 		expect(item).toMatchObject({ kind: 'file', label: 'Readme.md' })

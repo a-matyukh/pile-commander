@@ -37,6 +37,7 @@ import {
 	darken,
 	fit_picture,
 	icon_image,
+	lighten,
 	load_picture,
 	paint_file,
 	paint_floor,
@@ -47,6 +48,7 @@ import {
 	shadow_texture,
 	type Painter,
 } from './paint'
+import { color_parts } from './color'
 import { folder_shape, ring_geometry, rounded_rect, slab } from './shapes'
 import { dispose_tree, fit_model, load_model, release_models, retain_models } from './models'
 import { create_floor_grid, type FloorGrid } from './floor_grid'
@@ -112,6 +114,8 @@ type Live = {
 	ring_k: number
 	/** Height of the visual above its bottom, units */
 	top: number
+	/** How solid its card is, 0–1: its shadow is as strong, and a clear one hides no label */
+	solid: number
 	spin: Group | null
 	appear: number
 	faces: Face[]
@@ -353,6 +357,7 @@ export function create_scene3d(container: HTMLElement, options: SceneOptions): S
 			lift: 0,
 			ring_k: 0,
 			top: 0,
+			solid: 1,
 			spin: null,
 			appear: 1,
 			faces: [],
@@ -405,17 +410,22 @@ export function create_scene3d(container: HTMLElement, options: SceneOptions): S
 		for (const skeleton of skeletons) skeleton.dispose()
 	}
 
-	/** A flat card: the face drawn by `painter` on top, `side` around */
-	function card(live: Live, depth: number, radius_px: number, side: string, painter: Painter, transparent = false): Face {
+	/**
+	 * A flat card: the face drawn by `painter` on top, `side` around. Below 1,
+	 * `solid` makes it see-through: what the face leaves unpainted shows what is
+	 * behind it, and the sides are that opaque (none at 0)
+	 */
+	function card(live: Live, depth: number, radius_px: number, side: string, painter: Painter, solid = 1): Face {
 		const { w, h } = live.item
 		const face = new Face(w, h, anisotropy, live.level)
 		face.paint(painter)
 		live.faces.push(face)
+		const transparent = solid < 1
 		const top = new MeshBasicMaterial({ map: face.texture, toneMapped: false, transparent })
 		face.bind(top)
 		const mesh = new Mesh(slab(rounded_rect(w * U, h * U, radius_px * U), w * U, h * U, depth), [
 			top,
-			new MeshStandardMaterial({ color: side, roughness: 0.85, transparent, opacity: transparent ? 0.6 : 1 }),
+			solid ? new MeshStandardMaterial({ color: side, roughness: 0.85, transparent, opacity: solid }) : hidden,
 		])
 		mesh.userData.key = live.item.key
 		live.body.add(mesh)
@@ -437,7 +447,15 @@ export function create_scene3d(container: HTMLElement, options: SceneOptions): S
 	function build_note(live: Live) {
 		const it = live.item
 		const paper = it.paper ?? '#FFF1B8'
-		card(live, DEPTH.note, 6, darken(paper, 0.12), paint_note({ lines: it.lines ?? [], paper, font: options.font }))
+		const { hex, alpha } = color_parts(paper)
+		const painter = paint_note({ lines: it.lines ?? [], paper: alpha ? paper : 'transparent', font: options.font })
+		const face = card(live, DEPTH.note, 6, darken(hex, 0.12), painter, alpha)
+		if (alpha === 1) return
+		// as on the board: a clear note is its text alone, with no card and no shadow
+		live.solid = alpha
+		// drawn after the shadows on the floor, and hides nothing drawn after it
+		live.hit!.renderOrder = 2
+		face.see_through()
 	}
 
 	function build_image(live: Live) {
@@ -495,8 +513,10 @@ export function create_scene3d(container: HTMLElement, options: SceneOptions): S
 	function build_folder(live: Live) {
 		const it = live.item
 		const tint = it.tint ?? null
-		// white, or its cover's color, as on the board; its view's color is the icon's
-		const fill = it.fill ?? null
+		// white, or its cover's color, as on the board; its view's color is the icon's.
+		// A clear cover is no cover, a half-clear one is as it looks on white
+		const { hex, alpha } = color_parts(it.fill ?? 'transparent')
+		const fill = alpha === 1 ? it.fill! : alpha ? lighten(hex, 1 - alpha) : null
 		const base = fill ? darken(fill, 0.07) : COLORS.folder
 		const flap = fill ?? COLORS.folder_flap
 		const side = fill ? darken(fill, 0.16) : COLORS.folder_side
@@ -526,7 +546,7 @@ export function create_scene3d(container: HTMLElement, options: SceneOptions): S
 		let icon: HTMLImageElement | null = null
 		let failed = !!it.failed
 		let share: number | null = null
-		const status = card(live, DEPTH.status, 12, '#E6E4DF', paint_status({ icon, text: options.text.loading, share, failed, font: options.font }), true)
+		const status = card(live, DEPTH.status, 12, '#E6E4DF', paint_status({ icon, text: options.text.loading, share, failed, font: options.font }), 0.6)
 		const status_mesh = live.hit!
 		const repaint = () =>
 			status.paint(paint_status({ icon, text: failed ? options.text.failed : options.text.loading, share, failed, font: options.font }))
@@ -799,7 +819,7 @@ export function create_scene3d(container: HTMLElement, options: SceneOptions): S
 			const f = Math.min(1, height / 2.5)
 			const grow = 1.12 * (1 + f * 0.3)
 			live.shadow.scale.set(live.item.w * U * grow, live.item.h * U * grow, 1)
-			;(live.shadow.material as MeshBasicMaterial).opacity = (card ? 0.55 : 0.65) * (1 - f * 0.6)
+			;(live.shadow.material as MeshBasicMaterial).opacity = (card ? 0.55 : 0.65) * (1 - f * 0.6) * live.solid
 
 			const guide = dragging || (key === primary && live.base > 0.25)
 			live.line.visible = live.dot.visible = guide && live.base > 0.01
@@ -1190,7 +1210,7 @@ export function create_scene3d(container: HTMLElement, options: SceneOptions): S
 		for (const key of frame.labels.keys()) if (!lives.has(key)) frame.labels.delete(key)
 		// a ray per label against every item: fine for a usual folder, skipped for crowded ones
 		const hits: Object3D[] = []
-		if (lives.size <= 60) for (const live of lives.values()) if (live.hit) hits.push(live.hit)
+		if (lives.size <= 60) for (const live of lives.values()) if (live.hit && live.solid) hits.push(live.hit)
 		for (const live of lives.values()) {
 			const it = live.item
 			const cx = live.root.position.x

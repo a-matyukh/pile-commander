@@ -26,7 +26,7 @@ export type SceneItem = {
 	h: number
 	/** Height of the item's bottom above the floor, px; null: the default for its kind */
 	z: number | null
-	/** note: its text line by line, as the board shows it; `paper` is the note's color */
+	/** note: its text line by line, as the board shows it; `paper` is the note's color: with a clear one its text has no card under it */
 	lines?: NoteLine[]
 	paper?: string
 	/** folder or file: its color, null for a plain one */

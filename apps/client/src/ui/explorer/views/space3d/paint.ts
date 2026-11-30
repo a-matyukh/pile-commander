@@ -1,5 +1,6 @@
 import { getIcon } from '@iconify/vue'
 import { CanvasTexture, SRGBColorSpace, type MeshBasicMaterial } from 'three'
+import { color_parts } from './color'
 import { limiter } from './limiter'
 import { gif_fullest_frame } from './gif'
 import { storage_fetch } from '@/services/cloud/storageFetch'
@@ -84,6 +85,11 @@ export class Face {
 	/** The material that shows the face: it gets the new texture when the resolution changes */
 	bind(material: MeshBasicMaterial) {
 		this.material = material
+	}
+
+	/** What the painter leaves unpainted hides nothing behind it */
+	see_through() {
+		if (this.material) this.material.depthWrite = false
 	}
 
 	paint(painter: Painter) {
@@ -527,17 +533,9 @@ export function paint_floor(o: { x0: number; y0: number; step: number }): Painte
 	}
 }
 
-let probe: CanvasRenderingContext2D | null = null
-
-/** Any CSS color as #rrggbb (a note's color may be "white" or rgb(…)); black when unreadable */
+/** Any CSS color as #rrggbb (a note's color may be "white" or rgb(…)), without its transparency; black when unreadable */
 export function to_hex(color: string): string {
-	if (/^#[0-9a-f]{6}$/i.test(color)) return color
-	probe ??= document.createElement('canvas').getContext('2d')
-	if (!probe) return '#000000'
-	probe.fillStyle = '#000000'
-	probe.fillStyle = color
-	const value = probe.fillStyle
-	return /^#[0-9a-f]{6}$/i.test(value) ? value : '#000000'
+	return color_parts(color).hex
 }
 
 /** `color` mixed with black: 0 keeps the color, 1 is black */
