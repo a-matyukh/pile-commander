@@ -3,6 +3,8 @@ import { CanvasTexture, SRGBColorSpace, type MeshBasicMaterial } from 'three'
 import { color_parts } from './color'
 import { limiter } from './limiter'
 import { gif_fullest_frame } from './gif'
+import { layout_table, line_width } from './note_table'
+import type { NoteLine, NoteRun, NoteTable } from './types'
 import { storage_fetch } from '@/services/cloud/storageFetch'
 
 /**
@@ -23,6 +25,8 @@ export const COLORS = {
 	muted: '#9A9893',
 	accent: '#378ADD',
 	danger: '#A32D2D',
+	/** The line under a row of a note's table, as on the board */
+	table_line: '#E5E7EB',
 	/** A folder without a cover is white, as the board's tile; its back and tab a shade darker */
 	folder: '#EFEDE8',
 	folder_flap: '#FFFFFF',
@@ -334,10 +338,108 @@ const NOTE_TYPE = [
 	{ size: 15, weight: 600 },
 ]
 
-type Run = { text: string; bold?: boolean; italic?: boolean; strike?: boolean; code?: boolean; color?: string; mark?: string }
+/** A run's font in a line of this size and weight */
+const run_font = (run: NoteRun, size: number, weight: number, family: string) =>
+	`${run.italic ? 'italic ' : ''}${run.bold ? 700 : weight} ${run.code ? size * 0.88 : size}px ${run.code ? 'ui-monospace, Menlo, monospace' : family}`
+
+/** A word of a note, or a space between two, in its run's style */
+type Word = { text: string; run: NoteRun; width: number }
+
+/** A line's words, measured: it breaks between them */
+function words_of(ctx: CanvasRenderingContext2D, runs: readonly NoteRun[], font: (run: NoteRun) => string): Word[] {
+	const words: Word[] = []
+	for (const run of runs) {
+		ctx.font = font(run)
+		for (const piece of run.text.split(/(\s+)/)) {
+			if (piece) words.push({ text: piece, run, width: ctx.measureText(piece).width })
+		}
+	}
+	return words
+}
+
+/** A word where it stands in a line of `size` type: its highlight, its letters, the line through it */
+function draw_word(ctx: CanvasRenderingContext2D, { text, run, width }: Word, x: number, top: number, size: number, font: string) {
+	if (run.mark) {
+		ctx.fillStyle = run.mark
+		ctx.fillRect(x, top - size * 0.08, width, size * 1.2)
+	}
+	if (run.code) {
+		ctx.fillStyle = 'rgba(0, 0, 0, .06)'
+		ctx.fillRect(x, top - size * 0.08, width, size * 1.2)
+	}
+	ctx.font = font
+	ctx.fillStyle = run.color ?? COLORS.text
+	ctx.fillText(text, x, top + (run.code ? size * 0.06 : 0))
+	if (run.strike && text.trim()) {
+		ctx.fillRect(x, top + size * 0.55, width, Math.max(1, size * 0.07))
+	}
+}
+
+/**
+ * A note's table in board px. Its type and the space between columns are the
+ * board's; its rows are as much closer together as a note's lines are here.
+ * A table too wide for its card gets smaller type, `smallest` at the least
+ */
+const TABLE = { size: 12, smallest: 8, gap: 12, pad: 6 }
+
+/** How much of a cell's spare width is left of its text */
+const SPARE_LEFT = { left: 0, center: 0.5, right: 1 }
+
+/**
+ * A note's table from `y` down, as wide as the note's text; what is wider
+ * even in the smallest type is cut at its edge. A line that does not fit in
+ * the card is left out, as a note's. Gives back where the table ends
+ */
+function paint_table(ctx: CanvasRenderingContext2D, table: NoteTable, y: number, o: { left: number; right: number; bottom: number; s: number; font: string; line: string }): number {
+	const room = o.right - o.left
+	const font = (run: NoteRun, r: number, size: number) => run_font(run, size, r ? 400 : 600, o.font)
+	const lay = (size: number) =>
+		layout_table(table.rows.map((row, r) => row.map(runs => words_of(ctx, runs, run => font(run, r, size)))), room, (size * TABLE.gap) / TABLE.size)
+	const smallest = TABLE.smallest * o.s
+	let size = TABLE.size * o.s
+	let laid = lay(size)
+	// letters do not shrink in proportion: the first guess may still be a little wide
+	for (let n = 0; n < 3 && laid.width > room + 0.5 && size > smallest; n++) {
+		size = Math.max(smallest, (size * room) / laid.width)
+		laid = lay(size)
+	}
+	const step = size * 1.5
+	const pad = (size * TABLE.pad) / TABLE.size
+	const line_h = Math.max(1, Math.round(o.s))
+	ctx.save()
+	if (laid.width > room + 0.5) {
+		ctx.beginPath()
+		ctx.rect(0, 0, o.right, o.bottom)
+		ctx.clip()
+	}
+	for (const [r, row] of laid.rows.entries()) {
+		const count = row.reduce((most, lines) => Math.max(most, lines.length), 0)
+		row.forEach((lines, c) => {
+			const column = laid.columns[c]
+			// a header stands on the last line of its row, a cell under it starts on the first
+			let top = y + pad + (r ? 0 : (count - lines.length) * step)
+			for (const line of lines) {
+				if (top + step > o.bottom) break
+				let x = o.left + column.x + (column.width - line_width(line)) * SPARE_LEFT[table.align[c] ?? 'left']
+				for (const word of line) {
+					draw_word(ctx, word, x, top + (step - size) / 2, size, font(word.run, r, size))
+					x += word.width
+				}
+				top += step
+			}
+		})
+		y += pad * 2 + count * step
+		if (r < laid.rows.length - 1 && y < o.bottom) {
+			ctx.fillStyle = o.line
+			ctx.fillRect(o.left, Math.round(y) - line_h, room, line_h)
+		}
+	}
+	ctx.restore()
+	return y
+}
 
 /** A note: its text as the board shows it, line after line until the card is full, with its colors, highlights and emphasis */
-export function paint_note(o: { lines: { text: string; level: number; gap?: boolean; runs?: Run[] }[]; paper: string; font: string }): Painter {
+export function paint_note(o: { lines: NoteLine[]; paper: string; font: string }): Painter {
 	return (ctx, W, H, s) => {
 		// the whole canvas: the rounded card cuts the corners
 		ctx.fillStyle = o.paper
@@ -351,21 +453,20 @@ export function paint_note(o: { lines: { text: string; level: number; gap?: bool
 				y += 7 * s
 				continue
 			}
+			if (line.table) {
+				// on a clear note what is not painted is black (color.ts): a light line would get dark edges from it
+				const rule = o.paper === 'transparent' ? COLORS.border : COLORS.table_line
+				y = paint_table(ctx, line.table, y, { left: pad, right, bottom: H - pad + 1, s, font: o.font, line: rule })
+				continue
+			}
 			const type = NOTE_TYPE[line.level] ?? NOTE_TYPE[0]
 			const size = type.size * s
 			const step = size * 1.5
 			if (y + step > H - pad + 1) break
-			const font = (run: Run) => `${run.italic ? 'italic ' : ''}${run.bold ? 700 : type.weight} ${run.code ? size * 0.88 : size}px ${run.code ? 'ui-monospace, Menlo, monospace' : o.font}`
+			const font = (run: NoteRun) => run_font(run, size, type.weight, o.font)
 			// words, each in its run's style; a line breaks between them
-			const words: { text: string; run: Run; width: number }[] = []
-			for (const run of line.runs ?? [{ text: line.text }]) {
-				ctx.font = font(run)
-				for (const piece of run.text.split(/(\s+)/)) {
-					if (piece) words.push({ text: piece, run, width: ctx.measureText(piece).width })
-				}
-			}
+			const words = words_of(ctx, line.runs ?? [{ text: line.text }], font)
 			let x = pad
-			const top = () => y + (step - size) / 2
 			for (const word of words) {
 				const space = /^\s+$/.test(word.text)
 				if (x + word.width > right && x > pad && !space) {
@@ -374,21 +475,7 @@ export function paint_note(o: { lines: { text: string; level: number; gap?: bool
 					if (y + step > H - pad + 1) break
 				}
 				if (space && x === pad) continue
-				const r = word.run
-				if (r.mark) {
-					ctx.fillStyle = r.mark
-					ctx.fillRect(x, top() - size * 0.08, word.width, size * 1.2)
-				}
-				if (r.code) {
-					ctx.fillStyle = 'rgba(0, 0, 0, .06)'
-					ctx.fillRect(x, top() - size * 0.08, word.width, size * 1.2)
-				}
-				ctx.font = font(r)
-				ctx.fillStyle = r.color ?? COLORS.text
-				ctx.fillText(word.text, x, top() + (r.code ? size * 0.06 : 0))
-				if (r.strike && !space) {
-					ctx.fillRect(x, top() + size * 0.55, word.width, Math.max(1, size * 0.07))
-				}
+				draw_word(ctx, word, x, y + (step - size) / 2, size, font(word.run))
 				x += word.width
 			}
 			y += step

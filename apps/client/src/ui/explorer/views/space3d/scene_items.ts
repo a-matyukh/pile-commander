@@ -1,9 +1,10 @@
 import { is_pile_image_token } from '@pile-commander/file-manager'
+import { Marked, type Tokens } from 'marked'
 import type { FolderContainerWidgetChild, ModelCameraState } from '@/domain/Widget'
 import { board_position, board_size, image_shows_preview, is_note_widget } from '@/services/board/layout'
 import { get_media_kind } from '@/services/board/media'
 import { isImageBackground, resolveWidgetBackground } from '@/ui/workspace/folder-container/widgets/resolveBackground'
-import type { NoteLine, NoteRun, SceneItem } from './types'
+import type { NoteLine, NoteRun, NoteTable, SceneItem } from './types'
 
 /**
  * What the scene draws for the open folder's items. Places and sizes are the
@@ -141,17 +142,71 @@ export function note_runs(line: string): NoteRun[] {
 
 const runs_line = (runs: NoteRun[], level: number): NoteLine => ({ text: runs.map(r => r.text).join('').trim(), level, runs })
 
+/** Reads tables as the board does: both ask marked where one is, where it ends and what its cells are */
+const table_reader = new Marked({ gfm: true })
+
+/** What is under a table's header: dashes, with pipes between columns or colons that align them; dashes alone make a heading */
+const UNDER_HEADER = /^(?=.*[|:])[\s|:]*-[\s|:-]*$/
+
+/** A row with the pipes inside its code escaped: there they end no cell, on the board too */
+function keep_code_pipes(row: string): string {
+	// the odd parts are the runs of backticks; a run as long as the first one closes the code
+	const parts = row.split(/(`+)/)
+	for (let i = 1; i < parts.length; i += 2) {
+		const close = parts.indexOf(parts[i], i + 1)
+		if (close < 0) continue
+		for (let j = i + 1; j < close; j++) parts[j] = parts[j].replace(/\\?\|/g, '\\|')
+		i = close
+	}
+	return parts.join('')
+}
+
+/**
+ * The table that starts at a line of a note, at most `max` rows of it, and
+ * how many lines it takes: all the rest when it is longer than that, what
+ * comes under it is below the card; null when no table starts there
+ */
+function table_at(lines: readonly string[], at: number, max: number): { table: NoteTable; taken: number } | null {
+	if (!UNDER_HEADER.test(lines[at + 1] ?? '')) return null
+	let end = at + 2
+	while (end < at + 2 + max && lines[end]?.trim()) end++
+	const block = lines.slice(at, end).map(keep_code_pipes).join('\n')
+	// the line break is part of it: a block of code right under the table is known by its own
+	const token = table_reader.lexer(end < lines.length ? block + '\n' : block)[0]
+	if (token?.type !== 'table') return null
+	const { align, header, rows, raw } = token as Tokens.Table
+	const cell = ({ text }: Tokens.TableCell) => note_runs(text.replace(/<br\s*\/?>/gi, '\n'))
+	const taken = raw.trimEnd().split('\n').length
+	const longer = taken === end - at && !!lines[end]?.trim()
+	return { table: { align, rows: [header, ...rows].map(row => row.map(cell)) }, taken: longer ? Infinity : taken }
+}
+
+/** A line that opens a block of code or ends it, and what follows its marks: a closing one has nothing there */
+const FENCE = /^ {0,3}(`{3,}(?=[^`]*$)|~{3,})\s*(\S?)/
+
 /**
  * A note's card, as the board shows the note: its lines as they are, a
- * heading larger, a list item with its mark, an empty line a gap. No title
- * is made up and no file name added: an empty note is an empty card
+ * heading larger, a list item with its mark, a table as a table, an empty
+ * line a gap. No title is made up and no file name added: an empty note is
+ * an empty card
  */
-export function note_lines(text: string | null, max = 40): NoteLine[] {
+export function note_lines(text: string | null, { max = 40, tables = true } = {}): NoteLine[] {
 	const out: NoteLine[] = []
-	for (const raw of (text ?? '').split('\n')) {
-		if (out.length >= max) break
+	const lines = (text ?? '').split('\n')
+	let fence = ''
+	for (let i = 0; i < lines.length && out.length < max; i++) {
+		const raw = lines[i]
 		if (!raw.trim()) {
 			if (out.length && !out[out.length - 1].gap) out.push({ text: '', level: 0, gap: true })
+			continue
+		}
+		const [, marks, rest] = FENCE.exec(raw) ?? []
+		if (marks && !fence) fence = marks
+		else if (marks?.startsWith(fence) && !rest) fence = ''
+		const found = tables && !fence ? table_at(lines, i, max - out.length) : null
+		if (found) {
+			out.push({ text: '', level: 0, table: found.table })
+			i += found.taken - 1
 			continue
 		}
 		const heading = /^\s*(#{1,6})\s+(.*)$/.exec(raw)
@@ -225,7 +280,8 @@ export function to_scene_items(
 		const label = name ?? child.name
 		if (child.type !== 'file') return { ...base, kind: 'folder', tint: glyph.color ?? null, fill: cover_color(cover), icon: glyph.icon, label }
 		if (is_note_widget(child)) {
-			return { ...base, kind: 'note', lines: note_lines(note), paper: paper(child) }
+			// a .txt is not markdown: the board shows a table's pipes there as they are written
+			return { ...base, kind: 'note', lines: note_lines(note, { tables: child.name.endsWith('.md') }), paper: paper(child) }
 		}
 		if (image_shows_preview(child)) {
 			return { ...base, kind: 'image', url: url || null, tone: TONES[hash(child.name) % TONES.length], gif: /\.gif$/i.test(child.name) }

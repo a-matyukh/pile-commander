@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import type { FolderContainerWidgetChild } from '@/domain/Widget'
 import { board_position, DEFAULT_SIZE, IMAGE_DEFAULT_SIZE, NOTE_DEFAULT_SIZE } from '@/services/board/layout'
 import { note_lines, note_runs, orbit_theta, plain_line, to_scene_items, with_theta, type ItemLook } from './scene_items'
+import type { NoteLine } from './types'
 
 type FileChild = Extract<FolderContainerWidgetChild, { type: 'file' }>
 
@@ -169,6 +170,93 @@ describe('a note card read from markdown', () => {
 		expect(plain_line('1. first')).toBe('first')
 		expect(plain_line('see [the plan](https://x.y) and ![cover](c.png)')).toBe('see the plan and cover')
 		expect(plain_line('**bold** _it_ ~~old~~ `code`')).toBe('bold it old code')
+	})
+})
+
+describe("a note's table, as the board shows it", () => {
+	/** A table's cells as plain text */
+	const cells = (line: NoteLine | undefined) => line?.table?.rows.map(row => row.map(cell => cell.map(run => run.text).join('')))
+	/** A note's lines: the text of each, a table's cells */
+	const read = (text: string) => note_lines(text).map(line => cells(line) ?? (line.gap ? null : line.text))
+
+	test('it is one line of the card: its header, its rows, the alignment of its columns; the dashes are gone', () => {
+		const lines = note_lines('**Budget**\n\n| | € |\n|---|---:|\n| Car rental | 320 |\n| **Total** | **1380** |')
+		expect(lines).toEqual([
+			{ text: 'Budget', level: 0, runs: [{ text: 'Budget', bold: true }] },
+			{ text: '', level: 0, gap: true },
+			{
+				text: '',
+				level: 0,
+				table: {
+					align: [null, 'right'],
+					rows: [
+						[[], [{ text: '€' }]],
+						[[{ text: 'Car rental' }], [{ text: '320' }]],
+						[[{ text: 'Total', bold: true }], [{ text: '1380', bold: true }]],
+					],
+				},
+			},
+		])
+	})
+
+	test('a column is aligned as its dashes say; a table needs no pipes at its edges', () => {
+		const [line] = note_lines('a | b | c | d\n:-- | :-: | --: | ---\n1 | 2 | 3 | 4')
+		expect(line.table?.align).toEqual(['left', 'center', 'right', null])
+		expect(cells(line)).toEqual([['a', 'b', 'c', 'd'], ['1', '2', '3', '4']])
+	})
+
+	test('a row has as many cells as the header: what is missing is empty, what is over is gone', () => {
+		expect(read('| a | b |\n|---|---|\n| 1 |\n| 1 | 2 | 3 |\nno pipes')).toEqual([
+			[['a', 'b'], ['1', ''], ['1', '2'], ['no pipes', '']],
+		])
+	})
+
+	test('a pipe in code or after a backslash is text; a <br> breaks the line; styles are drawn', () => {
+		const [line] = note_lines('| Type | Note |\n|---|---|\n| `string | null` | 1 \\| 2 |\n| ``a ` | b`` | one<br>two<br/>three |\n| <span style="color: #3b7a1e">green</span> | see [the plan](https://x.y) |')
+		expect(cells(line)).toEqual([['Type', 'Note'], ['string | null', '1 | 2'], ['a  | b', 'one\ntwo\nthree'], ['green', 'see the plan']])
+		expect(line.table?.rows[1][0]).toEqual([{ text: 'string | null', code: true }])
+		expect(line.table?.rows[3][0]).toEqual([{ text: 'green', color: '#3b7a1e' }])
+	})
+
+	test('it starts right under a text and ends at an empty line, a heading, a list or code', () => {
+		expect(read('Text\n| a | b |\n|---|---|\n| 1 | 2 |\n# Next\nText\n\n| c |\n|---|\n- item')).toEqual([
+			'Text', [['a', 'b'], ['1', '2']], 'Next', 'Text', null, [['c']], '• item',
+		])
+		expect(read('| a | b |\r\n|---|---|\r\n| 1 | 2 |\r\n\r\nafter\r\n')).toEqual([[['a', 'b'], ['1', '2']], null, 'after'])
+		expect(read('| a |\n|---|\n| 1 |\n```\n| b |\n|---|\n```')).toEqual([[['a'], ['1']], '| b |', '|---|'])
+		expect(read('| a |\n|---|\n| 1 |\n```\n\ncode\n```')).toEqual([[['a'], ['1']], null, 'code'])
+	})
+
+	test('what only looks like one stays as it is written', () => {
+		expect(read('a | b\nc | d')).toEqual(['a | b', 'c | d'])
+		expect(read('Title\n---\nText')).toEqual(['Title', '---', 'Text'])
+		expect(read('| a | b | c |\n|---|---|\n| 1 | 2 | 3 |')).toEqual(['| a | b | c |', '|---|---|', '| 1 | 2 | 3 |'])
+		expect(read('- a | b\n|---|---|')).toEqual(['• a | b', '|---|---|'])
+	})
+
+	test('in a block of code it is code, and right after the block it is a table again', () => {
+		const table = '| a | b |\n|---|---|'
+		expect(read('```md\n' + table + '\n```\n' + table)).toEqual(['md', '| a | b |', '|---|---|', [['a', 'b']]])
+		// a block is closed by as many of its own marks, with nothing after them
+		expect(read('~~~~\n```\n~~~\n~~~~ x\n' + table + '\n~~~~\n\n' + table).slice(-2)).toEqual([null, [['a', 'b']]])
+		// three backticks around a word in a line open none
+		expect(read('```x``` text\n' + table)[1]).toEqual([['a', 'b']])
+	})
+
+	test('in a .txt it is not one: the board shows that as it is written', () => {
+		const text = '| a | b |\n|---|---|'
+		const [md, txt] = to_scene_items([file('a.md', { is_preview: true }), file('a.txt', { is_preview: true })], look({ note: text }))
+		expect(md.lines?.map(line => !!line.table)).toEqual([true])
+		expect(txt.lines?.map(line => line.text)).toEqual(['| a | b |', '|---|---|'])
+	})
+
+	test('a long one is read as far as a card can show it, and nothing under it', () => {
+		const rows = Array.from({ length: 100 }, (_, i) => `| ${i} |`).join('\n')
+		const lines = note_lines(`Title\n| n |\n|---|\n${rows}\n\nafter`, { max: 10 })
+		expect(lines.map(line => line.text)).toEqual(['Title', ''])
+		expect(cells(lines[1])).toEqual([['n'], ...Array.from({ length: 9 }, (_, i) => [String(i)])])
+		// one that just fits is followed by the rest of the note
+		expect(note_lines('| n |\n|---|\n| 1 |\n| 2 |\n\nafter', { max: 3 }).map(line => line.text)).toEqual(['', '', 'after'])
 	})
 })
 

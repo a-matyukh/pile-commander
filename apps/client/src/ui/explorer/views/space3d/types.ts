@@ -12,8 +12,11 @@ export type SceneFloor = 'table' | 'infinite'
 /** A piece of a note's line in one style: as the board draws the note's markdown and its colors */
 export type NoteRun = { text: string; bold?: boolean; italic?: boolean; strike?: boolean; code?: boolean; color?: string; mark?: string }
 
-/** A line of a note's card: `level` 1–3 is a heading, 0 plain text; `gap` an empty line between paragraphs; `text` is its runs' text */
-export type NoteLine = { text: string; level: number; gap?: boolean; runs?: NoteRun[] }
+/** A note's table: rows of cells, the header first, each cell its runs; `align` is each column's, null where the note sets none */
+export type NoteTable = { align: ('left' | 'center' | 'right' | null)[]; rows: NoteRun[][][] }
+
+/** A line of a note's card: `level` 1–3 is a heading, 0 plain text; `gap` an empty line between paragraphs; `text` is its runs' text. A `table` stands as one line, with no text of its own */
+export type NoteLine = { text: string; level: number; gap?: boolean; runs?: NoteRun[]; table?: NoteTable }
 
 /** One item of the folder, as the scene draws it */
 export type SceneItem = {
