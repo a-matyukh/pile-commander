@@ -1,6 +1,47 @@
 {
   "entries": [
     {
+      "version": "2.9.0",
+      "date": "2026-12-04",
+      "title": { "ru": "Платные тарифы", "en": "Paid plans" },
+      "text": {
+        "ru": "Free остаётся насовсем, а не пробным периодом. А если нужно больше — платные тарифы: больше места в облаке, файлы крупнее и больше публикаций в Хабе. Тариф выбирается в приложении, оплата открывается в браузере.\n\nЗа год — на 20% дешевле, чем помесячно. Отменить можно в любой момент, а передумали в течение 14 дней после первой оплаты — вернём её полностью.",
+        "en": "Free stays free for good, not a trial. When you need more, there are paid plans: more room in the cloud, larger files and more Hub publications. You choose a plan in the app, and payment opens in your browser.\n\nYearly costs 20% less than monthly. Cancel any time, and if you change your mind within 14 days of the first payment, we refund it in full."
+      }
+    },
+    {
+      "version": "2.9.0",
+      "title": { "ru": "Тариф на странице аккаунта", "en": "Your plan on the account page" },
+      "text": {
+        "ru": "На странице аккаунта видно ваш тариф, когда он продлится и сколько места занято. Если вы уже платите, «Управление подпиской» открывает портал оплаты: там меняют тариф, отменяют подписку и обновляют карту.",
+        "en": "The account page shows your plan, when it renews and how much room is used. If you already pay, Manage subscription opens the billing portal, where you change the plan, cancel or update your card."
+      }
+    },
+    {
+      "version": "2.9.0",
+      "title": { "ru": "Прозрачные заметки в 3D", "en": "Clear notes in 3D" },
+      "text": {
+        "ru": "Заметка с прозрачным фоном в 3D — это её текст, как на доске, а не чёрная карточка.",
+        "en": "A note with a clear background shows in 3D as its text alone, as on the board, not as a black card."
+      }
+    },
+    {
+      "version": "2.9.0",
+      "title": { "ru": "Таблицы в заметках в 3D", "en": "Tables in 3D notes" },
+      "text": {
+        "ru": "Таблица из заметки в 3D рисуется таблицей, а не значками | и ---.",
+        "en": "A table in a note now shows in 3D as a table, not as its | and --- marks."
+      }
+    },
+    {
+      "version": "2.9.0",
+      "title": { "ru": "3D на телефоне", "en": "3D on a phone" },
+      "text": {
+        "ru": "На телефоне, который держат вертикально, камера в 3D останавливается так, чтобы был виден весь элемент, а не только его середина.",
+        "en": "On a phone held upright, the 3D camera stops where the whole item shows, not just its middle."
+      }
+    },
+    {
       "version": "2.8.5",
       "date": "2026-11-27",
       "title": { "ru": "Пустые строки в заметке на месте", "en": "Blank lines stay in notes" },
