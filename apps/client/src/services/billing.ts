@@ -9,7 +9,7 @@ import { open_external } from '@/services/openExternal'
  * Polar sandbox the local backend talks to (pile-commander-product,
  * «Монетизация/План запуска тарифов.md», stage 4.3)
  */
-const LAUNCHED = false
+const LAUNCHED = true
 export const PAYMENTS_OPEN: boolean = LAUNCHED || import.meta.env.VITE_PAYMENTS_OPEN === 'true'
 
 export type PaidPlan = 'pro' | 'studio' | 'max' | 'ultra'

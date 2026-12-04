@@ -11,7 +11,7 @@ const { clientUrl, desktopAppLink } = useAppLinks();
 type Interval = "year" | "month";
 
 /** Until Polar approves the account the paid buttons lead to sign-up */
-const PAYMENTS_OPEN = false;
+const PAYMENTS_OPEN = true;
 
 /** One file size on every paid plan (the plan's open question 1) */
 const PAID_FILE = "1 GB";
