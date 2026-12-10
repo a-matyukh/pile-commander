@@ -166,3 +166,14 @@ The desktop app updates itself when a new release comes out.
 **Use the cloud.** Sign in from the app to sync a folder with the cloud,
 make cloud folders, share them with people, or publish them at a public link.
 Folders on your disk and in the browser keep working without an account.
+
+## License
+
+Pile Commander is source available, not open source. The code is public so
+that anyone can read it and see how the app works and what it does with your
+files. All rights are reserved by KMCN Lab LLC: copying, modifying,
+distributing, or building and running your own copy needs written permission.
+Using the apps and the service is governed by the
+[Terms of Service](https://www.pile-commander.com/terms). Contributions are
+not accepted. The full text is in [LICENSE](LICENSE); questions go to
+support@kmcn-lab.com.
