@@ -47,3 +47,30 @@ describe('pending_entry_xattr: a look in flight seen outside a store', () => {
 		}
 	})
 })
+
+describe('persist_xattr: two writes of one attribute in flight', () => {
+	test('the older answer, arriving last, does not put the newer value back on screen', async () => {
+		const { persist_xattr } = await import('./xattrs')
+		const folder = {
+			id: 'board',
+			xattrs: [],
+			children: [{ id: 'note', xattrs: [{ name: 'position', value: '{"x":0,"y":0}' }] }],
+		} as never as Parameters<typeof persist_xattr>[1]
+		const answers: Array<() => void> = []
+		const fm = { set_xattr: () => new Promise<void>(resolve => answers.push(resolve)) }
+		const shown = () => folder.children!.find(child => child.id === 'note')!.xattrs.find(x => x.name === 'position')!.value
+
+		// what change_position does first: the new place on screen, then the write
+		const write = (value: string) => {
+			folder.children![0]!.xattrs[0]!.value = value
+			return persist_xattr(fm as never, folder, 'note', 'position', value)
+		}
+		const first = write('{"x":1,"y":0}')
+		const second = write('{"x":2,"y":0}')
+		answers[1]!()
+		await second
+		answers[0]!()
+		await first
+		expect(shown()).toBe('{"x":2,"y":0}')
+	})
+})

@@ -318,8 +318,11 @@ export async function persist_xattr(
 	// Invalidate refreshes that raced during the write and may have read a stale snapshot.
 	bump_folder_cache_generation(owner_id)
 
+	// A newer write of the same attribute already shows its value (an arrow
+	// key held down): this older answer must not put the widget back
+	const newer = pending_entry_xattr(id, name)
 	const target = hooks.resolve_folder?.() ?? folder
-	if (target) {
+	if (target && (newer === undefined || newer === value)) {
 		apply_persisted_xattr(target, id, name, value, preview_folders)
 		// New object identity — same trigger path as open_folder / watch refresh.
 		hooks.replace_folder?.(clone_folder_for_cache(target))

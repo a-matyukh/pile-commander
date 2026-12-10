@@ -112,10 +112,10 @@ export function useMoveSelectedWidgets(options: UseMoveSelectedWidgetsOptions) {
 		// Presses that follow each other on the same selection merge into one undo
 		const ids = moves.map(move => move.id)
 		const merge_key = `nudge\0${[...ids].sort().join('\0')}`
+		// All of them move on screen at once and are written side by side: one
+		// after another, a cloud folder showed each widget a round trip late
 		void record_action(ws, { entry_id: ids[0] }, t('undo.nudge'), async (tx) => {
-			for (const move of moves) {
-				await ws.change_position(move.id, move.position, { tx })
-			}
+			await Promise.all(moves.map(move => ws.change_position(move.id, move.position, { tx })))
 		}, { merge_key })
 	}
 
