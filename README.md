@@ -169,7 +169,7 @@ Folders on your disk and in the browser keep working without an account.
 
 ## License
 
-Pile Commander is source available, not open source. The code is public so
+Pile Commander is source available. The code is public so
 that anyone can read it and see how the app works and what it does with your
 files. All rights are reserved by KMCN Lab LLC: copying, modifying,
 distributing, or building and running your own copy needs written permission.
