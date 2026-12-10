@@ -6,7 +6,7 @@
  * a new paragraph (a blank line). A list, a task, a heading or a quote starts
  * by typing its marker at the start of a line, as it did in the file.
  */
-import { Extension } from '@tiptap/core'
+import { Extension, textInputRule } from '@tiptap/core'
 import type { Editor } from '@tiptap/core'
 import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state'
 import type { EditorState, Transaction } from '@tiptap/pm/state'
@@ -168,6 +168,12 @@ export const NoteEditing = Extension.create<NoteEditingOptions>({
 				return true
 			},
 		}
+	},
+
+	// -> becomes an arrow as it is typed; not in code, and Backspace right
+	// after it gives the two characters back (Tiptap's own input rules)
+	addInputRules() {
+		return [textInputRule({ find: /->$/, replace: '→' })]
 	},
 
 	addProseMirrorPlugins() {

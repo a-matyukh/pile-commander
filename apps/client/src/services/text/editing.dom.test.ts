@@ -107,6 +107,36 @@ describe('a marker at the start of a line opens its block', () => {
 	})
 })
 
+describe('-> becomes an arrow', () => {
+	test('as it is typed, anywhere in the text, and the file keeps the arrow', () => {
+		const editor = open('')
+		type(editor, 'конвертация символа стрелки -> готово')
+		expect(markdown(editor)).toBe('конвертация символа стрелки → готово')
+		type(editor, ' a->b')
+		expect(markdown(editor)).toBe('конвертация символа стрелки → готово a→b')
+	})
+
+	test('Backspace right after it gives -> back', () => {
+		const editor = open('')
+		type(editor, 'a ->')
+		press(editor, 'Backspace')
+		expect(markdown(editor)).toBe('a ->')
+	})
+
+	test('stays -> in code, and a dash alone or a > alone stay as they are', () => {
+		const block = open('```\nx\n```')
+		type(block, ' ->')
+		expect(markdown(block)).toBe('```\nx ->\n```')
+		const inline = open('`x`')
+		inline.commands.setTextSelection(3)
+		type(inline, '->')
+		expect(markdown(inline)).toBe('`x->`')
+		const plain = open('')
+		type(plain, 'a - b > c -')
+		expect(markdown(plain)).toBe('a - b > c -')
+	})
+})
+
 describe('Tab and Esc', () => {
 	test('Tab types a Tab in text, which the file keeps at the start of a line', () => {
 		const editor = open('a')
