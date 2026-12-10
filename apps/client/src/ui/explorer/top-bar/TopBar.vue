@@ -13,11 +13,13 @@ import { actions_on_top, explorer_settings, path_on_top } from '@/store/explorer
 import Breadcrumbs from '@/ui/explorer/folder-header/Breadcrumbs.vue'
 import FolderActions from '@/ui/explorer/folder-header/FolderActions.vue'
 import { use_folder_place } from '@/ui/explorer/folder-header/use_folder_place'
+import { use_folder_rename } from '@/ui/explorer/folder-header/use_folder_rename'
 import BookmarksBar from './BookmarksBar.vue'
 import BookmarksDropdown from './BookmarksDropdown.vue'
 
 const narrow = useMediaQuery('(max-width: 767px)')
-const { location, workspace, crumbs, title } = use_folder_place()
+const { location, workspace, crumbs, title, file_id } = use_folder_place()
+const { can_rename, rename } = use_folder_rename(location, workspace, file_id)
 
 const { macOS } = useKbd()
 const overlay = use_overlay_titlebar()
@@ -113,7 +115,7 @@ function go_forward() {
 		</template>
 		<template v-if="path_on_top && title">
 			<div v-if="explorer_settings.bookmarks_visible" class="vsep" />
-			<Breadcrumbs :crumbs="crumbs" :title="title" class="tpath" />
+			<Breadcrumbs :crumbs="crumbs" :title="title" :can_rename="can_rename" class="tpath" @rename="rename" />
 		</template>
 		<div v-if="actions_on_top && workspace && location" class="rg">
 			<FolderActions :workspace="workspace" :folder="location" :name="title" align="end" />

@@ -5,8 +5,10 @@ import { t } from '@/i18n'
 import { actions_on_top, explorer_settings, path_in_header, path_on_top } from '@/store/explorer/settings'
 import Breadcrumbs from './Breadcrumbs.vue'
 import FolderActions from './FolderActions.vue'
+import FolderName from './FolderName.vue'
 import PlaceSubtitle from './PlaceSubtitle.vue'
 import { use_folder_place } from './use_folder_place'
+import { use_folder_rename } from './use_folder_rename'
 
 /**
  * The bar above the folder content: path, title and folder actions, shaped
@@ -14,7 +16,8 @@ import { use_folder_place } from './use_folder_place'
  * holds the actions alone, or goes away when they moved to the top bar too.
  * A page (settings, account, Hub) shows its title and a subtitle
  */
-const { location, page, page_arg, workspace, crumbs, title, folder_name } = use_folder_place()
+const { location, page, page_arg, workspace, crumbs, title, folder_name, file_id } = use_folder_place()
+const { can_rename, rename } = use_folder_rename(location, workspace, file_id)
 
 /** Path and title are shown here; a page shows its title unless the path is on top */
 const shows_place = computed(() => path_in_header.value || (!!page.value && !path_on_top.value))
@@ -32,7 +35,7 @@ const refreshing = computed(() => !!workspace.value && !!location.value
 	<template v-if="visible">
 		<div v-if="shows_place && compact" class="ph0 cp">
 			<div class="hrow">
-				<Breadcrumbs :crumbs="crumbs" :title="title" />
+				<Breadcrumbs :crumbs="crumbs" :title="title" :can_rename="can_rename" @rename="rename" />
 				<Icon v-if="refreshing" icon="tabler:loader-2" class="rfm" :title="t('folder.refreshing')" :aria-label="t('folder.refreshing')" />
 				<FolderActions v-if="workspace && location" :workspace="workspace" :folder="location" :name="folder_name" align="end" />
 			</div>
@@ -45,7 +48,7 @@ const refreshing = computed(() => !!workspace.value && !!location.value
 				<Breadcrumbs v-else :crumbs="crumbs" />
 			</template>
 			<div class="hrow">
-				<div class="ttl">{{ title }}</div>
+				<div class="ttl"><FolderName :name="title" :can_rename="can_rename" @rename="rename" /></div>
 				<Icon v-if="refreshing" icon="tabler:loader-2" class="rfm" :title="t('folder.refreshing')" :aria-label="t('folder.refreshing')" />
 				<FolderActions v-if="workspace && location" :workspace="workspace" :folder="location" :name="folder_name" align="end" />
 			</div>
@@ -101,13 +104,18 @@ const refreshing = computed(() => !!workspace.value && !!location.value
 	margin-top: 4px;
 }
 .ttl {
+	display: flex;
 	font-size: 18px;
 	font-weight: 500;
 	white-space: nowrap;
 	overflow: hidden;
-	text-overflow: ellipsis;
 	margin-right: auto;
 	min-width: 0;
+	padding: 2px 0;
+}
+/* The name's light reaches 6px past its text (FolderName.vue) */
+.ttl:has(.fn-edit, .fn-input) {
+	margin-left: -6px;
 }
 .explorer.lg .ttl {
 	font-size: 21px;

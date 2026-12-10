@@ -4,13 +4,15 @@ import type { FolderRef } from '@/domain/Drive'
 import type { FolderCrumb } from '@/store/explorer/folder_header'
 import { explorer_navigation } from '@/store/explorer/navigation'
 import HomeGlyph from '@/ui/explorer/HomeGlyph.vue'
+import FolderName from './FolderName.vue'
 
 /**
  * The parents of the open folder; a click opens that parent. Above the title,
  * or with `title` one line ending in the open folder (compact header, path
  * in the top bar)
  */
-defineProps<{ crumbs: FolderCrumb[]; title?: string }>()
+defineProps<{ crumbs: FolderCrumb[]; title?: string; can_rename?: boolean }>()
+const emit = defineEmits<{ rename: [name: string] }>()
 
 /**
  * A folder opens; the cloud itself opens as a page of its top-level folders.
@@ -49,7 +51,7 @@ const icon_only = (crumb: FolderCrumb) => crumb.glyph === 'home' || crumb.glyph 
 		</template>
 		<template v-if="title !== undefined">
 			<Icon v-if="crumbs.length" icon="tabler:chevron-right" class="sep" />
-			<span class="cur">{{ title }}</span>
+			<span class="cur"><FolderName :name="title" :can_rename="can_rename" @rename="emit('rename', $event)" /></span>
 		</template>
 	</div>
 </template>
@@ -78,10 +80,15 @@ const icon_only = (crumb: FolderCrumb) => crumb.glyph === 'home' || crumb.glyph 
 	height: 18px;
 }
 .cur {
+	display: flex;
+	min-width: 0;
 	color: var(--text-primary);
 	font-weight: 500;
 	overflow: hidden;
-	text-overflow: ellipsis;
+}
+/* The name's light reaches 6px past its text (FolderName.vue) */
+.cur:has(.fn-edit, .fn-input) {
+	margin-left: -6px;
 }
 .crumb.static {
 	cursor: default;
