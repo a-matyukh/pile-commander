@@ -18,7 +18,7 @@
     },
     "apps/client": {
       "name": "@pile-commander/client",
-      "version": "2.9.0",
+      "version": "3.0.0",
       "dependencies": {
         "@google/model-viewer": "^4.4.0",
         "@iconify-json/fa": "^1.2.2",
