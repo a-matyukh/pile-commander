@@ -14,6 +14,7 @@ import { track_unsaved_write } from '@/services/workspace/xattrs'
 import store from '@/store'
 import { folder_basename } from '@/store/explorer/folder_header'
 import { explorer_navigation } from '@/store/explorer/navigation'
+import { note_editor_size, set_note_editor_size, type NoteEditorSize } from '@/store/explorer/note_editor_size'
 import { record_done } from '@/store/history'
 import type { WorkspaceStore } from '@/domain/Store'
 import IconButton from '@/ui/kit/IconButton.vue'
@@ -21,35 +22,16 @@ import { loadNoteEditor } from '@/ui/workspace/folder-container/widgets/noteRend
 import { use_overlay_titlebar } from '@/services/window/macOverlayChrome'
 import { traffic_inset_target } from '@/services/window/trafficInset'
 
-type Size = 'float' | 'folder' | 'window'
+type Size = NoteEditorSize
 
-const SIZE_KEY = 'pc.note_editor.size'
 const SIZES: { id: Size; icon: string }[] = [
 	{ id: 'float', icon: 'tabler:app-window' },
 	{ id: 'folder', icon: 'tabler:folder' },
 	{ id: 'window', icon: 'tabler:arrows-maximize' },
 ]
 
-function read_size(): Size {
-	try {
-		const saved = localStorage.getItem(SIZE_KEY)
-		if (saved === 'float' || saved === 'folder' || saved === 'window') return saved
-	} catch {
-		// No storage: the default
-	}
-	return 'float'
-}
-
-const size = ref<Size>(read_size())
-
-function set_size(next: Size) {
-	size.value = next
-	try {
-		localStorage.setItem(SIZE_KEY, next)
-	} catch {
-		// Not remembered this time
-	}
-}
+const size = note_editor_size
+const set_size = set_note_editor_size
 
 // ─── The window's place ────────────────────────────────────────────────────
 

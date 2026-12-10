@@ -11,6 +11,7 @@ import { explorer_settings } from '@/store/explorer/settings'
 import { public_roots } from '@/store/explorer/public_roots'
 import { explorer_home, read_explorer_home } from '@/store/explorer/home'
 import { system_folder_name } from '@/store/explorer/folder_cover'
+import { note_editor_size } from '@/store/explorer/note_editor_size'
 
 const home = explorer_home
 
@@ -75,16 +76,21 @@ export function use_folder_place() {
 		const value = explorer_navigation.target ?? explorer_navigation.location
 		return value?.kind === 'folder' ? value.file_id ?? null : null
 	})
+	/**
+	 * The open file ends the path once its editor covers the folder area or
+	 * the window; in the window over the folder the folder is still the place
+	 */
+	const title_is_file = computed(() => !!file_id.value && note_editor_size.value !== 'float')
 	/** The parents; none when the settings show the folder name alone */
 	const crumbs = computed(() => {
 		const ref = location.value
 		if (!ref) return []
 		const parents = explorer_settings.path_full ? folder_crumbs(ref, names.value) : []
-		if (!file_id.value) return parents
+		if (!title_is_file.value) return parents
 		return [...parents, { ref, name: folder_title(ref, names.value), glyph: null }]
 	})
 	const title = computed(() => {
-		if (file_id.value) return folder_basename(file_id.value)
+		if (title_is_file.value && file_id.value) return folder_basename(file_id.value)
 		// An author's page is titled by their name
 		if (page.value === 'profile' && page_arg.value) {
 			const profile = cloud.profile_view?.profile
@@ -97,5 +103,5 @@ export function use_folder_place() {
 	/** The folder's own name, for its actions: the title is the file's while a file is open */
 	const folder_name = computed(() => location.value ? folder_title(location.value, names.value) : '')
 
-	return { location, page, page_arg, workspace, crumbs, title, folder_name, file_id }
+	return { location, page, page_arg, workspace, crumbs, title, folder_name, file_id, title_is_file }
 }

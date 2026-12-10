@@ -16,8 +16,8 @@ import { use_folder_rename } from './use_folder_rename'
  * holds the actions alone, or goes away when they moved to the top bar too.
  * A page (settings, account, Hub) shows its title and a subtitle
  */
-const { location, page, page_arg, workspace, crumbs, title, folder_name, file_id } = use_folder_place()
-const { can_rename, rename } = use_folder_rename(location, workspace, file_id)
+const { location, page, page_arg, workspace, crumbs, title, folder_name, title_is_file } = use_folder_place()
+const { can_rename, rename } = use_folder_rename(location, workspace, title_is_file)
 
 /** Path and title are shown here; a page shows its title unless the path is on top */
 const shows_place = computed(() => path_in_header.value || (!!page.value && !path_on_top.value))

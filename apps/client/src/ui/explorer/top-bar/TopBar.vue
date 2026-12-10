@@ -18,8 +18,8 @@ import BookmarksBar from './BookmarksBar.vue'
 import BookmarksDropdown from './BookmarksDropdown.vue'
 
 const narrow = useMediaQuery('(max-width: 767px)')
-const { location, workspace, crumbs, title, file_id } = use_folder_place()
-const { can_rename, rename } = use_folder_rename(location, workspace, file_id)
+const { location, workspace, crumbs, title, title_is_file } = use_folder_place()
+const { can_rename, rename } = use_folder_rename(location, workspace, title_is_file)
 
 const { macOS } = useKbd()
 const overlay = use_overlay_titlebar()

@@ -10,17 +10,17 @@ import { use_home } from './use_folder_place'
 
 /**
  * The open folder's name, renamed where it is shown: the same rule as
- * "Rename" in its "⋯" menu. Not while a file is open: the title is the file's
+ * "Rename" in its "⋯" menu. Not while the title is an open file's
  */
 export function use_folder_rename(
 	location: Ref<FolderRef | null>,
 	workspace: Ref<WorkspaceStore | null>,
-	file_id: Ref<string | null>,
+	title_is_file: Ref<boolean>,
 ) {
 	const home = use_home()
 	const can_rename = computed(() => {
 		const folder = location.value
-		if (!folder || !workspace.value || file_id.value) return false
+		if (!folder || !workspace.value || title_is_file.value) return false
 		return folder_menu_items(folder, {
 			item: tree_item_for(folder),
 			can_write: workspace.value.can_write,
