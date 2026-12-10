@@ -5,21 +5,27 @@ Copyright (c) 2025–2026 KMCN Lab LLC. All rights reserved.
 Pile Commander is source available.
 
 The source code in this repository is published so that anyone can read it
-and see how Pile Commander works and what it does with your files. Reading it
-is the only permission this file gives.
+and see how Pile Commander works and what it does with your files.
 
-No license is granted to copy, modify, merge, publish, distribute,
-sublicense or sell this source code or any part of it, to build or run your
-own copy of the apps or the service from it, or to create derivative works
-from it, without prior written permission from KMCN Lab LLC.
+You may also build the desktop and web apps from this source code, and change
+them, for your own personal, non-commercial use on your own devices. Such a
+build may not be shared, published, distributed or sold, and it may not be
+used to run a server or a service, for yourself or for anyone else. When it
+connects to the Pile Commander cloud, the Terms of Service apply to it as to
+any other copy of the apps.
+
+Beyond that, no license is granted to copy, modify, merge, publish,
+distribute, sublicense or sell this source code or any part of it, to run
+your own copy of the service from it, or to create derivative works from it,
+without prior written permission from KMCN Lab LLC.
 
 Using the Pile Commander apps and services provided by KMCN Lab LLC is
 governed by the Terms of Service at https://www.pile-commander.com/terms,
 not by this file.
 
 This repository is public on GitHub. GitHub's Terms of Service let other
-GitHub users view it and fork it within GitHub. This file grants no rights
-beyond that.
+GitHub users view it and fork it within GitHub. Apart from the personal use
+above, this file grants no rights beyond that.
 
 Contributions are not accepted. Pull requests and patches will not be
 reviewed or merged.

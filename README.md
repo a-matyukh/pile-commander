@@ -171,8 +171,10 @@ Folders on your disk and in the browser keep working without an account.
 
 Pile Commander is source available. The code is public so
 that anyone can read it and see how the app works and what it does with your
-files. All rights are reserved by KMCN Lab LLC: copying, modifying,
-distributing, or building and running your own copy needs written permission.
+files. You may build and change the apps for your own personal,
+non-commercial use. All other rights are reserved by KMCN Lab LLC: copying,
+distributing, selling, or running your own copy of the service needs written
+permission.
 Using the apps and the service is governed by the
 [Terms of Service](https://www.pile-commander.com/terms). Contributions are
 not accepted. The full text is in [LICENSE](LICENSE); questions go to
