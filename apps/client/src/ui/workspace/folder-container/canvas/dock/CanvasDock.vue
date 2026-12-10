@@ -13,7 +13,7 @@ import CanvasDockButton from './CanvasDockButton.vue'
 import CanvasDockContext from './CanvasDockContext.vue'
 import { DOCK_TOOLS, dock_items, dock_tool, type DockItemId, type DockTool, type DockZoomAction } from './canvasDockItems'
 import { DOCK_METRICS, dock_layout } from './canvasDockLayout'
-import { explorer_settings } from '@/store/explorer/settings'
+import { interface_large } from '@/store/explorer/settings'
 import { useCloseOnCanvasPress } from './useCloseOnCanvasPress'
 
 /**
@@ -56,7 +56,7 @@ const { width } = useElementSize(host)
 
 const metrics = computed(() => {
 	if (props.embedded) return DOCK_METRICS.small
-	return explorer_settings.size === 'large' ? DOCK_METRICS.large : DOCK_METRICS.regular
+	return interface_large.value ? DOCK_METRICS.large : DOCK_METRICS.regular
 })
 const items = computed(() => dock_items({ can_write: props.canWrite, embedded: !!props.embedded }))
 const layout = computed(() => dock_layout(items.value, width.value, metrics.value))

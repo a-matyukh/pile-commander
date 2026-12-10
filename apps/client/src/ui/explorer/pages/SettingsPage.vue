@@ -147,6 +147,7 @@ function submit_hidden_path() {
 					<ViewChoice
 						v-model="explorer_settings.size"
 						:options="[
+							{ value: 'auto', label: t('settings.size_auto'), mini: 'size_auto' },
 							{ value: 'normal', label: t('settings.size_normal'), mini: 'size_normal' },
 							{ value: 'large', label: t('settings.size_large'), mini: 'size_large' },
 						]"

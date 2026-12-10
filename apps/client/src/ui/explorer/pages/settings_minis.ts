@@ -46,6 +46,13 @@ export const MINIS = {
 	bookmarks_list: [...top_bar([q(18, 3, 16, 3, C.white, 1.5), q(36, 3, 3, 3, C.dark, 1)]), ...body(9)],
 	size_normal: [...top_bar(), ...[0, 1, 2, 3, 4, 5].map(i => q(6, 13 + i * 5.5, 40, 2, C.line))],
 	size_large: [...top_bar(), ...[0, 1, 2, 3].map(i => q(6, 14 + i * 8.5, 46, 3.5, C.line))],
+	// a window with small lines and a phone with large ones
+	size_auto: [
+		q(0, 0, 50, 48, C.white, 0), q(0, 0, 50, 9, C.panel, 0), q(4, 3.5, 4, 2, C.dark, 1), q(0, 9, 50, 0.5, C.line, 0),
+		...[0, 1, 2, 3, 4, 5].map(i => q(5, 13 + i * 5.5, 32, 2, C.line)),
+		q(54, 8, 18, 34, C.panel, 3), q(56, 11, 14, 28, C.white, 1.5),
+		...[0, 1, 2].map(i => q(58, 14 + i * 8, 10, 3.5, C.line)),
+	],
 	panels_white: [...top_bar([], C.white), ...sidebar(C.white)],
 	panels_gray: [...top_bar(), ...sidebar(C.panel)],
 	content_white: [...top_bar(), ...sidebar(C.panel, C.white)],

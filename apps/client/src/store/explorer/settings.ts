@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue'
-import { toReactive, useStorage } from '@vueuse/core'
+import { toReactive, useMediaQuery, useStorage } from '@vueuse/core'
 
 /**
  * The Explorer's interface settings, as in the prototype (store/settings.ts).
@@ -15,7 +15,8 @@ export type ExplorerSettings = {
 	/** Account and settings buttons at the bottom of the sidebar */
 	footer_buttons: 'icon' | 'text' | 'both'
 	trash_button: 'icon' | 'text'
-	size: 'normal' | 'large'
+	/** `auto`: large on a phone, normal elsewhere (interface_large) */
+	size: 'auto' | 'normal' | 'large'
 	/** `thin`: grayscale antialiasing instead of the system one (macOS) */
 	text_smoothing: 'system' | 'thin'
 	path_visible: boolean
@@ -48,7 +49,7 @@ export const EXPLORER_SETTINGS_DEFAULTS: ExplorerSettings = {
 	home_icon: 'tilde',
 	footer_buttons: 'icon',
 	trash_button: 'icon',
-	size: 'normal',
+	size: 'auto',
 	text_smoothing: 'system',
 	path_visible: true,
 	path_place: 'header',
@@ -68,6 +69,46 @@ export const EXPLORER_SETTINGS_DEFAULTS: ExplorerSettings = {
 export const explorer_settings = toReactive<ExplorerSettings>(
 	useStorage<ExplorerSettings>(EXPLORER_SETTINGS_KEY, { ...EXPLORER_SETTINGS_DEFAULTS }, undefined, { mergeDefaults: true }),
 )
+
+/**
+ * Before "Automatic" there were only Normal and Large, and the defaults were
+ * written to storage, so a stored Normal cannot say whether it was chosen.
+ * It becomes Automatic once: a phone then opens large, as nearly everyone
+ * on one would pick; anyone may set Normal again and it stays
+ */
+const SIZE_AUTO_KEY = 'pile_commander_explorer_size_auto'
+try {
+	if (!localStorage.getItem(SIZE_AUTO_KEY)) {
+		if (explorer_settings.size === 'normal') explorer_settings.size = 'auto'
+		localStorage.setItem(SIZE_AUTO_KEY, '1')
+	}
+} catch {
+	// No storage: nothing was kept to lift
+}
+
+/**
+ * A phone: a touch screen whose shorter side is under 640px, so it stays a
+ * phone held sideways, and a narrow window on a computer is not one
+ */
+export function is_phone_screen(coarse_pointer: boolean, screen_size: { width: number; height: number } | null): boolean {
+	if (!coarse_pointer || !screen_size) return false
+	return Math.min(screen_size.width, screen_size.height) < 640
+}
+
+/** What "Automatic" and the other choices come to */
+export function large_interface(size: ExplorerSettings['size'] | undefined, phone: boolean): boolean {
+	if (size === 'large') return true
+	if (size === 'normal') return false
+	return phone
+}
+
+const coarse_pointer = useMediaQuery('(pointer: coarse)')
+
+/** The interface is large on this device: the `lg` window class, the canvas dock */
+export const interface_large = computed(() => large_interface(
+	explorer_settings.size,
+	is_phone_screen(coarse_pointer.value, typeof screen === 'undefined' ? null : screen),
+))
 
 /** Whether the 3D view animates; anything but "on" or "off" follows the system */
 export function motion_3d_enabled(setting: ExplorerSettings['motion_3d'] | undefined, reduced_motion: boolean): boolean {
