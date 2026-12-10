@@ -21,6 +21,7 @@ A new diff goes here in the same commit as the change it belongs to, named
 | `2026-11-25-cloud-p2.sql` | Cloud plan, П2 | 2026-11-25 |
 | `2026-11-25-cloud-p2-backfill.sql` | The row update of П2 on its own (it is also inside the file above) | 2026-11-25, as part of П2 |
 | `2026-11-26-cloud-p3.sql` | Cloud plan, П3 | 2026-11-26 |
+| `2026-12-10-over-limit-since.sql` | Since when an account is over its storage limit (the 90-day term) | 2026-12-10 |
 
 The four cloud-plan diffs and the CAPTCHA one were kept next to the plan in
 the product repository until 2026-11-26 and are copied here byte for byte.

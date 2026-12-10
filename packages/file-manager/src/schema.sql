@@ -430,6 +430,11 @@ create table public.billing_accounts (
     -- downloader so a popular board never spends its owner's egress
     download_bytes_month bigint check (download_bytes_month is null or download_bytes_month > 0),
     grace_until timestamptz,
+    -- since when the account has used more than quota_bytes (a smaller plan,
+    -- or Free after a paid one), checked daily by private.mark_over_limit;
+    -- null while it fits. Terms: still over 90 days later, cloud folders may
+    -- be deleted, with mail 30 and 7 days before. Nothing deletes yet
+    over_limit_since timestamptz,
     external_subscription_id text,
     -- the paid plan's billing period as the MoR reports it, for the account
     -- page ("renews on …" / "ends on …"); null on Free
@@ -2882,6 +2887,31 @@ select cron.schedule(
     $$delete from private.hub_preview_uploads u
        where u.created_at < now() - interval '30 days'
          and not exists (select 1 from public.hub_publications h where h.preview_key = u.storage_key)$$
+);
+
+-- Notes since when each account is over its storage limit, and clears the
+-- note once it fits again. A day's precision is enough for a 90-day term.
+-- Only rows whose state changed are written
+create or replace function private.mark_over_limit()
+returns void
+language sql
+security definer
+set search_path = public, extensions
+as $$
+    update public.billing_accounts b
+       set over_limit_since = case when o.over then now() end
+      from (select a.owner_id, u.used_bytes > a.quota_bytes as over
+              from public.billing_accounts a
+             cross join lateral private.owner_usage(a.owner_id) u) o
+     where o.owner_id = b.owner_id
+       and (b.over_limit_since is null) = o.over;
+$$;
+revoke execute on function private.mark_over_limit() from public, anon, authenticated;
+
+select cron.schedule(
+    'over-limit-mark',
+    '50 3 * * *',
+    $$select private.mark_over_limit()$$
 );
 
 -- a released username is free for anyone after 90 days

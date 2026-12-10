@@ -62,6 +62,7 @@ declare
     v_blob    uuid;
     v_hub_key text;
     v_used    bigint;
+    v_quota   bigint;
     v_ws_used bigint;
     v_deriv   text;
     v_video   uuid;
@@ -2462,6 +2463,37 @@ begin
       from private.plan_defaults('free') d
      where b.owner_id = c_owner;
 
+    -- Over the storage limit: the daily job notes since when, keeps the
+    -- first date while it lasts, and clears it once the account fits
+    select used_bytes into v_used from private.owner_usage(c_owner);
+    select quota_bytes into v_quota from public.billing_accounts where owner_id = c_owner;
+    update public.billing_accounts set over_limit_since = null where owner_id = c_owner;
+    perform private.mark_over_limit();
+    insert into __results values ('over limit: not marked while it fits',
+        (select over_limit_since is null from public.billing_accounts where owner_id = c_owner)
+        and v_used > 1 and v_used <= v_quota, v_used::text);
+    update public.billing_accounts set quota_bytes = 1 where owner_id = c_owner;
+    perform private.mark_over_limit();
+    insert into __results values ('over limit: marked once over',
+        (select over_limit_since = now() from public.billing_accounts where owner_id = c_owner), null);
+    update public.billing_accounts set over_limit_since = now() - interval '40 days' where owner_id = c_owner;
+    perform private.mark_over_limit();
+    insert into __results values ('over limit: first date kept',
+        (select over_limit_since = now() - interval '40 days' from public.billing_accounts where owner_id = c_owner), null);
+    update public.billing_accounts set quota_bytes = v_quota where owner_id = c_owner;
+    perform private.mark_over_limit();
+    insert into __results values ('over limit: cleared once it fits',
+        (select over_limit_since is null from public.billing_accounts where owner_id = c_owner), null);
+    if to_regclass('cron.job') is not null then
+        execute 'select command from cron.job where jobname = $1 limit 1'
+            into v_cron using 'over-limit-mark';
+    else
+        execute 'select command from cron.jobs where name = $1 limit 1'
+            into v_cron using 'over-limit-mark';
+    end if;
+    insert into __results values ('over limit: cron job is scheduled',
+        v_cron like '%mark_over_limit%', v_cron);
+
     -- ------------------------------------------------------------------
     -- Upload tickets: ownership, request binding and atomic idempotency. No B2
     -- is needed here: only the service role can assert the final object size.
@@ -2896,6 +2928,7 @@ begin
             ('private.lock_entry_workspace(uuid)', false, false),
             ('private.purge_expired_entries()', false, false),
             ('private.purge_expired_workspaces()', false, false),
+            ('private.mark_over_limit()', false, false),
             ('public.entries_tree_lock()', false, false),
             ('private.blob_references(text[])', false, false),
             ('public.blob_references(text[])', false, false),
