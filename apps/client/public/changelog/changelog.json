@@ -1,6 +1,55 @@
 {
   "entries": [
     {
+      "version": "3.0.0",
+      "date": "2026-12-10",
+      "title": { "ru": "Исходный код открыт для чтения", "en": "The source code is open to read" },
+      "text": {
+        "ru": "Исходный код Pile Commander теперь можно прочитать и увидеть, что приложение делает с вашими файлами. Для себя его можно собрать и менять, но не для коммерческого использования.",
+        "en": "You can now read Pile Commander’s source code and see what the app does with your files. You may build and change it for your own personal, non-commercial use."
+      }
+    },
+    {
+      "version": "3.0.0",
+      "title": { "ru": "Переименование папки по клику на имя", "en": "Rename a folder by clicking its name" },
+      "text": {
+        "ru": "Наведите курсор на имя открытой папки в заголовке или в пути — появится карандаш, и по клику имя можно поправить. Enter или клик в стороне сохраняют новое имя, Escape оставляет старое.",
+        "en": "Point at the open folder’s name in the header or the path: a pencil appears, and a click lets you edit the name. Enter or a click elsewhere keeps the new name, Escape leaves the old one."
+      }
+    },
+    {
+      "version": "3.0.0",
+      "title": { "ru": "Стрелка из ->", "en": "-> becomes an arrow" },
+      "text": {
+        "ru": "В заметке -> превращается в → прямо при наборе. Backspace сразу после этого возвращает два символа, а в коде и во вставленном тексте ничего не меняется.",
+        "en": "In a note, -> turns into → as you type. Backspace right after gives the two characters back, and code and pasted text stay as they are."
+      }
+    },
+    {
+      "version": "3.0.0",
+      "title": { "ru": "Размер интерфейса «Автоматически»", "en": "Interface size: Automatic" },
+      "text": {
+        "ru": "Новая настройка по умолчанию: на телефоне интерфейс крупный, на остальных экранах — обычный. Если вы сами выбирали размер, ваш выбор останется.",
+        "en": "The new default: large on a phone, normal on other screens. If you picked a size yourself, your choice stays."
+      }
+    },
+    {
+      "version": "3.0.0",
+      "title": { "ru": "Путь, когда заметка открыта в окне", "en": "The path while a note is open in a window" },
+      "text": {
+        "ru": "Пока заметка открыта в окне поверх папки, путь заканчивается на папке, и её можно переименовать прямо оттуда.",
+        "en": "While a note is open in a window over its folder, the path ends at the folder, and you can rename the folder right there."
+      }
+    },
+    {
+      "version": "3.0.0",
+      "title": { "ru": "Стрелки двигают всё выделенное сразу", "en": "Arrow keys move the whole selection at once" },
+      "text": {
+        "ru": "В облачной папке стрелки на клавиатуре сдвигают все выделенные элементы одновременно и без рывков, даже если держать клавишу.",
+        "en": "In a cloud folder, the arrow keys move all selected items together and smoothly, even with the key held down."
+      }
+    },
+    {
       "version": "2.9.0",
       "date": "2026-12-04",
       "title": { "ru": "Платные тарифы", "en": "Paid plans" },
