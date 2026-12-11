@@ -12,7 +12,10 @@ export default defineNuxtConfig({
   compatibilityDate: "2024-11-01",
   devtools: { enabled: true },
   ssr: true,
-  modules: ["@nuxt/ui"],
+  // Vercel Web Analytics: cookieless page views, described on /privacy.
+  // Counts nothing until Analytics is enabled for the project on Vercel; in
+  // local dev it loads a debug script that only logs to the console.
+  modules: ["@nuxt/ui", "@vercel/analytics/nuxt"],
   css: ["~/assets/css/main.css"],
   ui: {
     fonts: false,

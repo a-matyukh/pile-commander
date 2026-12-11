@@ -13,7 +13,7 @@ useSeoMeta({
 <template>
   <LegalArticle
     title="Privacy"
-    updated="25 November 2026"
+    updated="11 December 2026"
     note="Written against what the code actually does. It changes when the product does."
   >
     <p>
@@ -101,7 +101,7 @@ useSeoMeta({
       <li>Supabase — database, accounts, live updates, and feedback screenshots (Ireland).</li>
       <li>Backblaze B2 — file storage (United States).</li>
       <li>Render — the API server.</li>
-      <li>Vercel — hosting for the app and this site.</li>
+      <li>Vercel — hosting for the app and this site, and visit statistics for this site.</li>
       <li>Plunk — sign-in, invite, and moderation email.</li>
       <li>
         Polar — the merchant of record for paid plans: checkout, payments, sales
@@ -118,8 +118,12 @@ useSeoMeta({
       </li>
     </ul>
     <p>
-      There are no advertising or analytics trackers on this site or in the app.
-      We do not sell anything to anyone.
+      This site counts visits with Vercel Web Analytics: the page opened, the
+      site you came from, your country, browser, operating system, and device
+      type. It sets no cookies and does not follow you to other sites; a visit
+      is recognised by a hash of the request that Vercel discards within a day.
+      The app itself has no analytics. There are no advertising trackers on this
+      site or in the app, and we do not sell anything to anyone.
     </p>
 
     <h2>What other people see</h2>

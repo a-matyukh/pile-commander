@@ -20,6 +20,7 @@
     "@iconify-json/lucide": "^1.2.126",
     "@iconify-json/tabler": "^1.2.38",
     "@nuxt/ui": "^4.9.0",
+    "@vercel/analytics": "^2.0.1",
     "tailwindcss": "^4.3.1",
     "three": "^0.183.2"
   },
