@@ -16,6 +16,7 @@ useSeoMeta({
   <LegalArticle
     :title="t.legal.privacyTitle"
     updated="2026-12-11"
+    binding
     :note="t.legal.privacyNote"
   >
     <LegalPrivacyRu v-if="locale === 'ru'" />

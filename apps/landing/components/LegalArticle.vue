@@ -9,6 +9,8 @@ const props = defineProps<{
   updated: string
   /** Short line under the date */
   note?: string
+  /** A binding text: its translation says the English version prevails */
+  binding?: boolean
 }>()
 
 const t = useT()
@@ -30,6 +32,10 @@ const updated = computed(() =>
         <h1 class="lf-page-title">{{ title }}</h1>
         <p class="lf-small meta">{{ fmt(t.legal.updated, { date: updated }) }}</p>
         <p v-if="note" class="lf-small">{{ note }}</p>
+        <p v-if="binding && t.legal.translation" class="lf-small">
+          {{ t.legal.translation }}
+          <NuxtLink :to="{ query: { lang: 'en' } }" external class="lf-link">English version</NuxtLink>
+        </p>
       </header>
       <article class="lf-card prose">
         <slot />

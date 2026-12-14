@@ -506,6 +506,8 @@ export const en = {
 
   legal: {
     eyebrow: "Legal",
+    /** Shown on a translation of terms and privacy; the English original needs none */
+    translation: "",
     updated: "Last updated {date}",
     termsTitle: "Terms of use",
     termsDescription: "Terms of use for the Pile Commander cloud service: accounts, your content, limits, paid plans, refunds, the Hub, and takedown.",
