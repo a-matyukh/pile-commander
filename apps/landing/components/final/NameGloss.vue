@@ -2,57 +2,82 @@
      "pile commander" from English, its transcription, the translation and
      what it means. Only where the page is not in English (i18n nameGloss is
      empty in en.ts): there the name is plain English to the reader.
-     The card opens under the whole tagline.
-     It peeks once a visit, a moment after the page opens, and shows again
-     under the pointer or on focus; the dotted underline says it is there. -->
+     The card opens under the whole tagline. It is open when the page opens,
+     until its × closes it; from then on (this browser remembers) it shows
+     under the pointer or on focus, and the dotted underline says it is
+     there. -->
 <script setup lang="ts">
 const t = useT();
 const g = computed(() => t.value.nameGloss);
 
-const open = ref(false);
-/** The pointer or the focus is on the name: the peek does not close it */
-const held = ref(false);
+const KEY = "pc-name-gloss-closed";
 
-function show() {
-  held.value = true;
-  open.value = true;
-}
+/** Open on its own until the × closes it; read from storage after mount */
+const pinned = ref(false);
+/** The pointer or the focus is on the name */
+const hover = ref(false);
+/** Closed by the ×: the pointer still on the name does not reopen it until
+ *  it leaves */
+const suppressed = ref(false);
+const open = computed(() => pinned.value || (hover.value && !suppressed.value));
 
-function hide() {
-  held.value = false;
-  open.value = false;
-}
+const root = useTemplateRef<HTMLElement>("root");
 
 onMounted(() => {
   if (!g.value.translation) return;
-  const KEY = "pc-name-gloss-peeked";
   try {
-    if (sessionStorage.getItem(KEY)) return;
-    sessionStorage.setItem(KEY, "1");
-  } catch {}
-  const start = window.setTimeout(() => { open.value = true; }, 1400);
-  const end = window.setTimeout(() => { if (!held.value) open.value = false; }, 7400);
-  onBeforeUnmount(() => {
-    window.clearTimeout(start);
-    window.clearTimeout(end);
-  });
+    pinned.value = localStorage.getItem(KEY) !== "1";
+  } catch {
+    pinned.value = true;
+  }
 });
+
+function close() {
+  pinned.value = false;
+  suppressed.value = true;
+  try {
+    localStorage.setItem(KEY, "1");
+  } catch {}
+}
+
+function enter() {
+  hover.value = true;
+}
+
+function leave() {
+  hover.value = false;
+  suppressed.value = false;
+}
+
+/** Focus moving between the name and its × keeps the card */
+function focusOut(e: FocusEvent) {
+  if (!root.value?.contains(e.relatedTarget as Node | null)) leave();
+}
+
+function escape() {
+  if (pinned.value) close();
+  else suppressed.value = true;
+}
 </script>
 
 <template>
   <span
     v-if="g.translation"
+    ref="root"
     class="ng"
     tabindex="0"
     aria-describedby="name-gloss"
-    @mouseenter="show"
-    @mouseleave="hide"
-    @focus="show"
-    @blur="hide"
-    @keydown.esc="hide"
+    @mouseenter="enter"
+    @mouseleave="leave"
+    @focusin="enter"
+    @focusout="focusOut"
+    @keydown.esc="escape"
   >
     <span class="word"><slot /></span>
-    <span id="name-gloss" role="tooltip" class="card" :class="{ open }">
+    <span id="name-gloss" class="card" :class="{ open }">
+      <button type="button" class="x" :aria-label="g.close" :tabindex="open ? 0 : -1" @click.stop="close">
+        <UIcon name="i-tabler-x" class="xi" />
+      </button>
       <span class="from">{{ g.from }}</span>
       <span class="head">
         <b class="src">pile commander</b>
@@ -145,7 +170,43 @@ onMounted(() => {
   }
 }
 
+/* The ×, in the card's corner */
+.x {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  display: grid;
+  width: 1.6rem;
+  height: 1.6rem;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--lf-ink-3);
+  cursor: pointer;
+}
+
+.x:hover {
+  background: rgb(0 0 0 / 0.05);
+  color: var(--lf-ink);
+}
+
+.x:focus-visible {
+  outline: 2px solid var(--lf-accent);
+  outline-offset: 1px;
+}
+
+.xi {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.card {
+  cursor: default;
+}
+
 .from {
+  padding-right: 1.6rem;
   color: var(--lf-ink-3);
   font-size: 0.6875rem;
   font-weight: 600;

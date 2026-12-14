@@ -28,6 +28,7 @@ export const en = {
     pos: "",
     translation: "",
     meaning: "",
+    close: "",
   },
 
   header: {

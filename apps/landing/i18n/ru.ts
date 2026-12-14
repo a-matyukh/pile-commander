@@ -23,6 +23,7 @@ export const ru: Messages = {
     pos: "сущ.",
     translation: "командир кучи",
     meaning: "Превратит вашу кучу файлов или мыслей во что-то осмысленное.",
+    close: "Закрыть",
   },
 
   header: {
