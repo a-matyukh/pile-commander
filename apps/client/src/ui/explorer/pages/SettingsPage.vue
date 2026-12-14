@@ -10,7 +10,10 @@ import { explorer_settings, path_in_header, settings_tab, SETTINGS_TABS as TABS 
 import { show_hidden_files } from '@/store/showHiddenFiles'
 import { add_hidden_path, display_hidden_path, hidden_paths, remove_hidden_path } from '@/store/hiddenPaths'
 import { explorer_home } from '@/store/explorer/home'
+import { agent_access } from '@/store/agentAccess'
+import { ai_ready } from '@/store/ai'
 import AiSettingsSection from '@/ui/ai/AiSettingsSection.vue'
+import { AGENT_LOGO } from '@/ui/ai/agentLogos'
 import Button from '@/ui/kit/Button.vue'
 import Segmented from '@/ui/kit/Segmented.vue'
 import Switch from '@/ui/kit/Switch.vue'
@@ -23,6 +26,18 @@ const tabs = TABS
 const path_draft = ref('')
 const path_invalid = ref(false)
 watch(path_draft, () => { path_invalid.value = false })
+
+/**
+ * Two ways to AI, side by side at the top of the "AI" tab: a model the app
+ * calls (the ✨ buttons), or the person's own agent over MCP (desktop only).
+ * Opens on the agent when that is what is set up
+ */
+type AiMode = 'model' | 'agent'
+const ai_mode = ref<AiMode>(is_desktop && agent_access.value && !ai_ready.value ? 'agent' : 'model')
+const ai_mode_options = computed(() => [
+	{ value: 'model' as const, label: t('ai_settings.mode_model'), icon: 'lucide:sparkles' },
+	{ value: 'agent' as const, label: t('ai_settings.mode_agent'), icon: [AGENT_LOGO.claude, AGENT_LOGO.cursor] },
+])
 
 function submit_hidden_path() {
 	const result = add_hidden_path(path_draft.value, explorer_home.value)
@@ -235,12 +250,18 @@ function submit_hidden_path() {
 
 		</TabsContent>
 		<TabsContent value="ai" class="pane">
-			<div class="sh">{{ t('ai_settings.group_providers') }}</div>
-			<div class="card">
-				<AiSettingsSection bare part="providers" />
+			<div v-if="is_desktop" class="ai-mode">
+				<Segmented v-model="ai_mode" class="ai-mode-seg" :options="ai_mode_options" />
+				<p class="ai-mode-d">{{ ai_mode === 'model' ? t('ai_settings.mode_model_d') : t('ai_settings.mode_agent_d') }}</p>
 			</div>
-			<template v-if="is_desktop">
-				<div class="sh">{{ t('ai_settings.group_mcp') }}</div>
+			<template v-if="!is_desktop || ai_mode === 'model'">
+				<!-- On the desktop the switch above already says "Providers" -->
+				<div v-if="!is_desktop" class="sh">{{ t('ai_settings.group_providers') }}</div>
+				<div class="card">
+					<AiSettingsSection bare part="providers" />
+				</div>
+			</template>
+			<template v-else>
 				<div class="card">
 					<AiSettingsSection bare part="mcp" />
 				</div>
@@ -363,6 +384,26 @@ function submit_hidden_path() {
 	min-height: 28px;
 	display: flex;
 	align-items: center;
+}
+.ai-mode {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding-top: 4px;
+}
+.ai-mode-seg :deep(.op) {
+	height: 34px;
+	font-size: 13px;
+}
+.ai-mode-seg :deep(.op svg) {
+	font-size: 16px;
+}
+.ai-mode-d {
+	margin: 0;
+	padding: 0 4px;
+	font-size: 12px;
+	line-height: 1.5;
+	color: var(--text-muted);
 }
 .card {
 	border: 0.5px solid var(--border);

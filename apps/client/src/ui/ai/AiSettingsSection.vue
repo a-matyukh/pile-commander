@@ -11,15 +11,18 @@ import { ai_transport } from '@/services/ai/client'
 import { explain_ai_error } from '@/services/ai/errors'
 import { may_carry_key } from '@/services/ai/locality'
 import { NAME_STYLES, type NameStyle } from '@/services/ai/naming'
+import { claude_code_command, MCP_AGENTS, mcp_config_json, mcp_config_path, mcp_platform, type McpAgent, type McpCommand } from '@/services/mcp/connect'
 import { AI_PRESETS, ai_preset, model_label, preset_for_url, type AiPresetId } from '@/services/ai/presets'
 import Button from '@/ui/kit/Button.vue'
 import DropMenu from '@/ui/kit/DropMenu.vue'
 import IconButton from '@/ui/kit/IconButton.vue'
 import MenuItem from '@/ui/kit/MenuItem.vue'
+import Segmented from '@/ui/kit/Segmented.vue'
 import Select from '@/ui/kit/Select.vue'
 import Switch from '@/ui/kit/Switch.vue'
 import TextField from '@/ui/kit/TextField.vue'
 import AiReachBadge from './AiReachBadge.vue'
+import { AGENT_LOGO } from './agentLogos'
 
 /**
  * `bare`: inside the explorer's settings page, which gives the cards and the
@@ -110,38 +113,60 @@ const step_states = computed<Record<'provider' | 'address' | 'key' | 'test' | 'm
 const agent_busy = ref(false)
 const agent_error = ref<string | null>(null)
 const is_dev = import.meta.env.DEV
-const mcp_copied = ref(false)
-let mcp_copied_timer: ReturnType<typeof setTimeout> | undefined
 
-async function copy_mcp_config() {
-	if (!import.meta.env.DEV) return
-	try {
-		const { mcp_dev_config_json } = await import('@/services/mcp/devConfig')
-		await navigator.clipboard.writeText(mcp_dev_config_json())
-		mark_copied()
-	} catch (error) {
-		console.error('[mcp] copy config', error)
-	}
+/** The agent the steps are shown for, and what is copied for it */
+const agent = ref<McpAgent>('claude_code')
+const AGENT_LOGOS: Record<McpAgent, string> = {
+	claude_code: AGENT_LOGO.claude,
+	claude_desktop: AGENT_LOGO.claude,
+	cursor: AGENT_LOGO.cursor,
+}
+const agent_options = computed(() => MCP_AGENTS.map(id => ({ value: id, label: t(`ai_settings.agents.${id}`), icon: AGENT_LOGOS[id] })))
+const platform = mcp_platform(navigator.userAgent)
+/** The command that starts the MCP pipe: this app's binary, or the dev script */
+const server_command = ref<McpCommand | null>(null)
+const copied = ref<'command' | 'config' | 'prompt' | null>(null)
+let copied_timer: ReturnType<typeof setTimeout> | undefined
+
+async function load_server_command(): Promise<McpCommand> {
+	if (server_command.value) return server_command.value
+	server_command.value = is_dev
+		? { command: 'bun', args: [__MCP_STDIO_PATH__] }
+		: { command: await invoke<string>('mcp_current_exe'), args: ['mcp'] }
+	return server_command.value
 }
 
-async function copy_app_config() {
-	if (is_dev) return
-	try {
-		const exe = await invoke<string>('mcp_current_exe')
-		const { mcp_release_config_json } = await import('@/services/mcp/releaseConfig')
-		await navigator.clipboard.writeText(mcp_release_config_json(exe))
-		mark_copied()
-	} catch (error) {
-		console.error('[mcp] copy config', error)
-	}
+if (show_mcp.value) void load_server_command().catch(error => console.error('[mcp] current exe', error))
+
+const config_path = computed(() => agent.value === 'claude_code' ? '' : mcp_config_path(agent.value, platform))
+
+/** The text for the agent: run the command, or add the block to its config file */
+function agent_prompt(command: McpCommand): string {
+	if (agent.value === 'claude_code') return t('ai_settings.prompt_claude_code', { command: claude_code_command(command) })
+	return t('ai_settings.prompt_config', {
+		agent: t(`ai_settings.agents.${agent.value}`),
+		path: config_path.value,
+		config: mcp_config_json(command),
+	})
 }
 
-function mark_copied() {
-	mcp_copied.value = true
-	clearTimeout(mcp_copied_timer)
-	mcp_copied_timer = setTimeout(() => {
-		mcp_copied.value = false
-	}, 2000)
+/** Copying is the moment the person means to connect: access goes on with it */
+async function copy(kind: 'command' | 'config' | 'prompt') {
+	try {
+		const command = await load_server_command()
+		const text = kind === 'command'
+			? claude_code_command(command)
+			: kind === 'config' ? mcp_config_json(command) : agent_prompt(command)
+		await navigator.clipboard.writeText(text)
+		copied.value = kind
+		clearTimeout(copied_timer)
+		copied_timer = setTimeout(() => {
+			copied.value = null
+		}, 2000)
+		if (!agent_access.value && !agent_busy.value) void on_agent_access(true)
+	} catch (error) {
+		console.error('[mcp] copy', error)
+	}
 }
 
 const agent_on = computed({
@@ -449,24 +474,63 @@ if (props.part !== 'mcp') {
 			</h3>
 
 			<div class="box" :class="{ frame: !part }">
-				<div class="switch-row" :class="{ busy: agent_busy }">
-					<div>
-						<p class="title">{{ caption('agent_access', 'Agent access') }}</p>
-						<p class="note">{{ caption('agent_access_d', 'Local agents on this computer can reach the app while it is open') }}</p>
-						<p v-if="agent_error" class="err">{{ agent_error }}</p>
+				<p class="note">{{ t('ai_settings.agent_intro') }}</p>
+
+				<div class="fld step">
+					<span class="mark" :class="agent_access ? 'mark--done' : 'mark--current'" aria-hidden="true">
+						<Icon v-if="agent_access" icon="tabler:check" />
+						<template v-else>1</template>
+					</span>
+					<div class="switch-row" :class="{ busy: agent_busy }">
+						<div>
+							<p class="title">{{ caption('agent_access', 'Agent access') }}</p>
+							<p class="note">{{ caption('agent_access_d', 'Local agents on this computer can reach the app while it is open') }}</p>
+							<p v-if="agent_error" class="err">{{ agent_error }}</p>
+						</div>
+						<Switch v-model="agent_on" :aria-label="caption('agent_access', 'Agent access')" />
 					</div>
-					<Switch v-model="agent_on" :aria-label="caption('agent_access', 'Agent access')" />
 				</div>
-				<div class="fld">
-					<Button
-						icon="tabler:copy"
-						@click="is_dev ? copy_mcp_config() : copy_app_config()"
-					>
-						{{ mcp_copied
-							? t('ai_settings.mcp_copied')
-							: t(is_dev ? 'ai_settings.mcp_copy' : 'ai_settings.mcp_app_copy') }}
-					</Button>
-					<p class="note">{{ t('ai_settings.mcp_where') }}</p>
+
+				<div class="fld step">
+					<span class="mark mark--todo" aria-hidden="true">2</span>
+					<span class="lb">{{ t('ai_settings.agent_pick') }}</span>
+					<Segmented v-model="agent" :options="agent_options" />
+					<!-- Two ways, plainly apart: by hand (terminal or file), or the agent does it -->
+					<div class="ways">
+						<div class="way">
+							<p class="way-hd">
+								<Icon :icon="agent === 'claude_code' ? 'tabler:terminal-2' : 'tabler:file-code'" />
+								{{ agent === 'claude_code' ? t('ai_settings.way_terminal') : t('ai_settings.way_file') }}
+							</p>
+							<p class="note">{{ t(`ai_settings.agent_${agent}`, { path: config_path }) }}</p>
+							<code v-if="agent === 'claude_code' && server_command" class="snippet">{{ claude_code_command(server_command) }}</code>
+							<Button v-if="agent === 'claude_code'" icon="tabler:copy" @click="copy('command')">
+								{{ copied === 'command' ? t('ai_settings.mcp_copied') : t('ai_settings.copy_command') }}
+							</Button>
+							<Button v-else icon="tabler:copy" @click="copy('config')">
+								{{ copied === 'config' ? t('ai_settings.mcp_copied') : t('ai_settings.copy_config') }}
+							</Button>
+						</div>
+						<template v-if="agent !== 'claude_desktop'">
+							<div class="or" role="separator">{{ t('ai_settings.or') }}</div>
+							<div class="way">
+								<p class="way-hd">
+									<Icon icon="tabler:message-2" />
+									{{ t('ai_settings.way_prompt') }}
+								</p>
+								<p class="note">{{ t('ai_settings.prompt_d', { agent: t(`ai_settings.agents.${agent}`) }) }}</p>
+								<Button icon="tabler:copy" @click="copy('prompt')">
+									{{ copied === 'prompt' ? t('ai_settings.mcp_copied') : t('ai_settings.copy_prompt') }}
+								</Button>
+							</div>
+						</template>
+					</div>
+				</div>
+
+				<div class="fld step step--last">
+					<span class="mark mark--todo" aria-hidden="true">3</span>
+					<span class="lb">{{ t('ai_settings.agent_check') }}</span>
+					<p class="note">{{ t('ai_settings.agent_check_d', { agent: t(`ai_settings.agents.${agent}`) }) }}</p>
 				</div>
 			</div>
 		</div>
@@ -659,6 +723,68 @@ if (props.part !== 'mcp') {
 }
 .title {
 	margin: 0;
+}
+.switch-row > div {
+	min-width: 0;
+}
+.ways {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin-top: 2px;
+}
+.way {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 8px;
+	padding: 12px 14px;
+	border: 0.5px solid var(--border);
+	border-radius: 10px;
+	background: var(--surface-1, white);
+}
+.way .snippet {
+	align-self: stretch;
+}
+.way-hd {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
+	font-weight: 500;
+	color: var(--text-primary);
+}
+.way-hd :deep(svg) {
+	font-size: 16px;
+	color: var(--text-secondary);
+}
+.or {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	font-size: 11px;
+	letter-spacing: .04em;
+	text-transform: uppercase;
+	color: var(--text-muted);
+}
+.or::before,
+.or::after {
+	content: '';
+	flex: 1;
+	height: 1px;
+	background: var(--border);
+}
+.snippet {
+	display: block;
+	padding: 8px 10px;
+	border-radius: 7px;
+	background: var(--surface-0);
+	font-family: var(--font-mono);
+	font-size: 12px;
+	line-height: 1.5;
+	color: var(--text-primary);
+	word-break: break-all;
+	user-select: text;
 }
 .explorer.lg .pick {
 	height: 42px;

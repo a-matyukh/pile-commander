@@ -2,7 +2,8 @@
 import { Icon } from '@iconify/vue'
 
 defineProps<{
-	options: { value: T; label: string; icon?: string; glyph?: string }[]
+	/** `icon`: one icon, or several side by side (logos of a group) */
+	options: { value: T; label: string; icon?: string | string[]; glyph?: string }[]
 }>()
 
 const model = defineModel<T>({ required: true })
@@ -18,7 +19,7 @@ const model = defineModel<T>({ required: true })
 			:class="{ on: model === o.value }"
 			@click="model = o.value"
 		>
-			<Icon v-if="o.icon" :icon="o.icon" />
+			<Icon v-for="name in (o.icon ? [o.icon].flat() : [])" :key="name" :icon="name" />
 			<span v-if="o.glyph" class="gl">{{ o.glyph }}</span>
 			{{ o.label }}
 		</button>

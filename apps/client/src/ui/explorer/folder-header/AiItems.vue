@@ -6,6 +6,8 @@ import { t } from '@/i18n'
 import { name_target_kind } from '@/services/ai/naming'
 import { summary_entries, summary_position } from '@/services/ai/summarize'
 import { to_folder_container } from '@/services/workspace/folderContainer'
+import { is_desktop } from '@/isDesktop'
+import { agent_access } from '@/store/agentAccess'
 import { ai_available, ai_base_check, ai_ready } from '@/store/ai'
 import { open_bulk_rename } from '@/store/aiBulkRename'
 import { open_ideas } from '@/store/aiIdeas'
@@ -102,6 +104,8 @@ function open_settings() {
 		<MenuSeparator />
 		<!-- What is missing, exactly: often only the model -->
 		<p class="hint">{{ ai_base_check.ok ? t('ai.setup_model_hint') : t('ai.setup_hint') }}</p>
+		<!-- The other way to AI, on the desktop: the person's own agent over MCP -->
+		<p v-if="is_desktop" class="hint">{{ agent_access ? t('ai.agent_on_hint') : t('ai.agent_hint') }}</p>
 		<MenuItem icon="tabler:settings" :label="t('ai.open_settings')" @select="open_settings" />
 	</template>
 	<p v-else-if="!usable" class="hint">{{ t('ai.read_only') }}</p>
