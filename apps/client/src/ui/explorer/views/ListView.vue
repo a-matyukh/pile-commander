@@ -69,7 +69,7 @@ watch(children, (list) => {
 				<span class="nm">{{ items.display_name(child) }}</span>
 			</span>
 			<span class="m rt">{{ items.is_folder(child) ? '—' : sizes.get(child.id) ?? '' }}</span>
-			<ItemMenu :items="items" :child="child" :workspace="workspace" />
+			<ItemMenu :items="items" :child="child" :workspace="workspace" :container="container" />
 		</div>
 		<p v-if="!children.length" class="none">{{ t('list.empty') }}</p>
 		<ItemDialogs :items="items" />

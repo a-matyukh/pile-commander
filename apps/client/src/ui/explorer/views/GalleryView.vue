@@ -42,7 +42,7 @@ const children = computed(() => props.container.children)</script>
 				@contextmenu.prevent="items.open_menu(child)"
 			>
 				<template #menu>
-					<ItemMenu :items="items" :child="child" :workspace="workspace" />
+					<ItemMenu :items="items" :child="child" :workspace="workspace" :container="container" />
 				</template>
 			</ItemTile>
 		</div>

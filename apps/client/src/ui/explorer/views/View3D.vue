@@ -404,7 +404,7 @@ function open_as_board() {
 							@pointercancel="handle_up($event, false)"
 						><Icon icon="tabler:rotate-360" /></button>
 					</template>
-					<ItemMenu :key="primary.id" :items="items" :child="primary" :workspace="workspace" />
+					<ItemMenu :key="primary.id" :items="items" :child="primary" :workspace="workspace" :container="container" />
 				</span>
 			</div>
 			<div v-if="explorer_settings.tips_3d" class="tips" role="note">

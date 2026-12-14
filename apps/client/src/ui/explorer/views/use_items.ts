@@ -103,6 +103,22 @@ export function use_items(source: () => {
 		else workspace.clear_selection()
 	}
 
+	/**
+	 * The items a menu on `child` acts on: every selected item of this folder
+	 * when it is one of two or more, as on a board; otherwise null (its own menu)
+	 */
+	function group(child: FolderContainerWidgetChild): FolderContainerWidgetChild[] | null {
+		const { workspace, container } = source()
+		if (!workspace.is_selected(child.id)) return null
+		const selected = container.children.filter(item => workspace.is_selected(item.id))
+		return selected.length > 1 ? selected : null
+	}
+
+	/** A menu opened on an item: a selected one keeps the others, as in Finder */
+	function context_select(child: FolderContainerWidgetChild) {
+		source().workspace.context_select(child.id)
+	}
+
 	/** A click on the free space around the items clears the selection, as on a board */
 	function blank_click(event: MouseEvent) {
 		if (!(event.target as Element | null)?.closest('[data-item-id]')) source().workspace.clear_selection()
@@ -114,7 +130,7 @@ export function use_items(source: () => {
 	 * under the pointer would take the release as a pick
 	 */
 	function open_menu(child: FolderContainerWidgetChild) {
-		select(child)
+		context_select(child)
 		after_pointer_release(() => { menus[child.id] = true })
 	}
 
@@ -190,6 +206,8 @@ export function use_items(source: () => {
 		display_name,
 		menus,
 		select,
+		group,
+		context_select,
 		click,
 		blank_click,
 		open_menu,

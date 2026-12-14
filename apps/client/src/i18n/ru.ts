@@ -658,6 +658,7 @@ export const ru = {
 	},
 	item: {
 		actions: 'Действия',
+		selected_count: 'Выбрано: {count}',
 	},
 	folder: {
 		empty: 'Папка пустая',

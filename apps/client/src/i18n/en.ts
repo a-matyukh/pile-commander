@@ -661,6 +661,7 @@ export const en: typeof ru = {
 	},
 	item: {
 		actions: 'Actions',
+		selected_count: '{count} selected',
 	},
 	folder: {
 		empty: 'This folder is empty',
