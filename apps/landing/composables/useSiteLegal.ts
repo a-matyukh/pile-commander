@@ -13,16 +13,29 @@ const DEFAULTS = {
   governingLaw: "the State of Wyoming, United States",
 };
 
+/** The defaults as a Russian sentence needs them: "зарегистрированная в
+ *  штате Вайоминг, США", "регулируются правом штата Вайоминг, США". A value
+ *  set by env is shown as it is */
+const DEFAULTS_RU: Partial<Record<keyof typeof DEFAULTS, string>> = {
+  operatorLocation: "штате Вайоминг, США",
+  governingLaw: "штата Вайоминг, США",
+};
+
 function text(value: unknown, fallback: string) {
   return String(value ?? "").trim() || fallback;
 }
 
 export function useSiteLegal() {
   const config = useRuntimeConfig();
+  const ru = useLocale().value === "ru";
+  const local = (key: "operatorLocation" | "governingLaw") => {
+    const value = text(config.public[key], DEFAULTS[key]);
+    return ru && value === DEFAULTS[key] ? DEFAULTS_RU[key]! : value;
+  };
   return {
     operatorName: text(config.public.operatorName, DEFAULTS.operatorName),
-    operatorLocation: text(config.public.operatorLocation, DEFAULTS.operatorLocation),
-    governingLaw: text(config.public.governingLaw, DEFAULTS.governingLaw),
+    operatorLocation: local("operatorLocation"),
+    governingLaw: local("governingLaw"),
     abuseEmail: String(config.public.abuseEmail),
   };
 }

@@ -3,21 +3,32 @@
      themselves stay plain markup; their headings, lists and links are
      styled here. -->
 <script setup lang="ts">
-defineProps<{
+const props = defineProps<{
   title: string
+  /** ISO date, shown as the language writes it */
   updated: string
   /** Short line under the date */
   note?: string
 }>()
+
+const t = useT()
+const locale = useLocale()
+const updated = computed(() =>
+  new Date(`${props.updated}T12:00:00Z`).toLocaleDateString(locale.value === "ru" ? "ru-RU" : "en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }),
+)
 </script>
 
 <template>
   <div class="lf-page">
     <div class="lf-wrap">
       <header class="lf-page-head">
-        <p class="lf-eyebrow">Legal</p>
+        <p class="lf-eyebrow">{{ t.legal.eyebrow }}</p>
         <h1 class="lf-page-title">{{ title }}</h1>
-        <p class="lf-small meta">Last updated {{ updated }}</p>
+        <p class="lf-small meta">{{ fmt(t.legal.updated, { date: updated }) }}</p>
         <p v-if="note" class="lf-small">{{ note }}</p>
       </header>
       <article class="lf-card prose">

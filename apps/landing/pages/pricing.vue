@@ -2,6 +2,8 @@
 definePageMeta({ layout: "final" })
 
 const { clientUrl, desktopAppLink } = useAppLinks();
+const t = useT();
+const p = computed(() => t.value.pricing);
 
 /**
  * The page's copy of the grid (pile-commander-product, «Монетизация/План
@@ -24,58 +26,67 @@ const interval = ref<Interval>("year");
  * plans differ in
  */
 type Plan = {
-  id: string;
+  id: "pro" | "studio" | "max" | "ultra";
   name: string;
-  tagline: string;
   month: number;
   year: number;
   storage: string;
-  inherits?: string;
-  feats: string[];
+  /** "Everything in Pro" */
+  inherits?: boolean;
+  /** Pro's own lines: the file size and the Hub */
+  pro?: boolean;
 };
 
 /** What every cloud plan has: chips above the grid, so the cards list only what differs */
-const everyPlan = [
-  { icon: "i-tabler-devices", text: "Your cloud folders on all your devices" },
-  { icon: "i-tabler-refresh", text: "In sync with folders on your disk" },
-  { icon: "i-tabler-users", text: "Shared with people" },
-  { icon: "i-tabler-link", text: "Published by link" },
-];
+const everyPlan = computed(() => [
+  { icon: "i-tabler-devices", text: p.value.everyPlan.devices },
+  { icon: "i-tabler-refresh", text: p.value.everyPlan.sync },
+  { icon: "i-tabler-users", text: p.value.everyPlan.people },
+  { icon: "i-tabler-link", text: p.value.everyPlan.link },
+]);
 
-const free = {
-  storage: "100 MB",
-  feats: ["Files up to 25 MB", "Publish up to 3 folders on the Hub"],
-};
+const locale = useLocale();
+/** A size as the page's language writes it: "100 МБ" in Russian */
+const size = (value: string) =>
+  locale.value === "ru" ? value.replace("MB", "МБ").replace("GB", "ГБ").replace("TB", "ТБ") : value;
+
+const free = computed(() => ({
+  storage: size("100 MB"),
+  feats: [fmt(p.value.filesUpTo, { size: size("25 MB") }), p.value.hubFree],
+}));
+
+/** A plan's lines after its room */
+function feats(plan: Plan): string[] {
+  const lines: string[] = [];
+  if (plan.inherits) lines.push(p.value.everythingInPro);
+  if (plan.pro) lines.push(fmt(p.value.filesUpTo, { size: size(PAID_FILE) }), p.value.hubUnlimited);
+  return lines;
+}
 
 const paid: Plan[] = [
   {
     id: "pro",
     name: "Pro",
-    tagline: "Your everyday folders",
     month: 10,
     year: 96,
     storage: "50 GB",
-    feats: [`Files up to ${PAID_FILE}`, "Publish on the Hub without a limit"],
+    pro: true,
   },
   {
     id: "studio",
     name: "Studio",
-    tagline: "Image-heavy work",
     month: 16,
     year: 156,
     storage: "200 GB",
-    inherits: "Everything in Pro",
-    feats: [],
+    inherits: true,
   },
   {
     id: "max",
     name: "Max",
-    tagline: "Large media libraries",
     month: 24,
     year: 228,
     storage: "500 GB",
-    inherits: "Everything in Pro",
-    feats: [],
+    inherits: true,
   },
 ];
 
@@ -83,12 +94,10 @@ const paid: Plan[] = [
 const ultra: Plan = {
   id: "ultra",
   name: "Ultra",
-  tagline: "The largest libraries",
   month: 36,
   year: 348,
   storage: "1 TB",
-  inherits: "Everything in Pro",
-  feats: [],
+  inherits: true,
 };
 
 /** The big number: a month's price, for a year it is the year split by 12 */
@@ -101,7 +110,7 @@ function money(value: number) {
 }
 
 function billed(plan: { year: number }) {
-  return interval.value === "year" ? `billed yearly, $${plan.year}` : "billed monthly";
+  return interval.value === "year" ? fmt(p.value.billedYearly, { amount: `$${plan.year}` }) : p.value.billedMonthly;
 }
 
 /**
@@ -113,67 +122,14 @@ function paidHref(planId: string): string {
   return `${clientUrl}/?plan=${encodeURIComponent(planId)}&interval=${interval.value}`;
 }
 
-const notes = [
-  {
-    icon: "i-lucide-user-check",
-    title: "The owner pays",
-    body: "The people you share a folder with don't need a plan of their own.",
-  },
-  {
-    icon: "i-lucide-calendar-check",
-    title: "Cancel anytime",
-    body: "Your plan runs to the end of the period you paid for, then you're on Free.",
-  },
-  {
-    icon: "i-lucide-undo-2",
-    title: "14-day refund",
-    body: "Changed your mind? Ask within 14 days of your first payment and we'll refund it in full.",
-  },
-  {
-    icon: "i-lucide-shield-check",
-    title: "Nothing is deleted right away",
-    body: "Over the limit after a downgrade, your files stay for 90 days, and we email you before anything is removed.",
-  },
-];
-
-const faq = [
-  {
-    q: "Why is local storage free?",
-    a: "Files in your home folder on your computer, or in the browser's storage in the web app, cost us nothing to keep. Working with them is free for good and needs no account. You pay only for the room your files take in our cloud.",
-  },
-  {
-    q: "What counts toward my storage?",
-    a: "Everything in your cloud folders, including the trash, which keeps files for 30 days. Folders that others share with you count toward their owner's plan, not yours.",
-  },
-  {
-    q: "What if I use more than my plan allows?",
-    a: "Nothing is deleted right away. You can open, download, move and delete your files; you can't add new ones until you're back under the limit or move to a bigger plan. If you're still over the limit 90 days after a downgrade, we may delete the folders changed longest ago until the account fits, and we email you 30 days and 7 days before.",
-  },
-  {
-    q: "Can I change plans later?",
-    a: "Yes, any time. A bigger plan starts right away, and you pay the difference for the rest of the period. A smaller one starts with your next billing period.",
-  },
-  {
-    q: "What if a payment fails?",
-    a: "Your plan stays while the payment is retried, for up to three weeks. You can update your card in the billing portal at any time. If it still doesn't go through, the account moves to Free, and nothing is deleted right away.",
-  },
-  {
-    q: "Can I get a refund?",
-    a: "Yes — ask within 14 days of your first payment and we'll refund it. Renewals aren't refunded, but you can cancel any time and keep the plan to the end of the period.",
-  },
-  {
-    q: "Who handles payments and taxes?",
-    a: "Polar, our merchant of record. They take the payment, send the receipt and handle sales tax and VAT. Prices are in US dollars; the tax for your country is shown at checkout.",
-  },
-];
+const noteIcons = ["i-lucide-user-check", "i-lucide-calendar-check", "i-lucide-undo-2", "i-lucide-shield-check"];
+const notes = computed(() => p.value.notes.map((n, i) => ({ ...n, icon: noteIcons[i]! })));
 
 useSeoMeta({
-  title: "Pricing",
-  description:
-    "Local storage is free: your home folder on your computer or the browser's storage. You pay only for the cloud: Free with 100 MB, Pro with 50 GB from $8 a month, Studio with 200 GB, Max with 500 GB, Ultra with 1 TB.",
-  ogTitle: "Pricing — Pile Commander",
-  ogDescription:
-    "Local storage is free. You pay only for the cloud, with more room from $8 a month.",
+  title: () => p.value.metaTitle,
+  description: () => p.value.metaDescription,
+  ogTitle: () => p.value.ogTitle,
+  ogDescription: () => p.value.ogDescription,
   ogImage: "/app-icon.png",
   twitterCard: "summary",
 });
@@ -183,35 +139,35 @@ useSeoMeta({
   <div class="lf-page">
     <div class="lf-wrap">
       <header class="head">
-        <h1 class="rule">Local storage is free. You pay only for the cloud.</h1>
+        <h1 class="rule">{{ p.rule }}</h1>
 
         <div class="split">
           <section class="half" aria-labelledby="local-title">
             <div class="half-top">
               <span class="ptile free"><UIcon name="i-tabler-device-desktop" class="pti" /></span>
               <span class="ptile free"><UIcon name="i-tabler-database" class="pti" /></span>
-              <span class="tag free">Free forever</span>
+              <span class="tag free">{{ p.freeForever }}</span>
             </div>
-            <h2 id="local-title" class="half-h">Local storage</h2>
-            <p class="half-b">The home folder on your computer, or the browser's storage in the web app. No account needed.</p>
+            <h2 id="local-title" class="half-h">{{ p.localTitle }}</h2>
+            <p class="half-b">{{ p.localText }}</p>
             <div class="half-acts">
               <NuxtLink v-bind="desktopAppLink" class="lf-btn lf-btn-sm lf-btn-secondary">
                 <UIcon name="i-lucide-download" class="size-[1.05em]" />
-                Download
+                {{ p.download }}
               </NuxtLink>
-              <a :href="clientUrl" target="_blank" rel="noopener noreferrer" class="lf-btn lf-btn-sm lf-btn-secondary">Open web app</a>
+              <a :href="clientUrl" target="_blank" rel="noopener noreferrer" class="lf-btn lf-btn-sm lf-btn-secondary">{{ p.webApp }}</a>
             </div>
           </section>
           <section class="half" aria-labelledby="cloud-tile-title">
             <div class="half-top">
               <span class="ptile paid"><UIcon name="i-tabler-cloud" class="pti" /></span>
-              <span class="tag paid">100 MB free</span>
+              <span class="tag paid">{{ p.cloudFree }}</span>
             </div>
-            <h2 id="cloud-tile-title" class="half-h">Cloud</h2>
-            <p class="half-b">Your cloud folders on all your devices, kept in sync with folders on your disk, shared with people and published by link. More room from $8 a month.</p>
+            <h2 id="cloud-tile-title" class="half-h">{{ p.cloudTitle }}</h2>
+            <p class="half-b">{{ p.cloudText }}</p>
             <div class="half-acts">
               <a href="#plans" class="lf-btn lf-btn-sm lf-btn-secondary">
-                See plans
+                {{ p.seePlans }}
                 <UIcon name="i-lucide-arrow-down" class="size-[1.05em]" />
               </a>
             </div>
@@ -221,9 +177,9 @@ useSeoMeta({
 
       <section id="plans" class="cloud" aria-labelledby="cloud-title">
         <div class="cloud-head">
-          <h2 id="cloud-title" class="cloud-h">In the cloud</h2>
+          <h2 id="cloud-title" class="cloud-h">{{ p.inCloudTitle }}</h2>
           <div class="every">
-            <p id="every-label" class="every-label">On all plans</p>
+            <p id="every-label" class="every-label">{{ p.onAllPlans }}</p>
             <ul class="every-list" aria-labelledby="every-label">
               <li v-for="item in everyPlan" :key="item.text" class="every-chip">
                 <UIcon :name="item.icon" class="every-i" />{{ item.text }}
@@ -231,33 +187,33 @@ useSeoMeta({
             </ul>
           </div>
           <fieldset class="toggle">
-            <legend class="sr-only">Billing period</legend>
+            <legend class="sr-only">{{ p.period }}</legend>
             <label :class="{ on: interval === 'year' }">
               <input v-model="interval" type="radio" name="interval" value="year">
-              Yearly <span class="save">save 20%</span>
+              {{ p.yearly }} <span class="save">{{ p.save }}</span>
             </label>
             <label :class="{ on: interval === 'month' }">
               <input v-model="interval" type="radio" name="interval" value="month">
-              Monthly
+              {{ p.monthly }}
             </label>
           </fieldset>
           <p v-if="!PAYMENTS_OPEN" class="soon">
             <UIcon name="i-lucide-clock" class="soon-i" />
-            Paid plans open soon. Start on Free — everything you upload stays when you upgrade.
+            {{ p.soon }}
           </p>
         </div>
 
         <div class="plans">
           <article class="lf-card plan">
-            <p class="pname">Free</p>
-            <p class="tagline">To try the cloud</p>
+            <p class="pname">{{ p.free }}</p>
+            <p class="tagline">{{ p.freeTagline }}</p>
             <p class="price"><span class="amt">$0</span></p>
-            <p class="lf-small per">A lasting plan, not a trial</p>
-            <a :href="clientUrl" target="_blank" rel="noopener noreferrer" class="lf-btn lf-btn-secondary cta">Open web app</a>
+            <p class="lf-small per">{{ p.lasting }}</p>
+            <a :href="clientUrl" target="_blank" rel="noopener noreferrer" class="lf-btn lf-btn-secondary cta">{{ p.webApp }}</a>
             <ul class="feats">
               <li class="room">
                 <span class="room-chip"><UIcon name="i-tabler-cloud" class="room-i" />{{ free.storage }}</span>
-                <span>in the cloud</span>
+                <span>{{ p.inTheCloud }}</span>
               </li>
               <li v-for="item in free.feats" :key="item">
                 <UIcon name="i-lucide-check" class="ck" />
@@ -268,23 +224,19 @@ useSeoMeta({
 
           <article v-for="plan in paid" :key="plan.id" class="lf-card plan">
             <p class="pname">{{ plan.name }}</p>
-            <p class="tagline">{{ plan.tagline }}</p>
+            <p class="tagline">{{ p.taglines[plan.id] }}</p>
             <p class="price">
               <span class="amt">{{ money(perMonth(plan)) }}</span>
-              <span class="unit">/ month</span>
+              <span class="unit">{{ p.perMonth }}</span>
             </p>
             <p class="lf-small per">{{ billed(plan) }}</p>
-            <a :href="paidHref(plan.id)" target="_blank" rel="noopener noreferrer" class="lf-btn lf-btn-primary cta">Get {{ plan.name }}</a>
+            <a :href="paidHref(plan.id)" target="_blank" rel="noopener noreferrer" class="lf-btn lf-btn-primary cta">{{ fmt(p.get, { plan: plan.name }) }}</a>
             <ul class="feats">
               <li class="room">
-                <span class="room-chip"><UIcon name="i-tabler-cloud" class="room-i" />{{ plan.storage }}</span>
-                <span>in the cloud</span>
+                <span class="room-chip"><UIcon name="i-tabler-cloud" class="room-i" />{{ size(plan.storage) }}</span>
+                <span>{{ p.inTheCloud }}</span>
               </li>
-              <li v-if="plan.inherits">
-                <UIcon name="i-lucide-check" class="ck" />
-                <span>{{ plan.inherits }}</span>
-              </li>
-              <li v-for="item in plan.feats" :key="item">
+              <li v-for="item in feats(plan)" :key="item">
                 <UIcon name="i-lucide-check" class="ck" />
                 <span>{{ item }}</span>
               </li>
@@ -295,26 +247,26 @@ useSeoMeta({
         <article class="lf-card ultra">
           <div class="u-name">
             <p class="pname">{{ ultra.name }}</p>
-            <p class="tagline">{{ ultra.tagline }}</p>
+            <p class="tagline">{{ p.taglines[ultra.id] }}</p>
           </div>
           <div class="u-price">
             <p class="price">
               <span class="amt">{{ money(perMonth(ultra)) }}</span>
-              <span class="unit">/ month</span>
+              <span class="unit">{{ p.perMonth }}</span>
             </p>
             <p class="lf-small per">{{ billed(ultra) }}</p>
           </div>
           <ul class="feats">
             <li class="room">
-              <span class="room-chip"><UIcon name="i-tabler-cloud" class="room-i" />{{ ultra.storage }}</span>
-              <span>in the cloud</span>
+              <span class="room-chip"><UIcon name="i-tabler-cloud" class="room-i" />{{ size(ultra.storage) }}</span>
+              <span>{{ p.inTheCloud }}</span>
             </li>
-            <li>
+            <li v-for="item in feats(ultra)" :key="item">
               <UIcon name="i-lucide-check" class="ck" />
-              <span>{{ ultra.inherits }}</span>
+              <span>{{ item }}</span>
             </li>
           </ul>
-          <a :href="paidHref(ultra.id)" target="_blank" rel="noopener noreferrer" class="lf-btn lf-btn-primary cta">Get {{ ultra.name }}</a>
+          <a :href="paidHref(ultra.id)" target="_blank" rel="noopener noreferrer" class="lf-btn lf-btn-primary cta">{{ fmt(p.get, { plan: ultra.name }) }}</a>
         </article>
       </section>
 
@@ -329,8 +281,8 @@ useSeoMeta({
       </ul>
 
       <section class="faq" aria-labelledby="faq-title">
-        <h2 id="faq-title" class="faq-h">Questions</h2>
-        <details v-for="item in faq" :key="item.q" class="qa">
+        <h2 id="faq-title" class="faq-h">{{ p.questions }}</h2>
+        <details v-for="item in p.faq" :key="item.q" class="qa">
           <summary>
             <span>{{ item.q }}</span>
             <UIcon name="i-lucide-chevron-down" class="chev" />

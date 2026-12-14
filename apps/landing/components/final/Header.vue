@@ -179,40 +179,18 @@ const external = { target: "_blank", rel: "noopener noreferrer" };
   }
 }
 
-/* Russian: the tagline is about a third longer. It shares the row with the
-   buttons only from 1600px, a little smaller than the English one (the
-   page's width stops growing, the font would not), and the repository
-   shows its icon alone. Narrower, it keeps a row of its own */
-.tag:lang(ru) {
-  --lf-tag-size: clamp(1.5rem, 1.8vw, 1.8rem);
-}
-
-@media (min-width: 1240px) and (max-width: 1599px) {
-  .bar-in:lang(ru) {
-    height: auto;
-    grid-template-areas:
-      "brand nav"
-      "tag tag";
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 0 1rem;
-  }
-
+/* Russian: the tagline is about a third longer, so beside the icon it
+   takes two lines, the name and "Файловый менеджер." over "Пространство
+   для творчества.", as tall as the icon: the same row as the English one */
+@media (min-width: 1240px) {
   .tag:lang(ru) {
-    margin-top: 1rem;
-    font-size: clamp(2rem, 7vw, 2.75rem);
-    text-align: center;
-    white-space: normal;
-  }
-}
-
-@media (min-width: 1361px) {
-  /* English shows the name here; Russian needs the room */
-  .repo-name:lang(ru) {
-    display: none;
+    --lf-tag-size: clamp(1.375rem, 1.9vw, 1.6rem);
+    margin-top: calc(1.75rem - var(--lf-tag-size) * 1.1);
+    line-height: 1.1;
   }
 
-  .repo:lang(ru) {
-    padding: 0 0.625rem;
+  .tag:lang(ru) .em {
+    display: block;
   }
 }
 
