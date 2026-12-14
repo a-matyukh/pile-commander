@@ -15,8 +15,10 @@ import { useRenameSelected } from './useRenameSelected'
 import { useCombineSelectedWidgets } from './useCombineSelectedWidgets'
 import { t } from '@/i18n'
 
-defineProps<{
+const props = defineProps<{
 	compact?: boolean
+	/** The view handles Delete itself (the Explorer's List and Gallery, DeleteSelectedKeys) */
+	no_delete_key?: boolean
 }>()
 
 const requireWorkspace = useRequireWorkspace()
@@ -46,6 +48,7 @@ const { dialogRef, removeDialogRef, onConfirm, onConfirmOne, openConfirm, showBu
 	useDeleteSelectedWidgets({
 		children,
 		editingNoteId,
+		keys: !props.no_delete_key,
 	})
 
 const { renameDialogRef, entry_type, onConfirm: onRenameConfirm } = useRenameSelected(children)

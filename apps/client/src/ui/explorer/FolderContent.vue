@@ -49,6 +49,8 @@ const location = computed(() => {
 })
 
 const box = ref<HTMLElement | null>(null)
+/** List and Gallery: the folder grows with its items, and the selection panel sticks to the bottom */
+const own_list = computed(() => scope.container.value?.view === 'list' || scope.container.value?.view === 'grid')
 const keys_workspace = computed(() => opening.value ? null : workspace.value)
 use_folder_keys(() => box.value, keys_workspace, scope.container, location)
 
@@ -94,7 +96,7 @@ watch(() => workspace.value?.opened_folder_id, (opened) => {
 <template>
 	<!-- The old folder goes at once, with its own shortcuts (Delete, F2, the canvas tools) -->
 	<FolderPlaceholder v-if="opening" />
-	<div v-else-if="location && workspace" ref="box" class="fc">
+	<div v-else-if="location && workspace" ref="box" class="fc" :class="{ grows: own_list }">
 		<!-- Someone else's folder: pictures from other sites wait for a yes -->
 		<ExternalMediaBar />
 		<!-- The prototype's views replace the current ones one by one (steps 3.6–3.12) -->
@@ -118,6 +120,12 @@ watch(() => workspace.value?.opened_folder_id, (opened) => {
 			:container="scope.container.value"
 			:location="location"
 		/>
+		<!-- Several selected: "Combine into folder" and "Delete", as on a board; on a
+		     phone also "Select". Delete stays DeleteSelectedKeys'. It keeps to the
+		     bottom of what is on screen while a long list scrolls -->
+		<div v-if="own_list" class="dock">
+			<FolderActionsPanel no_delete_key />
+		</div>
 		<!-- The current views keep their touch actions ("Select"); List and Gallery select by tap -->
 		<template v-else>
 			<FolderContainer :key="workspace.uid" />
@@ -138,6 +146,27 @@ watch(() => workspace.value?.opened_folder_id, (opened) => {
 	position: relative;
 	height: 100%;
 	min-height: 0;
+}
+/* The area around .fc scrolls: a folder as tall as its list lets the dock stick */
+.fc.grows {
+	display: flex;
+	flex-direction: column;
+	height: auto;
+	min-height: 100%;
+}
+.fc.grows > .lv,
+.fc.grows > .gv {
+	flex: 1 0 auto;
+	box-sizing: border-box;
+	min-height: 0;
+	/* Room to scroll the last row out from under the selection panel */
+	padding-bottom: 60px;
+}
+.dock {
+	position: sticky;
+	bottom: 0;
+	height: 0;
+	z-index: 20;
 }
 /* A canvas's grid dots and axes, as the prototype's */
 .fc :deep(.vue-flow__background circle) {

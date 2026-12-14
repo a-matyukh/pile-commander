@@ -88,12 +88,15 @@ export function use_items(source: () => {
 	function click(child: FolderContainerWidgetChild, event: MouseEvent) {
 		const { workspace, container } = source()
 		if (event.detail > 1) return
+		// The panel's "Select" on a phone: a tap adds or takes out, as ⌘ does
+		const keys = click_keys(event)
+		if (workspace.selection_mode) keys.toggle = true
 		const next = click_selection(
 			container.children.map(item => item.id),
 			workspace.selection,
 			anchor,
 			child.id,
-			click_keys(event),
+			keys,
 		)
 		anchor = next.anchor
 		if (next.selection.length) workspace.set_selection(next.selection)

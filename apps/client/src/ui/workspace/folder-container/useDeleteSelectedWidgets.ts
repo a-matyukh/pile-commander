@@ -19,6 +19,8 @@ type UseDeleteSelectedWidgetsOptions = {
 	editingNoteId: Ref<string | null>
 	/** When false, keyboard handler is inactive (e.g. canvas ink-select owns Backspace). */
 	enabled?: MaybeRefOrGetter<boolean>
+	/** False: Delete and Backspace are someone else's (the Explorer's List and Gallery), only the button asks */
+	keys?: boolean
 }
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -99,7 +101,7 @@ export function useDeleteSelectedWidgets(options: UseDeleteSelectedWidgetsOption
 	}
 
 	onMounted(() => {
-		window.addEventListener('keydown', onKeyDown)
+		if (options.keys !== false) window.addEventListener('keydown', onKeyDown)
 	})
 
 	onUnmounted(() => {
