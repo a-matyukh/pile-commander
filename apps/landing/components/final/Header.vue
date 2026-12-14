@@ -27,6 +27,8 @@ const external = { target: "_blank", rel: "noopener noreferrer" };
 
       <!-- The landing: the name and what it is, in one rhythm -->
       <h1 v-if="props.main" class="lf-h1 tag"><span class="pc"><FinalNameGloss>Pile Commander.</FinalNameGloss></span> {{ t.tagline.fileManager }} <span class="em">{{ t.tagline.creative }}</span></h1>
+      <!-- Not in English: what the name means, above the tagline -->
+      <FinalNameGlossCard v-if="props.main" class="gloss" />
 
       <nav class="nav" :aria-label="t.header.primary">
         <NuxtLink to="/pricing" class="nav-link">{{ t.header.pricing }}</NuxtLink>
@@ -52,8 +54,10 @@ const external = { target: "_blank", rel: "noopener noreferrer" };
 <style scoped>
 .bar-in {
   display: grid;
+  position: relative;
   grid-template-areas:
     "brand nav"
+    "gloss gloss"
     "tag tag";
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
@@ -125,6 +129,38 @@ const external = { target: "_blank", rel: "noopener noreferrer" };
 
 .em {
   color: var(--lf-accent);
+}
+
+/* The name's translator card (NameGlossCard.vue). Narrow: a row of its own
+   above the tagline, there only while it is open */
+.gloss {
+  grid-area: gloss;
+  justify-self: center;
+  position: relative;
+  margin-top: 1rem;
+  --gloss-arrow: calc(50% - 5px);
+}
+
+.gloss:not(.open) {
+  display: none;
+}
+
+/* Wide: one line in the strip between the OS bar and the tagline, its
+   arrow on the name; the header keeps its height */
+@media (min-width: 1240px) {
+  .gloss,
+  .gloss:not(.open) {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 0;
+    display: inline-flex;
+    flex-wrap: nowrap;
+    max-width: none;
+    margin-top: 0;
+    white-space: nowrap;
+    grid-area: tag;
+    --gloss-arrow: 6.2rem;
+  }
 }
 
 /* The name in the page's blue, as «Creative space.» */
