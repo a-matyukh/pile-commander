@@ -225,6 +225,7 @@ export const en: typeof ru = {
 		reset_size: 'Default',
 		sort: 'Sort',
 		sort_folder: 'As in the folder',
+		sort_name: 'By name',
 		sort_type: 'By type',
 		reset_hint: 'Double-click for the default size',
 		toolbar: 'Toolbar',

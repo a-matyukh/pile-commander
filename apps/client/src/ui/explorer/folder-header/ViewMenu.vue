@@ -172,7 +172,7 @@ function set_view(view: FolderView) {
 			<MenuItem
 				v-for="sort in LIST_SORTS"
 				:key="sort"
-				:label="t(sort === 'type' ? 'view_menu.sort_type' : 'view_menu.sort_folder')"
+				:label="t(`view_menu.sort_${sort}`)"
 				:checked="explorer_settings.list_sort === sort"
 				keep_open
 				@select="explorer_settings.list_sort = sort"

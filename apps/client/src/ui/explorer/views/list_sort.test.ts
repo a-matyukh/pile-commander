@@ -23,6 +23,22 @@ describe('sort_list', () => {
 		expect(sort_list(items, 'folder')).toBe(items)
 	})
 
+	it('puts folders first, then files, by name with numbers read as numbers', () => {
+		expect(sort_list(items, 'name').map(item => item.name)).toEqual([
+			'alpha',
+			'Zeta',
+			'clip.mp4',
+			'cover.jpg',
+			'data.json',
+			'Makefile',
+			'notes.md',
+			'photo 2.png',
+			'photo 10.png',
+			'report.pdf',
+			'song.mp3',
+		])
+	})
+
 	it('puts folders first, then files grouped by type, extension and name', () => {
 		expect(sort_list(items, 'type').map(item => item.name)).toEqual([
 			'alpha',

@@ -222,6 +222,7 @@ export const ru = {
 		reset_size: 'Стандартный',
 		sort: 'Сортировка',
 		sort_folder: 'Как в папке',
+		sort_name: 'По имени',
 		sort_type: 'По типу',
 		reset_hint: 'Двойной клик — стандартный размер',
 		toolbar: 'Панель инструментов',
