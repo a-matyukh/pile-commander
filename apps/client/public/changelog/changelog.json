@@ -1,6 +1,31 @@
 {
   "entries": [
     {
+      "version": "3.0.1",
+      "date": "2026-12-14",
+      "title": { "ru": "Несколько элементов в Списке и Галерее", "en": "Several items at once in List and Gallery" },
+      "text": {
+        "ru": "Выбирайте несколько файлов и папок кликом с ⌘ или Shift. Внизу появляется панель с числом выбранных, а действие из меню применяется ко всем сразу.",
+        "en": "Select several files and folders with ⌘ or Shift clicks. A panel shows how many are selected, and a menu action applies to all of them at once."
+      }
+    },
+    {
+      "version": "3.0.1",
+      "title": { "ru": "Сортировка Списка", "en": "Sort the List" },
+      "text": {
+        "ru": "В меню «Вид» Список можно отсортировать по имени, по типу или оставить как в папке.",
+        "en": "From the View menu, sort the List by name or by type, or keep the folder’s own order."
+      }
+    },
+    {
+      "version": "3.0.1",
+      "title": { "ru": "ИИ проще настроить", "en": "AI is easier to set up" },
+      "text": {
+        "ru": "В настройках ИИ два понятных пути: выбрать провайдера и модель или подключить своего агента (Claude, Cursor) — для этого достаточно скопировать команду, настройки или готовый промпт. Кнопки ИИ в папке видны и до настройки: они серые и подсказывают, как его включить.",
+        "en": "AI settings now offer two clear ways: pick a provider and a model, or connect your own agent (Claude, Cursor) by copying a command, the settings or a ready prompt. The folder’s AI buttons show before setup too, greyed out, with a hint on how to turn AI on."
+      }
+    },
+    {
       "version": "3.0.0",
       "date": "2026-12-10",
       "title": { "ru": "Исходный код открыт для чтения", "en": "The source code is open to read" },
