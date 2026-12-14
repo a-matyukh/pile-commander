@@ -14,12 +14,14 @@ import { open_summary } from '@/store/aiSummary'
 import { explorer_navigation } from '@/store/explorer/navigation'
 import { settings_tab } from '@/store/explorer/settings'
 import MenuItem from '@/ui/kit/MenuItem.vue'
+import MenuSeparator from '@/ui/kit/MenuSeparator.vue'
 
 /**
  * The folder's AI actions, the same in its header's "AI" button and in the
  * board's menus: a summary of the folder, names by content, sorting into
  * folders and ideas as new notes (an empty folder too). Without a provider
- * and a model it says so and leads to the AI settings
+ * and a model the same actions show greyed out, so it is plain what AI can
+ * do here, with a line on what is missing and the way to the AI settings
  */
 const props = defineProps<{
 	workspace: WorkspaceStore
@@ -92,6 +94,12 @@ function open_settings() {
 
 <template>
 	<template v-if="!ai_ready">
+		<!-- What AI will do here, not yet usable: every action, greyed out -->
+		<MenuItem icon="tabler:file-description" :label="t('ai.folder.about_folder')" disabled />
+		<MenuItem icon="tabler:forms" :label="t('ai.folder.rename_by_content')" disabled />
+		<MenuItem icon="tabler:folders" :label="t('ai.folder.tidy')" disabled />
+		<MenuItem icon="tabler:bulb" :label="anchor ? t('board_menu.generate_ideas_here') : t('ai.folder.ideas')" disabled />
+		<MenuSeparator />
 		<!-- What is missing, exactly: often only the model -->
 		<p class="hint">{{ ai_base_check.ok ? t('ai.setup_model_hint') : t('ai.setup_hint') }}</p>
 		<MenuItem icon="tabler:settings" :label="t('ai.open_settings')" @select="open_settings" />
