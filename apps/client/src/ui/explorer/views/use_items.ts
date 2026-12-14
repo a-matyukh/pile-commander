@@ -12,6 +12,7 @@ import { explorer_tree } from '@/store/explorer/tree'
 import { tree_item_for } from '@/store/explorer/tree_item'
 import { keys_elsewhere, rename_hotkey_target } from '@/ui/explorer/folder_keys'
 import { use_home } from '@/ui/explorer/folder-header/use_folder_place'
+import { click_keys, click_selection } from './click_selection'
 import { file_glyph, folder_glyph, type ItemGlyph } from './item_glyph'
 
 /** Whether a mouse button is down now, whatever an event's `buttons` says */
@@ -75,15 +76,28 @@ export function use_items(source: () => {
 		source().workspace.set_selection([child.id])
 	}
 
+	/** The last item clicked without Shift: where a Shift click's range starts */
+	let anchor: string | null = null
+
 	/**
-	 * A click on an item: selects it, or clears the selection when it is the
-	 * only one selected already. A double click's second click keeps it
+	 * A click on an item, as in Finder (click_selection.ts): alone it selects
+	 * the item or clears it when it was the only one; ⌘ adds or takes out,
+	 * Shift selects a range in the shown order. A double click's second click
+	 * keeps what the first did
 	 */
 	function click(child: FolderContainerWidgetChild, event: MouseEvent) {
-		const workspace = source().workspace
+		const { workspace, container } = source()
 		if (event.detail > 1) return
-		if (workspace.selection.length === 1 && workspace.is_selected(child.id)) workspace.clear_selection()
-		else select(child)
+		const next = click_selection(
+			container.children.map(item => item.id),
+			workspace.selection,
+			anchor,
+			child.id,
+			click_keys(event),
+		)
+		anchor = next.anchor
+		if (next.selection.length) workspace.set_selection(next.selection)
+		else workspace.clear_selection()
 	}
 
 	/** A click on the free space around the items clears the selection, as on a board */
