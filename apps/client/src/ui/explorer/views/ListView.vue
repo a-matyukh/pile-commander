@@ -10,6 +10,7 @@ import { format_bytes } from '@/utils/format_bytes'
 import { explorer_settings } from '@/store/explorer/settings'
 import ItemDialogs from './ItemDialogs.vue'
 import ItemMenu from './ItemMenu.vue'
+import { sort_list } from './list_sort'
 import { use_items } from './use_items'
 
 /**
@@ -19,8 +20,9 @@ import { use_items } from './use_items'
  */
 const props = defineProps<{ workspace: WorkspaceStore; container: FolderContainerWidget; location: FolderRef }>()
 
-const items = use_items(() => props)
-const children = computed(() => props.container.children)
+/** In the order the View menu's "Sort" sets; a Shift click's range follows it */
+const children = computed(() => sort_list(props.container.children, explorer_settings.list_sort))
+const items = use_items(() => ({ workspace: props.workspace, location: props.location, container: { children: children.value } }))
 
 /** File sizes, read a few at a time; folders show a dash */
 const sizes = reactive(new Map<string, string>())

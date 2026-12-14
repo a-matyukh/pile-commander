@@ -13,6 +13,7 @@ import MenuLabel from '@/ui/kit/MenuLabel.vue'
 import MenuSeparator from '@/ui/kit/MenuSeparator.vue'
 import { EXPLORER_SETTINGS_DEFAULTS, explorer_settings } from '@/store/explorer/settings'
 import { xattrs_map } from '@/services/workspace/xattrs'
+import { LIST_SORTS } from '@/ui/explorer/views/list_sort'
 import { MASONRY_COLUMN_PRESETS, masonryColumnWidth } from '@/ui/workspace/folder-container/masonry/masonryLayout'
 import { useCanvasToolbarPrefs } from '@/ui/workspace/folder-container/canvas/useCanvasToolbarPrefs'
 
@@ -166,6 +167,16 @@ function set_view(view: FolderView) {
 				>
 				<Icon icon="tabler:list" class="lg" />
 			</div>
+			<MenuSeparator />
+			<MenuLabel :label="t('view_menu.sort')" />
+			<MenuItem
+				v-for="sort in LIST_SORTS"
+				:key="sort"
+				:label="t(sort === 'type' ? 'view_menu.sort_type' : 'view_menu.sort_folder')"
+				:checked="explorer_settings.list_sort === sort"
+				keep_open
+				@select="explorer_settings.list_sort = sort"
+			/>
 		</template>
 		<template v-if="current === 'masonry'">
 			<MenuSeparator />
