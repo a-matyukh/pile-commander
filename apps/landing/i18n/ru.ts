@@ -18,6 +18,13 @@ export const ru: Messages = {
     creative: "Пространство для творчества.",
   },
 
+  nameGloss: {
+    from: "Английский → Русский",
+    pos: "сущ.",
+    translation: "командир кучи",
+    meaning: "Превратит вашу кучу файлов или мыслей во что-то осмысленное.",
+  },
+
   header: {
     primary: "Основное меню",
     pricing: "Цены",

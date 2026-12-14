@@ -20,6 +20,16 @@ export const en = {
     creative: "Creative space.",
   },
 
+  /** A translator's card over the name in the header (NameGloss.vue): what
+   *  "Pile Commander" means, for a reader of another language. Empty in
+   *  English, where no card shows */
+  nameGloss: {
+    from: "",
+    pos: "",
+    translation: "",
+    meaning: "",
+  },
+
   header: {
     primary: "Primary",
     pricing: "Pricing",

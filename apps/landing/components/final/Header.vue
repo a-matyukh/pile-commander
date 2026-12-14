@@ -26,7 +26,7 @@ const external = { target: "_blank", rel: "noopener noreferrer" };
       </NuxtLink>
 
       <!-- The landing: the name and what it is, in one rhythm -->
-      <h1 v-if="props.main" class="lf-h1 tag"><span class="pc">Pile Commander.</span> {{ t.tagline.fileManager }} <span class="em">{{ t.tagline.creative }}</span></h1>
+      <h1 v-if="props.main" class="lf-h1 tag"><span class="pc"><FinalNameGloss>Pile Commander.</FinalNameGloss></span> {{ t.tagline.fileManager }} <span class="em">{{ t.tagline.creative }}</span></h1>
 
       <nav class="nav" :aria-label="t.header.primary">
         <NuxtLink to="/pricing" class="nav-link">{{ t.header.pricing }}</NuxtLink>
@@ -115,6 +115,8 @@ const external = { target: "_blank", rel: "noopener noreferrer" };
 }
 
 .tag {
+  /* The box of the name's translator card (NameGloss.vue) */
+  position: relative;
   grid-area: tag;
   margin-top: 1rem;
   font-size: clamp(2rem, 7vw, 2.75rem);
