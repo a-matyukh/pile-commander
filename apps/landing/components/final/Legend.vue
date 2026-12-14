@@ -2,6 +2,7 @@
 <script setup lang="ts">
 import { finalIdeas } from "~/utils/finalIdeas";
 
+const t = useT();
 const active = useState<number | null>("lf-active", () => null);
 </script>
 
@@ -19,8 +20,8 @@ const active = useState<number | null>("lf-active", () => null);
       >
         <span class="lf-marker" aria-hidden="true">{{ idea.n }}</span>
         <span class="lg-text">
-          <span class="lg-title">{{ idea.title }}</span>
-          <span class="lg-hint">{{ idea.hint }}</span>
+          <span class="lg-title">{{ t.blocks[idea.id].title }}</span>
+          <span class="lg-hint">{{ t.blocks[idea.id].hint }}</span>
         </span>
       </a>
     </li>

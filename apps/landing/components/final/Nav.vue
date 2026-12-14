@@ -8,6 +8,7 @@
 <script setup lang="ts">
 import { finalBlocks as finalIdeas } from "~/utils/finalIdeas";
 
+const t = useT();
 const active = useState<number | null>("lf-active", () => null);
 /** The block on screen, if any */
 const current = ref<string | null>(null);
@@ -58,7 +59,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <nav ref="nav" class="nav" aria-label="What Pile Commander does" :style="top ? { '--nav-top': top } : undefined">
+  <nav ref="nav" class="nav" :aria-label="t.blocks.navLabel" :style="top ? { '--nav-top': top } : undefined">
     <ol class="list">
       <li v-for="idea in finalIdeas" :key="idea.n">
         <a
@@ -76,8 +77,8 @@ onMounted(() => {
             <template v-else>{{ idea.n }}</template>
           </span>
           <span class="tx">
-            <span class="ti">{{ idea.title }}</span>
-            <span class="hi">{{ idea.hint }}</span>
+            <span class="ti">{{ t.blocks[idea.id].title }}</span>
+            <span class="hi">{{ t.blocks[idea.id].hint }}</span>
           </span>
         </a>
       </li>

@@ -7,12 +7,13 @@
 import { FOLDER_VIEWS, type ViewId } from "~/utils/finalFolder";
 
 defineProps<{ current: ViewId }>();
+const t = useT();
 const emit = defineEmits<{ pick: [view: ViewId] }>();
 </script>
 
 <template>
-  <div class="mn" role="menu" aria-label="Folder view">
-    <div class="mh">Folder view</div>
+  <div class="mn" role="menu" :aria-label="t.views.menuTitle">
+    <div class="mh">{{ t.views.menuTitle }}</div>
     <button
       v-for="v in FOLDER_VIEWS"
       :key="v.id"
@@ -23,7 +24,7 @@ const emit = defineEmits<{ pick: [view: ViewId] }>();
       @click="emit('pick', v.id)"
     >
       <UIcon :name="v.icon" class="ic" :style="{ color: v.color ?? undefined }" />
-      <span class="lb">{{ v.label }}</span>
+      <span class="lb">{{ t.views[v.id].label }}</span>
       <UIcon v-if="v.id === current" name="i-tabler-check" class="ck" />
     </button>
   </div>

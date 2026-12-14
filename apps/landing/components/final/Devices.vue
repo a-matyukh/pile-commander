@@ -9,7 +9,7 @@
      /alt2's DevicesScene.vue tells it. The stage keeps one height on every
      step, so the page does not jump. -->
 <script setup lang="ts">
-import { homeBookmarks, homeTree, type TreeRow } from "~/utils/finalFolder";
+import { cloudTree as cloudFolders, homeBookmarks, homeTree } from "~/utils/finalFolder";
 import type { Crumb } from "./AppWindow.vue";
 
 type ScreenStep = "desktop" | "browser" | "tablet" | "phone" | "together";
@@ -19,23 +19,19 @@ const cloudCrumbs: Crumb[] = [{ glyph: "cloud" }];
 /** The web app has no disk: its own folders live in the browser's storage */
 const browserCrumbs: Crumb[] = [{ glyph: "browser" }];
 
-const cloudTree: TreeRow[] = [
-  { name: "Family trip", icon: "i-tabler-template", color: "#534ab7", open: false },
-  { name: "Harbor moodboard", icon: "i-tabler-template", color: "#534ab7", open: false, selected: true },
-  { name: "Recipes", icon: "i-tabler-layout-cards", color: "#d85a30", open: false },
-  { name: "Trip to Lisbon", icon: "i-tabler-artboard", color: "#1d9e75", open: false },
-];
+const t = useT();
+const cloudTree = computed(() => cloudFolders(t.value));
 
-const steps: { id: ScreenStep; label: string; icon: string; caption: string }[] = [
-  { id: "desktop", label: "Desktop app", icon: "i-tabler-device-desktop", caption: "macOS, Windows and Linux. Folders on your disk and sync live here." },
-  { id: "browser", label: "In the browser", icon: "i-tabler-browser", caption: "Nothing to install. The browser cannot open your disk, so its folders live in its own storage (IndexedDB), and your cloud folders are one click away." },
-  { id: "tablet", label: "Tablet", icon: "i-tabler-device-ipad-horizontal", caption: "On a tablet the sidebar stays beside the folder, and everything works by touch. Add it to the home screen, and it opens like an app — no store needed." },
-  { id: "phone", label: "Phone", icon: "i-tabler-device-mobile", caption: "On a phone the sidebar slides in from the edge, menus fit the screen, and you pinch to zoom a canvas. It installs from the browser to the home screen, too." },
-  { id: "together", label: "All at once", icon: "i-tabler-devices", caption: "A cloud folder is live: add a note on the phone, and it shows up on every other screen at once." },
+/** The tour's steps; their labels and captions are in i18n (screens.steps) */
+const steps: { id: ScreenStep; icon: string }[] = [
+  { id: "desktop", icon: "i-tabler-device-desktop" },
+  { id: "browser", icon: "i-tabler-browser" },
+  { id: "tablet", icon: "i-tabler-device-ipad-horizontal" },
+  { id: "phone", icon: "i-tabler-device-mobile" },
+  { id: "together", icon: "i-tabler-devices" },
 ];
 
 const step = ref<ScreenStep>("desktop");
-const meta = computed(() => steps.find(s => s.id === step.value)!);
 const playing = ref(true);
 
 function pick(id: ScreenStep) {
@@ -122,16 +118,16 @@ const noteClass = (where: "phone" | "others") => ({
       <header class="head">
         <span class="lf-marker" aria-hidden="true">6</span>
         <div class="trow">
-          <h2 id="screens-title" class="title">Any screen</h2>
+          <h2 id="screens-title" class="title">{{ t.screens.title }}</h2>
           <button type="button" class="play" :aria-pressed="playing" @click="toggle">
             <UIcon :name="playing ? 'i-tabler-player-pause' : 'i-tabler-player-play'" class="pi" />
-            {{ playing ? "Pause" : "Play" }}
+            {{ playing ? t.tour.pause : t.tour.play }}
           </button>
-          <p class="hint"><UIcon name="i-tabler-pointer" class="pi" />Pick one to see it</p>
+          <p class="hint"><UIcon name="i-tabler-pointer" class="pi" />{{ t.tour.pickOne }}</p>
         </div>
-        <p class="lede">The same folder on a computer, a tablet or a phone, in the app or just in a browser.</p>
+        <p class="lede">{{ t.screens.lede }}</p>
 
-        <div class="steps" role="group" aria-label="Screens">
+        <div class="steps" role="group" :aria-label="t.screens.stepsLabel">
           <button
             v-for="s in steps"
             :key="s.id"
@@ -140,10 +136,10 @@ const noteClass = (where: "phone" | "others") => ({
             :aria-pressed="step === s.id"
             @click="pick(s.id)"
           >
-            <UIcon :name="s.icon" class="ci" />{{ s.label }}
+            <UIcon :name="s.icon" class="ci" />{{ t.screens.steps[s.id].label }}
           </button>
         </div>
-        <p class="caption" aria-live="polite">{{ meta.caption }}</p>
+        <p class="caption" aria-live="polite">{{ t.screens.steps[step].caption }}</p>
       </header>
 
       <div class="stage">
@@ -153,9 +149,9 @@ const noteClass = (where: "phone" | "others") => ({
           class="dev desk"
           fill
           :crumbs="localCrumbs"
-          title="Harbor moodboard"
-          :bookmarks="homeBookmarks('board')"
-          :tree="homeTree('board')"
+          :title="t.folder.name"
+          :bookmarks="homeBookmarks(t, 'board')"
+          :tree="homeTree(t, 'board')"
           :markers="[6]"
         >
           <FinalFolderViews view="board" />
@@ -173,7 +169,7 @@ const noteClass = (where: "phone" | "others") => ({
             fill
             web
             :crumbs="browserCrumbs"
-            title="Harbor moodboard"
+            :title="t.folder.name"
             :tree="cloudTree"
             drive="local"
           >
@@ -190,7 +186,7 @@ const noteClass = (where: "phone" | "others") => ({
               keep-sidebar
               web
               :crumbs="cloudCrumbs"
-              title="Harbor moodboard"
+              :title="t.folder.name"
               :tree="cloudTree"
               drive="cloud"
             >
@@ -206,12 +202,12 @@ const noteClass = (where: "phone" | "others") => ({
             fill
             keep-sidebar
             :crumbs="cloudCrumbs"
-            title="Harbor moodboard"
+            :title="t.folder.name"
             :tree="cloudTree"
             drive="cloud"
           >
             <FinalFolderViews view="board" />
-            <span class="live" :class="noteClass('others')"><b>Sunset at 19:40</b><span>Shoot from the pier</span><i>Note.md</i></span>
+            <span class="live" :class="noteClass('others')"><b>{{ t.screens.note.title }}</b><span>{{ t.screens.note.text }}</span><i>{{ t.screens.note.file }}</i></span>
           </FinalAppWindow>
           <div class="dev tablet tsm">
             <div class="screen">
@@ -221,12 +217,12 @@ const noteClass = (where: "phone" | "others") => ({
                 keep-sidebar
                 web
                 :crumbs="cloudCrumbs"
-                title="Harbor moodboard"
+                :title="t.folder.name"
                 :tree="cloudTree"
                 drive="cloud"
               >
                 <FinalFolderViews view="board" />
-                <span class="live" :class="noteClass('others')"><b>Sunset at 19:40</b><span>Shoot from the pier</span><i>Note.md</i></span>
+                <span class="live" :class="noteClass('others')"><b>{{ t.screens.note.title }}</b><span>{{ t.screens.note.text }}</span><i>{{ t.screens.note.file }}</i></span>
               </FinalAppWindow>
             </div>
           </div>
@@ -237,12 +233,12 @@ const noteClass = (where: "phone" | "others") => ({
                 fill
                 web
                 :crumbs="cloudCrumbs"
-                title="Harbor moodboard"
+                :title="t.folder.name"
                 drive="cloud"
                 :open="live.adding ? 'add' : null"
               >
                 <FinalFolderViews view="board" />
-                <span class="live" :class="noteClass('phone')"><b>Sunset at 19:40</b><span>Shoot from the pier</span><i>Note.md</i></span>
+                <span class="live" :class="noteClass('phone')"><b>{{ t.screens.note.title }}</b><span>{{ t.screens.note.text }}</span><i>{{ t.screens.note.file }}</i></span>
               </FinalAppWindow>
             </div>
           </div>
@@ -256,7 +252,7 @@ const noteClass = (where: "phone" | "others") => ({
               fill
               web
               :crumbs="cloudCrumbs"
-              title="Harbor moodboard"
+              :title="t.folder.name"
               drive="cloud"
             >
               <FinalFolderViews view="board" />

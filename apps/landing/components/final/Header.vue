@@ -8,7 +8,8 @@
  *  pages it is a line, and the page's title is the h1 */
 const props = defineProps<{ main?: boolean }>();
 const { demoUrl } = useAppLinks();
-const { os, downloadLabel } = useDownloadCta();
+const { os, downloadLabel } = useDownloadCta({ localized: true });
+const t = useT();
 
 const githubUrl = "https://github.com/a-matyukh/pile-commander";
 const external = { target: "_blank", rel: "noopener noreferrer" };
@@ -25,19 +26,19 @@ const external = { target: "_blank", rel: "noopener noreferrer" };
       </NuxtLink>
 
       <!-- The landing: the name and what it is, in one rhythm -->
-      <h1 v-if="props.main" class="lf-h1 tag"><span class="pc">Pile Commander.</span> File manager. <span class="em">Creative space.</span></h1>
+      <h1 v-if="props.main" class="lf-h1 tag"><span class="pc">Pile Commander.</span> {{ t.tagline.fileManager }} <span class="em">{{ t.tagline.creative }}</span></h1>
 
-      <nav class="nav" aria-label="Primary">
-        <NuxtLink to="/pricing" class="nav-link">Pricing</NuxtLink>
-        <a :href="githubUrl" v-bind="external" class="lf-btn lf-btn-sm lf-btn-outline repo" aria-label="Pile Commander on GitHub: a-matyukh/pile-commander">
+      <nav class="nav" :aria-label="t.header.primary">
+        <NuxtLink to="/pricing" class="nav-link">{{ t.header.pricing }}</NuxtLink>
+        <a :href="githubUrl" v-bind="external" class="lf-btn lf-btn-sm lf-btn-outline repo" :aria-label="t.header.github">
           <UIcon name="i-tabler-brand-github" class="size-[1.15em]" />
           <span class="repo-name">a-matyukh/pile-commander</span>
         </a>
         <a v-if="os === 'mobile'" :href="demoUrl" v-bind="external" class="lf-btn lf-btn-sm lf-btn-primary">
-          Try in the browser
+          {{ t.header.tryBrowser }}
         </a>
         <template v-else>
-          <a :href="demoUrl" v-bind="external" class="lf-btn lf-btn-sm lf-btn-secondary">Try in the browser</a>
+          <a :href="demoUrl" v-bind="external" class="lf-btn lf-btn-sm lf-btn-secondary">{{ t.header.tryBrowser }}</a>
           <NuxtLink to="/download" class="lf-btn lf-btn-sm lf-btn-primary">
             <UIcon name="i-lucide-download" class="size-[1.1em]" />
             {{ downloadLabel }}
@@ -174,6 +175,43 @@ const external = { target: "_blank", rel: "noopener noreferrer" };
   }
 
   .repo {
+    padding: 0 0.625rem;
+  }
+}
+
+/* Russian: the tagline is about a third longer. It shares the row with the
+   buttons only from 1600px, a little smaller than the English one (the
+   page's width stops growing, the font would not), and the repository
+   shows its icon alone. Narrower, it keeps a row of its own */
+.tag:lang(ru) {
+  --lf-tag-size: clamp(1.5rem, 1.8vw, 1.8rem);
+}
+
+@media (min-width: 1240px) and (max-width: 1599px) {
+  .bar-in:lang(ru) {
+    height: auto;
+    grid-template-areas:
+      "brand nav"
+      "tag tag";
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 1rem;
+  }
+
+  .tag:lang(ru) {
+    margin-top: 1rem;
+    font-size: clamp(2rem, 7vw, 2.75rem);
+    text-align: center;
+    white-space: normal;
+  }
+}
+
+@media (min-width: 1361px) {
+  /* English shows the name here; Russian needs the room */
+  .repo-name:lang(ru) {
+    display: none;
+  }
+
+  .repo:lang(ru) {
     padding: 0 0.625rem;
   }
 }

@@ -8,19 +8,24 @@
 <script setup lang="ts">
 defineProps<{ kind: "summarize" | "rename" | "sort" | "agent" }>();
 
-const renames = [
-  { from: "IMG_2041.jpg", to: "Sea horizon at dawn.jpg", on: true },
-  { from: "IMG_2057.jpg", to: "Lemon tea in hand.jpg", on: true },
-  { from: "photo (3).jpg", to: "Raspberries in a bowl.jpg", on: true },
-  { from: "DSC_0192.jpg", to: "Orange jellyfish.jpg", on: true },
-  { from: "New note 3.md", to: "Warm light mood.md", on: false },
-];
+const t = useT();
+const d = computed(() => t.value.ai.dialog);
 
-const groups = [
-  { name: "Photos", tag: "new", files: ["sea-horizon.jpg", "jellyfish.jpg"] },
-  { name: "Fruit", tag: "new", files: ["lemon-tea.jpg", "raspberries.jpg"] },
-  { name: "References", tag: "exists", files: ["Mood.md"] },
+/** The files as they are named now; the new names come from i18n */
+const renameFrom = [
+  { from: "IMG_2041.jpg", on: true },
+  { from: "IMG_2057.jpg", on: true },
+  { from: "photo (3).jpg", on: true },
+  { from: "DSC_0192.jpg", on: true },
+  { from: "New note 3.md", on: false },
 ];
+const renames = computed(() => renameFrom.map((r, i) => ({ ...r, to: d.value.renames[i]! })));
+
+const groups = computed(() => [
+  { name: d.value.photos, isNew: true, files: ["sea-horizon.jpg", "jellyfish.jpg"] },
+  { name: d.value.fruit, isNew: true, files: ["lemon-tea.jpg", "raspberries.jpg"] },
+  { name: t.value.folder.references, isNew: false, files: [t.value.folder.moodFile] },
+]);
 </script>
 
 <template>
@@ -28,31 +33,31 @@ const groups = [
     <div class="dlg">
       <!-- ── Summarize this folder ───────────────────── -->
       <template v-if="kind === 'summarize'">
-        <p class="dt">Summarize “Harbor moodboard”</p>
-        <p class="dd">8 items · gemma3</p>
-        <div class="st"><span class="badge"><UIcon name="i-tabler-lock" class="bi" />This computer</span></div>
+        <p class="dt">{{ fmt(d.summaryTitle, { name: t.folder.name }) }}</p>
+        <p class="dd">{{ d.items8 }}</p>
+        <div class="st"><span class="badge"><UIcon name="i-tabler-lock" class="bi" />{{ d.thisComputer }}</span></div>
         <div class="pv">
-          <p><b>Coastal summer</b>, a moodboard for a brand refresh.</p>
+          <p>
+            <template v-for="(part, i) in d.summaryLead.split('{title}')" :key="i"><b v-if="i > 0">{{ t.folder.title }}</b>{{ part }}</template>
+          </p>
           <ul>
-            <li>Sea and sky: a horizon at dawn, pink blossom, an orange jellyfish.</li>
-            <li>Fresh fruit: lemon tea and raspberries.</li>
-            <li>The note asks for warm light and one object on the table.</li>
+            <li v-for="point in d.summaryPoints" :key="point">{{ point }}</li>
           </ul>
         </div>
         <div class="ft">
-          <span class="aside">Adds a note next to what you summarized.</span>
-          <span class="btn">Discard</span>
-          <span class="btn primary">Add note</span>
+          <span class="aside">{{ d.summaryFooter }}</span>
+          <span class="btn">{{ d.discard }}</span>
+          <span class="btn primary">{{ d.addNote }}</span>
         </div>
       </template>
 
       <!-- ── Rename files by content ─────────────────── -->
       <template v-else-if="kind === 'rename'">
-        <p class="dt">Rename files by content</p>
-        <p class="dd">5 items · gemma3</p>
+        <p class="dt">{{ d.renameTitle }}</p>
+        <p class="dd">{{ d.items5 }}</p>
         <div class="st">
-          <span class="badge"><UIcon name="i-tabler-lock" class="bi" />This computer</span>
-          <span>Uncheck what to keep. Nothing is renamed until you confirm.</span>
+          <span class="badge"><UIcon name="i-tabler-lock" class="bi" />{{ d.thisComputer }}</span>
+          <span>{{ d.renameHint }}</span>
         </div>
         <ul class="list">
           <li v-for="r in renames" :key="r.from" class="row">
@@ -63,25 +68,25 @@ const groups = [
           </li>
         </ul>
         <div class="ft">
-          <span class="aside">4 to rename</span>
-          <span class="btn">Cancel</span>
-          <span class="btn primary">Rename 4</span>
+          <span class="aside">{{ d.toRename }}</span>
+          <span class="btn">{{ t.ai.cancel }}</span>
+          <span class="btn primary">{{ d.rename4 }}</span>
         </div>
       </template>
 
       <!-- ── Sort into folders: the model's plan, or an agent's ── -->
       <template v-else>
-        <p class="dt">{{ kind === 'agent' ? "Claude Code" : "Sort “Harbor moodboard” into folders" }}</p>
-        <p class="dd">{{ kind === 'agent' ? "Photos apart from the fruit, and the note with the references." : "8 items · gemma3" }}</p>
-        <div v-if="kind === 'sort'" class="st"><span class="badge"><UIcon name="i-tabler-lock" class="bi" />This computer</span></div>
-        <p class="hint">Uncheck what stays where it is. Nothing moves until you click Sort.</p>
+        <p class="dt">{{ kind === 'agent' ? "Claude Code" : fmt(d.sortTitle, { name: t.folder.name }) }}</p>
+        <p class="dd">{{ kind === 'agent' ? d.agentReason : d.items8 }}</p>
+        <div v-if="kind === 'sort'" class="st"><span class="badge"><UIcon name="i-tabler-lock" class="bi" />{{ d.thisComputer }}</span></div>
+        <p class="hint">{{ d.sortHint }}</p>
         <ul class="cards">
           <li v-for="g in groups" :key="g.name" class="card">
             <div class="row head">
               <span class="cb on"><UIcon name="i-tabler-check" class="cbi" /></span>
               <UIcon name="i-tabler-folder" class="ai" />
               <span class="cell gname">{{ g.name }}</span>
-              <span class="tag" :class="{ new: g.tag === 'new' }">{{ g.tag }}</span>
+              <span class="tag" :class="{ new: g.isNew }">{{ g.isNew ? d.tagNew : d.tagExists }}</span>
             </div>
             <div v-for="f in g.files" :key="f" class="row sub">
               <span class="cb on"><UIcon name="i-tabler-check" class="cbi" /></span>
@@ -91,9 +96,9 @@ const groups = [
           </li>
         </ul>
         <div class="ft">
-          <span class="aside">5 to move</span>
-          <span class="btn">Cancel</span>
-          <span class="btn primary">Sort 5</span>
+          <span class="aside">{{ d.toMove }}</span>
+          <span class="btn">{{ t.ai.cancel }}</span>
+          <span class="btn primary">{{ d.sort5 }}</span>
         </div>
       </template>
     </div>

@@ -10,35 +10,37 @@
 const { demoUrl } = useAppLinks();
 /** A phone runs no desktop app: the .pile line is for computers */
 const { os } = useDownloadCta();
+const t = useT();
 const external = { target: "_blank", rel: "noopener noreferrer" };
 
 const folderUrl = (...names: string[]) => `${demoUrl}/${names.map(encodeURIComponent).join("/")}`;
 
-/** The use cases, as the folders are named in piles/Use cases */
+/** The use cases, as the folders are named in piles/Use cases (the links
+ *  keep these names; i18n demo.cases names them on the page) */
 const cases = [
   "Moodboard", "Trip planner", "Roadmap", "Study", "Kanban", "Recipes", "Portfolio",
   "Wedding", "Renovation", "Family trip", "Habit tracker", "Brainstorm", "Startup launch",
   "System design", "UX prototype", "Interactive article", "Animation storyboard",
   "Screenplay", "Poems",
-];
+] as const;
 
 const shots = [
   { name: "Moodboard", image: "/landing-final/moodboard.jpg" },
   { name: "Trip planner", image: "/landing-final/trip-planner.jpg" },
   { name: "Roadmap", image: "/landing-final/roadmap.jpg" },
   { name: "Study", image: "/landing-final/study.jpg" },
-];
+] as const;
+
+/** "Want to keep one? Download it as a {pile} …": the text around the code */
+const keep = computed(() => t.value.demo.keep.split("{pile}"));
 </script>
 
 <template>
   <section id="demo" class="sec" aria-labelledby="demo-title">
     <div class="lf-wrap">
       <header class="head">
-        <h2 id="demo-title" class="title">Play with the demo</h2>
-        <p class="lede">
-          It opens right in your browser: nothing to install, no account. Move,
-          draw, rename, delete — nothing is saved, so play as much as you like.
-        </p>
+        <h2 id="demo-title" class="title">{{ t.demo.title }}</h2>
+        <p class="lede">{{ t.demo.lede }}</p>
       </header>
 
       <div class="cards">
@@ -52,20 +54,20 @@ const shots = [
               v-bind="external"
               class="shot"
             >
-              <img :src="s.image" :alt="`${s.name} in the demo`" loading="lazy">
-              <span class="sname">{{ s.name }}</span>
+              <img :src="s.image" :alt="fmt(t.demo.inDemo, { name: t.demo.cases[s.name] })" loading="lazy">
+              <span class="sname">{{ t.demo.cases[s.name] }}</span>
             </a>
           </div>
           <div class="body">
-            <h3 class="ct"><span class="num">{{ cases.length }}</span> use cases</h3>
-            <p class="cx">From a moodboard and a trip planner to a wedding, a screenplay and a system design. Each one is an ordinary folder, set up the way people really work.</p>
-            <ul class="chips" aria-label="The use cases">
+            <h3 class="ct"><span class="num">{{ cases.length }}</span> {{ t.demo.useCases }}</h3>
+            <p class="cx">{{ t.demo.casesText }}</p>
+            <ul class="chips" :aria-label="t.demo.casesLabel">
               <li v-for="c in cases" :key="c">
-                <a :href="folderUrl('Use cases', c)" v-bind="external" class="chip">{{ c }}</a>
+                <a :href="folderUrl('Use cases', c)" v-bind="external" class="chip">{{ t.demo.cases[c] }}</a>
               </li>
             </ul>
             <a :href="folderUrl('Use cases')" v-bind="external" class="lf-btn lf-btn-primary go">
-              Open the use cases
+              {{ t.demo.openCases }}
               <UIcon name="i-tabler-arrow-up-right" class="size-[1.1em]" />
             </a>
           </div>
@@ -74,13 +76,13 @@ const shots = [
         <!-- Features: one folder per view, file type and tool -->
         <article class="card feats">
           <a :href="folderUrl('Features')" v-bind="external" class="shot wide">
-            <img src="/landing-final/features.jpg" alt="Media files preview in the demo: a picture, a 3D duck and a gem, audio and video" loading="lazy">
+            <img src="/landing-final/features.jpg" :alt="t.demo.featuresAlt" loading="lazy">
           </a>
           <div class="body">
-            <h3 class="ct">Features</h3>
-            <p class="cx">A tour of every view, file type and canvas tool: notes, media, shapes and arrows, layers, covers and backgrounds, one folder each.</p>
+            <h3 class="ct">{{ t.demo.features }}</h3>
+            <p class="cx">{{ t.demo.featuresText }}</p>
             <a :href="folderUrl('Features')" v-bind="external" class="lf-btn lf-btn-secondary go">
-              Open the features
+              {{ t.demo.openFeatures }}
               <UIcon name="i-tabler-arrow-up-right" class="size-[1.1em]" />
             </a>
           </div>
@@ -91,9 +93,9 @@ const shots = [
       <p v-if="os !== 'mobile'" class="keep">
         <UIcon name="i-tabler-file-zip" class="ki" />
         <span>
-          Want to keep one? Download it as a <code>.pile</code> and open it in the desktop app:
-          <a href="/demos/use-cases.pile" download class="lf-link">Use cases</a>,
-          <a href="/demos/features.pile" download class="lf-link">Features</a>.
+          {{ keep[0] }}<code>.pile</code>{{ keep[1] }}
+          <a href="/demos/use-cases.pile" download class="lf-link">{{ t.demo.casesFile }}</a>,
+          <a href="/demos/features.pile" download class="lf-link">{{ t.demo.features }}</a>.
         </span>
       </p>
     </div>

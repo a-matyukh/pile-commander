@@ -8,22 +8,28 @@
      (WhereItLives.vue): a private B2 bucket, AES-256 at rest, short-lived
      signed links, thumbnails for anonymous visitors of a public folder. -->
 <script setup lang="ts">
-import { FOLDER_ITEMS, homeBookmarks, homeTree } from "~/utils/finalFolder";
+import { folderItems, homeBookmarks, homeTree } from "~/utils/finalFolder";
 import type { Crumb } from "./AppWindow.vue";
 
 type YoursStep = "files" | "deleted" | "back" | "cloud";
 
 const crumbs: Crumb[] = [{ glyph: "home" }, { name: "Pictures" }];
 
-const steps: { id: YoursStep; label: string; icon: string; caption: string }[] = [
-  { id: "files", label: "Plain files", icon: "i-tabler-files", caption: "On your computer the app opens real folders. A note is a .md file, a picture is a picture." },
-  { id: "deleted", label: "Delete the app", icon: "i-tabler-trash", caption: "Delete Pile Commander, and every file stays where it was. Nothing to export, nothing locked in." },
-  { id: "back", label: "Install it again", icon: "i-tabler-download", caption: "Views and places live in the files' own attributes and a small hidden .pile folder, so every board comes back as it was." },
-  { id: "cloud", label: "In the cloud", icon: "i-tabler-lock", caption: "Cloud copies sit in a private Backblaze B2 bucket, encrypted at rest, and open through short-lived signed links." },
+const t = useT();
+const locale = useLocale();
+const items = computed(() => folderItems(t.value));
+
+/** The tour's steps; their labels and captions are in i18n (yours.steps) */
+const steps: { id: YoursStep; icon: string }[] = [
+  { id: "files", icon: "i-tabler-files" },
+  { id: "deleted", icon: "i-tabler-trash" },
+  { id: "back", icon: "i-tabler-download" },
+  { id: "cloud", icon: "i-tabler-lock" },
 ];
 
+const vaultIcons = ["i-tabler-shield-lock", "i-tabler-link", "i-tabler-photo", "i-tabler-device-desktop", "i-tabler-key"];
+
 const step = ref<YoursStep>("files");
-const meta = computed(() => steps.find(s => s.id === step.value)!);
 const playing = ref(true);
 
 function pick(id: YoursStep) {
@@ -56,7 +62,6 @@ onMounted(() => {
   });
 });
 
-const kinds: Record<string, string> = { folder: "Folder", image: "JPEG image", text: "Markdown" };
 </script>
 
 <template>
@@ -65,18 +70,18 @@ const kinds: Record<string, string> = { folder: "Folder", image: "JPEG image", t
       <header class="head">
         <span class="lf-marker" aria-hidden="true">7</span>
         <div class="trow">
-          <h2 id="yours-title" class="title">Your files stay yours</h2>
+          <h2 id="yours-title" class="title">{{ t.yours.title }}</h2>
           <button type="button" class="play" :aria-pressed="playing" @click="toggle">
             <UIcon :name="playing ? 'i-tabler-player-pause' : 'i-tabler-player-play'" class="pi" />
-            {{ playing ? "Pause" : "Play" }}
+            {{ playing ? t.tour.pause : t.tour.play }}
           </button>
-          <p class="hint"><UIcon name="i-tabler-pointer" class="pi" />Pick one to see it</p>
+          <p class="hint"><UIcon name="i-tabler-pointer" class="pi" />{{ t.tour.pickOne }}</p>
         </div>
         <!-- The space between the sentences stays on this line: Vue drops a
              line break between two tags, and the sentences would join -->
-        <p class="lede"><span class="sentence">On your disk, files stay ordinary files, with the app or without it.</span> <span class="sentence">In the cloud, they stay private.</span></p>
+        <p class="lede"><span class="sentence">{{ t.yours.lede1 }}</span> <span class="sentence">{{ t.yours.lede2 }}</span></p>
 
-        <div class="steps" role="group" aria-label="Where your files live">
+        <div class="steps" role="group" :aria-label="t.yours.stepsLabel">
           <button
             v-for="s in steps"
             :key="s.id"
@@ -85,10 +90,10 @@ const kinds: Record<string, string> = { folder: "Folder", image: "JPEG image", t
             :aria-pressed="step === s.id"
             @click="pick(s.id)"
           >
-            <UIcon :name="s.icon" class="ci" />{{ s.label }}
+            <UIcon :name="s.icon" class="ci" />{{ t.yours.steps[s.id].label }}
           </button>
         </div>
-        <p class="caption" aria-live="polite">{{ meta.caption }}</p>
+        <p class="caption" aria-live="polite">{{ t.yours.steps[step].caption }}</p>
       </header>
 
       <div class="pair">
@@ -96,7 +101,7 @@ const kinds: Record<string, string> = { folder: "Folder", image: "JPEG image", t
         <div class="slot">
           <p class="label">
             <img src="/app-icon.png" alt="" class="li">
-            {{ step === 'deleted' ? "Pile Commander: deleted" : step === 'cloud' ? "Pile Commander, the cloud copy" : "Pile Commander" }}
+            {{ step === 'deleted' ? t.yours.appDeleted : step === 'cloud' ? t.yours.appCloud : "Pile Commander" }}
           </p>
           <div v-if="step === 'deleted'" class="gone">
             <span class="bin"><UIcon name="i-tabler-trash" class="bi" /></span>
@@ -107,13 +112,13 @@ const kinds: Record<string, string> = { folder: "Folder", image: "JPEG image", t
             class="shot"
             fill
             :crumbs="step === 'cloud' ? [{ glyph: 'cloud' }] : crumbs"
-            title="Harbor moodboard"
-            :bookmarks="homeBookmarks('board')"
-            :tree="homeTree('board')"
+            :title="t.folder.name"
+            :bookmarks="homeBookmarks(t, 'board')"
+            :tree="homeTree(t, 'board')"
             :drive="step === 'cloud' ? 'cloud' : 'local'"
           >
             <FinalFolderViews view="board" />
-            <span v-if="step === 'back'" class="backmark"><UIcon name="i-tabler-circle-check" class="bm" />Every card where you left it</span>
+            <span v-if="step === 'back'" class="backmark"><UIcon name="i-tabler-circle-check" class="bm" />{{ t.yours.backMark }}</span>
           </FinalAppWindow>
         </div>
 
@@ -121,31 +126,31 @@ const kinds: Record<string, string> = { folder: "Folder", image: "JPEG image", t
         <div class="slot">
           <p class="label">
             <UIcon :name="step === 'cloud' ? 'i-tabler-cloud-lock' : 'i-tabler-folder'" class="lic" />
-            {{ step === 'cloud' ? "Where the cloud copy lives" : "Any file manager" }}
+            {{ step === 'cloud' ? t.yours.vaultLabel : t.yours.anyFileManager }}
           </p>
 
           <div v-if="step !== 'cloud'" class="os">
             <div class="osbar">
               <span class="dots"><i /><i /><i /></span>
-              <span class="ost"><UIcon name="i-tabler-folder" class="oi" />Harbor moodboard</span>
+              <span class="ost"><UIcon name="i-tabler-folder" class="oi" />{{ t.folder.name }}</span>
             </div>
-            <p class="ospath">~/Pictures/Harbor moodboard</p>
-            <div class="oshead"><span>Name</span><span>Kind</span><span>Size</span></div>
+            <p class="ospath">~/Pictures/{{ t.folder.name }}</p>
+            <div class="oshead"><span>{{ t.app.name }}</span><span>{{ t.yours.kind }}</span><span>{{ t.app.size }}</span></div>
             <ul class="oslist">
-              <li v-for="f in FOLDER_ITEMS" :key="f.name">
+              <li v-for="f in items" :key="f.name">
                 <span class="nm"><UIcon :name="f.kind === 'folder' ? 'i-tabler-folder' : f.kind === 'image' ? 'i-tabler-photo' : 'i-tabler-file-text'" class="oi" />{{ f.name }}</span>
-                <span class="k">{{ kinds[f.kind] }}</span>
-                <span class="sz">{{ f.size }}</span>
+                <span class="k">{{ t.yours.kinds[f.kind] }}</span>
+                <span class="sz">{{ fmtSize(f.size, locale) }}</span>
               </li>
               <li class="hidden">
                 <span class="nm"><UIcon name="i-tabler-folder" class="oi" />.pile</span>
-                <span class="k">Hidden folder</span>
-                <span class="sz">8 KB</span>
+                <span class="k">{{ t.yours.hiddenFolder }}</span>
+                <span class="sz">{{ fmtSize("8 KB", locale) }}</span>
               </li>
             </ul>
             <p class="osnote" :class="{ lit: step === 'deleted' }">
               <UIcon name="i-tabler-circle-check" class="oi" />
-              {{ step === 'deleted' ? "Nothing changed" : "The same files the app shows" }}
+              {{ step === 'deleted' ? t.yours.nothingChanged : t.yours.sameFiles }}
             </p>
           </div>
 
@@ -153,13 +158,9 @@ const kinds: Record<string, string> = { folder: "Folder", image: "JPEG image", t
             <span class="lock"><UIcon name="i-tabler-lock" class="lk" /></span>
             <p class="vt">Backblaze B2</p>
             <ul class="vl">
-              <li><UIcon name="i-tabler-shield-lock" class="vi" />A private bucket, encrypted at rest with AES-256</li>
-              <li><UIcon name="i-tabler-link" class="vi" />The app opens files through short-lived signed links</li>
-              <li><UIcon name="i-tabler-photo" class="vi" />Visitors to a public folder see thumbnails, not your originals</li>
-              <li><UIcon name="i-tabler-device-desktop" class="vi" />Files that stay on your computer never go there</li>
-              <li><UIcon name="i-tabler-key" class="vi" />Bookmarks, settings and AI keys stay on your device</li>
+              <li v-for="(line, i) in t.yours.vault" :key="i"><UIcon :name="vaultIcons[i]!" class="vi" />{{ line }}</li>
             </ul>
-            <a href="https://www.backblaze.com/blog/backblaze-b2-to-encrypt-new-uploads-by-default/" target="_blank" rel="noopener noreferrer" class="vlink">How Backblaze encrypts files at rest</a>
+            <a href="https://www.backblaze.com/blog/backblaze-b2-to-encrypt-new-uploads-by-default/" target="_blank" rel="noopener noreferrer" class="vlink">{{ t.yours.vaultLink }}</a>
           </div>
         </div>
       </div>

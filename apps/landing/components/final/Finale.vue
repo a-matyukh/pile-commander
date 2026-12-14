@@ -6,7 +6,8 @@
      click on the shapes plays it once. -->
 <script setup lang="ts">
 const { demoUrl } = useAppLinks();
-const { os, downloadLabel } = useDownloadCta();
+const { os, downloadLabel } = useDownloadCta({ localized: true });
+const t = useT();
 const external = { target: "_blank", rel: "noopener noreferrer" };
 
 const together = ref(false);
@@ -37,24 +38,24 @@ onMounted(() => {
   <section ref="root" class="sec" aria-labelledby="finale-title">
     <div class="lf-wrap">
       <div class="panel">
-        <button type="button" class="art" :class="{ together }" aria-label="The app icon's shapes coming together" @click="play">
+        <button type="button" class="art" :class="{ together }" :aria-label="t.finale.shapes" @click="play">
           <FinalShapes :together="together" />
         </button>
 
         <h2 id="finale-title" class="title">
-          <span class="pc">Pile Commander.</span> File manager. <span class="em">Creative space.</span>
+          <span class="pc">Pile Commander.</span> {{ t.tagline.fileManager }} <span class="em">{{ t.tagline.creative }}</span>
         </h2>
 
         <div class="actions">
-          <a v-if="os === 'mobile'" :href="demoUrl" v-bind="external" class="lf-btn lf-btn-primary">Try in the browser</a>
+          <a v-if="os === 'mobile'" :href="demoUrl" v-bind="external" class="lf-btn lf-btn-primary">{{ t.header.tryBrowser }}</a>
           <template v-else>
             <NuxtLink to="/download" class="lf-btn lf-btn-primary">
               <UIcon name="i-lucide-download" class="size-[1.1em]" />
               {{ downloadLabel }}
             </NuxtLink>
-            <a :href="demoUrl" v-bind="external" class="lf-btn lf-btn-secondary">Try in the browser</a>
+            <a :href="demoUrl" v-bind="external" class="lf-btn lf-btn-secondary">{{ t.header.tryBrowser }}</a>
           </template>
-          <NuxtLink to="/pricing" class="lf-btn lf-btn-outline">Pricing</NuxtLink>
+          <NuxtLink to="/pricing" class="lf-btn lf-btn-outline">{{ t.header.pricing }}</NuxtLink>
         </div>
       </div>
     </div>

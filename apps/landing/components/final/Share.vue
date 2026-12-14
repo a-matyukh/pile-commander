@@ -13,20 +13,23 @@ type ShareStep = "export" | "people" | "link" | "publish" | "hub";
 
 const crumbs: Crumb[] = [{ glyph: "home" }, { name: "Pictures" }];
 
-const steps: { id: ShareStep; label: string; icon: string; caption: string }[] = [
-  { id: "export", label: "Export…", icon: "i-tabler-file-export", caption: "Pack a folder into one .pile file and pass it to anyone: a zip of the folder with its layout, so the arrangement survives email, USB sticks and disks that drop it, and opens in Pile Commander anywhere." },
-  { id: "people", label: "Share with…", icon: "i-tabler-users", caption: "Invite people to the folder's cloud copy as editors or viewers, and work in it together in real time." },
-  { id: "link", label: "Make a public folder", icon: "i-tabler-link", caption: "Anyone with the link sees the live folder. You and editors keep changing it." },
-  { id: "publish", label: "Publish on the Hub", icon: "i-tabler-world", caption: "List the folder in the Hub, the public gallery, as a card with a cover, tags and a description." },
-  { id: "hub", label: "The Hub", icon: "i-tabler-world", caption: "See what others publish, open any folder, and copy the ones you like into your own account." },
+const t = useT();
+
+/** The tour's steps; their labels and captions are in i18n (share.steps) */
+const steps: { id: ShareStep; icon: string }[] = [
+  { id: "export", icon: "i-tabler-file-export" },
+  { id: "people", icon: "i-tabler-users" },
+  { id: "link", icon: "i-tabler-link" },
+  { id: "publish", icon: "i-tabler-world" },
+  { id: "hub", icon: "i-tabler-world" },
 ];
 
-/** The share menu, in the app's order */
-const menu = [
-  { id: "export", icon: "i-tabler-file-export", label: "Export…" },
-  { id: "people", icon: "i-tabler-users", label: "Share with…" },
-  { id: "link", icon: "i-tabler-link", label: "Make a public folder" },
-  { id: "publish", icon: "i-tabler-world", label: "Publish on the Hub" },
+/** The share menu, in the app's order; its items are named as the steps */
+const menu: { id: ShareStep; icon: string }[] = [
+  { id: "export", icon: "i-tabler-file-export" },
+  { id: "people", icon: "i-tabler-users" },
+  { id: "link", icon: "i-tabler-link" },
+  { id: "publish", icon: "i-tabler-world" },
 ];
 
 const step = ref<ShareStep>("export");
@@ -81,13 +84,16 @@ const menuOpen = computed(() => phase.value === "menu" && menu.some(m => m.id ==
 const panel = computed(() => (phase.value === "panel" && step.value !== "hub" ? step.value : null));
 
 /* The Hub's gallery: cards with a cover, a title, an author and tags */
-const cards = [
-  { title: "Harbor moodboard", author: "anna", cover: "/landing-alt2/sea-horizon.jpg", tags: ["moodboard", "summer"], forks: 12 },
-  { title: "Tea ceremony notes", author: "kenji", cover: "/landing-alt2/lemon-tea.jpg", tags: ["recipes"], forks: 4 },
-  { title: "Berry season", author: "lena", cover: "/landing-alt2/raspberries.jpg", tags: ["photo", "food"], forks: 7 },
-  { title: "Deep sea", author: "max", cover: "/landing-alt2/jellyfish.jpg", tags: ["research"], forks: 21 },
-  { title: "Spring in Kyoto", author: "mira", cover: "/landing-alt2/pink-blossom.jpg", tags: ["travel"], forks: 9 },
-];
+const cards = computed(() => {
+  const { cards: c, tags } = t.value.share;
+  return [
+    { title: t.value.folder.name, author: "anna", cover: "/landing-alt2/sea-horizon.jpg", tags: [tags.moodboard, tags.summer], forks: 12 },
+    { title: c.tea, author: "kenji", cover: "/landing-alt2/lemon-tea.jpg", tags: [tags.recipes], forks: 4 },
+    { title: c.berries, author: "lena", cover: "/landing-alt2/raspberries.jpg", tags: [tags.photo, tags.food], forks: 7 },
+    { title: c.deepSea, author: "max", cover: "/landing-alt2/jellyfish.jpg", tags: [tags.research], forks: 21 },
+    { title: c.kyoto, author: "mira", cover: "/landing-alt2/pink-blossom.jpg", tags: [tags.travel], forks: 9 },
+  ];
+});
 </script>
 
 <template>
@@ -96,16 +102,16 @@ const cards = [
       <header class="head">
         <span class="lf-marker" aria-hidden="true">5</span>
         <div class="trow">
-          <h2 id="share-title" class="title">Share</h2>
+          <h2 id="share-title" class="title">{{ t.share.title }}</h2>
           <button type="button" class="play" :aria-pressed="playing" @click="toggle">
             <UIcon :name="playing ? 'i-tabler-player-pause' : 'i-tabler-player-play'" class="pi" />
-            {{ playing ? "Pause" : "Play" }}
+            {{ playing ? t.tour.pause : t.tour.play }}
           </button>
-          <p class="hint"><UIcon name="i-tabler-pointer" class="pi" />Pick one to see it</p>
+          <p class="hint"><UIcon name="i-tabler-pointer" class="pi" />{{ t.tour.pickOne }}</p>
         </div>
-        <p class="lede">Send a folder as a file, share it with people, give it a public link, or publish it on the Hub.</p>
+        <p class="lede">{{ t.share.lede }}</p>
 
-        <div class="steps" role="group" aria-label="Ways to share a folder">
+        <div class="steps" role="group" :aria-label="t.share.stepsLabel">
           <button
             v-for="s in steps"
             :key="s.id"
@@ -114,18 +120,18 @@ const cards = [
             :aria-pressed="step === s.id"
             @click="pick(s.id)"
           >
-            <UIcon :name="s.icon" class="ci" />{{ s.label }}
+            <UIcon :name="s.icon" class="ci" />{{ t.share.steps[s.id].label }}
           </button>
         </div>
-        <p class="caption" aria-live="polite">{{ meta.caption }}</p>
+        <p class="caption" aria-live="polite">{{ t.share.steps[step].caption }}</p>
       </header>
 
       <FinalAppWindow
         class="shot"
         :crumbs="step === 'hub' ? [] : crumbs"
-        :title="step === 'hub' ? 'Hub' : 'Harbor moodboard'"
-        :bookmarks="homeBookmarks('board')"
-        :tree="step === 'hub' ? [] : homeTree('board')"
+        :title="step === 'hub' ? t.app.hub : t.folder.name"
+        :bookmarks="homeBookmarks(t, 'board')"
+        :tree="step === 'hub' ? [] : homeTree(t, 'board')"
         :drive="step === 'hub' ? 'hub' : 'local'"
         :markers="step === 'hub' ? [] : [5]"
         :actions="step !== 'hub'"
@@ -138,7 +144,7 @@ const cards = [
             <div class="hcb">
               <p class="hct">{{ c.title }}</p>
               <p class="hca">@{{ c.author }}</p>
-              <p class="hctags"><span v-for="t in c.tags" :key="t" class="htag">{{ t }}</span><span class="hfork"><UIcon name="i-tabler-git-fork" class="hfi" />{{ c.forks }}</span></p>
+              <p class="hctags"><span v-for="tag in c.tags" :key="tag" class="htag">{{ tag }}</span><span class="hfork"><UIcon name="i-tabler-git-fork" class="hfi" />{{ c.forks }}</span></p>
             </div>
           </div>
         </div>
@@ -147,64 +153,64 @@ const cards = [
         <template #over>
           <!-- The share menu: share is followed by more -->
           <div v-if="menuOpen" class="am shm">
-            <div class="am-i" :class="{ hl: step === 'export' }"><UIcon name="i-tabler-file-export" class="am-ic" />Export…</div>
-            <div v-for="m in menu.slice(1)" :key="m.id" class="am-i" :class="{ hl: m.id === step }"><UIcon :name="m.icon" class="am-ic" />{{ m.label }}</div>
+            <div class="am-i" :class="{ hl: step === 'export' }"><UIcon name="i-tabler-file-export" class="am-ic" />{{ t.share.steps.export.label }}</div>
+            <div v-for="m in menu.slice(1)" :key="m.id" class="am-i" :class="{ hl: m.id === step }"><UIcon :name="m.icon" class="am-ic" />{{ t.share.steps[m.id].label }}</div>
           </div>
 
           <!-- The panel the item opens (PanelFrame.vue) -->
           <div v-if="panel" class="pf" :class="panel === 'export' ? 'narrow' : 'wide'">
             <div class="pfh">
               <UIcon v-if="panel !== 'export'" :name="meta.icon" class="pfi" />
-              <span class="pft">{{ panel === 'export' ? 'Export' : meta.label }}</span>
+              <span class="pft">{{ panel === 'export' ? t.share.panel.export : t.share.steps[panel].label }}</span>
               <UIcon name="i-tabler-x" class="pfx" />
             </div>
 
             <template v-if="panel === 'export'">
-              <p class="pf-name">Harbor moodboard</p>
-              <p class="pf-text">Done</p>
-              <p class="pf-text">Saved: Harbor moodboard.pile</p>
-              <span class="pf-link">Show in Finder</span>
+              <p class="pf-name">{{ t.folder.name }}</p>
+              <p class="pf-text">{{ t.share.panel.done }}</p>
+              <p class="pf-text">{{ fmt(t.share.panel.saved, { name: t.folder.name }) }}</p>
+              <span class="pf-link">{{ t.share.panel.showInFinder }}</span>
             </template>
 
             <template v-else-if="panel === 'people'">
               <div class="inv">
                 <span class="tf grow muted">user@email.com</span>
-                <span class="sel">Editor<UIcon name="i-tabler-chevron-down" class="sci" /></span>
-                <span class="btn">Invite</span>
+                <span class="sel">{{ t.share.panel.editor }}<UIcon name="i-tabler-chevron-down" class="sci" /></span>
+                <span class="btn">{{ t.share.panel.invite }}</span>
               </div>
-              <p class="lab">People</p>
-              <div class="pr"><span class="av a1">A</span><span class="who">anna@studio.com</span><span class="sel">Editor<UIcon name="i-tabler-chevron-down" class="sci" /></span></div>
-              <div class="pr"><span class="av a2">M</span><span class="who">max@studio.com</span><span class="sel">Viewer<UIcon name="i-tabler-chevron-down" class="sci" /></span></div>
-              <p class="lab">Invited, waiting</p>
-              <div class="pr"><span class="av mail">@</span><span class="who">lena@studio.com</span><span class="sel">Viewer<UIcon name="i-tabler-chevron-down" class="sci" /></span><span class="pf-link">Send again</span></div>
+              <p class="lab">{{ t.share.panel.people }}</p>
+              <div class="pr"><span class="av a1">A</span><span class="who">anna@studio.com</span><span class="sel">{{ t.share.panel.editor }}<UIcon name="i-tabler-chevron-down" class="sci" /></span></div>
+              <div class="pr"><span class="av a2">M</span><span class="who">max@studio.com</span><span class="sel">{{ t.share.panel.viewer }}<UIcon name="i-tabler-chevron-down" class="sci" /></span></div>
+              <p class="lab">{{ t.share.panel.invited }}</p>
+              <div class="pr"><span class="av mail">@</span><span class="who">lena@studio.com</span><span class="sel">{{ t.share.panel.viewer }}<UIcon name="i-tabler-chevron-down" class="sci" /></span><span class="pf-link">{{ t.share.panel.resend }}</span></div>
             </template>
 
             <template v-else-if="panel === 'link'">
               <div class="plaque">pile-commander.app/anna/harbor-moodboard<UIcon name="i-tabler-pencil" class="sci" /></div>
               <div class="pairb">
-                <span class="btn"><UIcon name="i-tabler-copy" class="sci" />Copy link</span>
-                <span class="btn"><UIcon name="i-tabler-external-link" class="sci" />Open</span>
+                <span class="btn"><UIcon name="i-tabler-copy" class="sci" />{{ t.share.panel.copyLink }}</span>
+                <span class="btn"><UIcon name="i-tabler-external-link" class="sci" />{{ t.share.panel.open }}</span>
               </div>
               <div class="opt">
                 <span class="sw on"><span class="knob" /></span>
-                <span><span class="opt-t">Allow forks and .pile downloads</span><span class="opt-h">Visitors can copy this folder into their own account or download it as a .pile</span></span>
+                <span><span class="opt-t">{{ t.share.panel.allowForks }}</span><span class="opt-h">{{ t.share.panel.forksHint }}</span></span>
               </div>
-              <span class="quiet">Close the link</span>
+              <span class="quiet">{{ t.share.panel.closeLink }}</span>
             </template>
 
             <template v-else-if="panel === 'publish'">
-              <p class="muted">The card will appear in the Hub gallery. This is how it will look:</p>
+              <p class="muted">{{ t.share.panel.hubLead }}</p>
               <div class="hc preview">
                 <img src="/landing-alt2/sea-horizon.jpg" alt="" class="hci">
                 <div class="hcb">
-                  <p class="hct">Harbor moodboard</p>
+                  <p class="hct">{{ t.folder.name }}</p>
                   <p class="hca">@anna</p>
-                  <p class="hctags"><span class="htag">moodboard</span><span class="htag">summer</span></p>
+                  <p class="hctags"><span class="htag">{{ t.share.tags.moodboard }}</span><span class="htag">{{ t.share.tags.summer }}</span></p>
                 </div>
               </div>
               <div class="plaque">pile-commander.app/anna/harbor-moodboard</div>
-              <span class="btn block"><UIcon name="i-tabler-world" class="sci" />Publish on the Hub</span>
-              <p class="quota">Free: 1 of 3 listings</p>
+              <span class="btn block"><UIcon name="i-tabler-world" class="sci" />{{ t.share.panel.publish }}</span>
+              <p class="quota">{{ t.share.panel.quota }}</p>
             </template>
           </div>
         </template>

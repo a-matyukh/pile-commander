@@ -4,13 +4,15 @@
 const { clientUrl } = useAppLinks();
 const year = new Date().getFullYear();
 
-const links = [
-  { label: "Pricing", to: "/pricing" },
-  { label: "Terms", to: "/terms" },
-  { label: "Privacy", to: "/privacy" },
-  { label: "Support", to: "/support" },
-  { label: "Download desktop app", to: "/download" },
-];
+const t = useT();
+
+const links = computed(() => [
+  { label: t.value.footer.pricing, to: "/pricing" },
+  { label: t.value.footer.terms, to: "/terms" },
+  { label: t.value.footer.privacy, to: "/privacy" },
+  { label: t.value.footer.support, to: "/support" },
+  { label: t.value.footer.download, to: "/download" },
+]);
 </script>
 
 <template>
@@ -20,11 +22,11 @@ const links = [
         <p class="name">Pile Commander</p>
         <p class="copy">© {{ year }} <a href="https://www.kmcn-lab.com/" target="_blank" rel="noopener noreferrer" class="co">KMCN Lab LLC</a></p>
       </div>
-      <nav class="links" aria-label="Footer">
+      <nav class="links" :aria-label="t.footer.label">
         <NuxtLink v-for="link in links" :key="link.to" :to="link.to" class="link">
           {{ link.label }}
         </NuxtLink>
-        <a :href="clientUrl" target="_blank" rel="noopener noreferrer" class="link">Open web app</a>
+        <a :href="clientUrl" target="_blank" rel="noopener noreferrer" class="link">{{ t.footer.webApp }}</a>
       </nav>
     </div>
   </footer>
