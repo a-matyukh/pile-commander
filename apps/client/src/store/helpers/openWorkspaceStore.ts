@@ -14,11 +14,12 @@ import { create_demo_file_manager } from '@/services/demoPack'
 import type { LoadWorkspaceOptions, WorkspaceStore } from '@/domain/Store'
 import type { WorkspacesListItem } from '@/domain/WorkspacesList'
 import {
-	CLOUD_WORKSPACE_OFFLINE,
+	cloud_workspace_offline,
 	cloud_failure_message,
 	require_supabase,
 } from '@/services/cloud/client'
 import { require_browser_storage } from '@/services/workspace/browserStorage'
+import { t } from '@/i18n'
 import { createWorkspaceStore } from '../createWorkspaceStore'
 
 /** Reads started before the store exists; a rejection is kept for whoever awaits it */
@@ -83,13 +84,13 @@ export async function open_workspace_store(
 		try {
 			access = await active_step('access', () => get_workspace_access(require_supabase(), item.id))
 		} catch (error) {
-			throw new Error(cloud_failure_message(error, CLOUD_WORKSPACE_OFFLINE))
+			throw new Error(cloud_failure_message(error, cloud_workspace_offline()))
 		}
 		if (!access) {
 			// no session (offline refresh) and no membership both come back null
 			const { data } = await require_supabase().auth.getSession()
-			if (!data.session) throw new Error(CLOUD_WORKSPACE_OFFLINE)
-			throw new Error(`No access to workspace “${item.name}”`)
+			if (!data.session) throw new Error(cloud_workspace_offline())
+			throw new Error(t('cloud_errors.no_access', { name: item.name }))
 		}
 		can_write = access !== 'viewer'
 	}
@@ -106,10 +107,10 @@ export async function open_workspace_store(
 		}))
 	} catch (error) {
 		if (item.type !== 'cloud') throw error
-		throw new Error(cloud_failure_message(error, CLOUD_WORKSPACE_OFFLINE))
+		throw new Error(cloud_failure_message(error, cloud_workspace_offline()))
 	}
 	if (!workspace) {
-		throw new Error(`Failed to open workspace “${item.name}”`)
+		throw new Error(t('cloud_errors.open_failed', { name: item.name }))
 	}
 	return workspace
 }

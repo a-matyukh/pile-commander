@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
 	auth_storage_key,
 	cloud_failure_message,
-	CLOUD_UNAVAILABLE,
-	CLOUD_WORKSPACE_OFFLINE,
+	cloud_unavailable,
+	cloud_workspace_offline,
 	cloud_status_message,
 	fetch_with_timeout,
 	PASSWORD_CHANGE_TIMEOUT_MS,
@@ -78,14 +78,14 @@ describe('offline cloud errors', () => {
 
 	it('turns a WebKit load failure into the account and list message', () => {
 		expect(cloud_status_message('get_my_profile failed: TypeError: Load failed'))
-			.toBe(CLOUD_UNAVAILABLE)
+			.toBe(cloud_unavailable())
 		expect(cloud_status_message('username is taken')).toBe('username is taken')
 	})
 
 	it('replaces an offline failure with the connection message', () => {
-		expect(cloud_failure_message(new TypeError('Failed to fetch'), CLOUD_WORKSPACE_OFFLINE))
-			.toBe(CLOUD_WORKSPACE_OFFLINE)
-		expect(cloud_failure_message(new Error('slug is taken'), CLOUD_WORKSPACE_OFFLINE))
+		expect(cloud_failure_message(new TypeError('Failed to fetch'), cloud_workspace_offline()))
+			.toBe(cloud_workspace_offline())
+		expect(cloud_failure_message(new Error('slug is taken'), cloud_workspace_offline()))
 			.toBe('slug is taken')
 	})
 })

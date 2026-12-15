@@ -1,4 +1,5 @@
 import { computed, inject, provide, ref, type InjectionKey } from 'vue'
+import { error_message } from '@/store/helpers/reportError'
 import { format_bytes } from '@/utils/format_bytes'
 import {
 	abuse_mailto,
@@ -329,7 +330,7 @@ export function create_publication() {
 			if (ok && share_publish.workspace_id === id) await refresh(id)
 			return ok
 		} catch (error) {
-			cloud.last_error = error instanceof Error ? error.message : String(error)
+			cloud.last_error = error_message(error)
 			return false
 		} finally {
 			saving.value = false
