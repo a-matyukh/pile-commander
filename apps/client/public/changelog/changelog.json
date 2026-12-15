@@ -1,6 +1,15 @@
 {
   "entries": [
     {
+      "version": "3.1.1",
+      "date": "2026-12-15",
+      "title": { "ru": "Codex в ваших папках", "en": "Codex in your folders" },
+      "text": {
+        "ru": "Codex подключается к Pile Commander так же, как Claude и Cursor: Настройки → ИИ → «Свой агент» → Codex. Выполните команду в терминале или вставьте промпт в чат Codex, и он сам впишет настройки. Приложение Codex, CLI и расширение для IDE берут их из одного места.\n\nCodex видит открытую папку и папки в закладках и предлагает новые имена, заметки и перемещения. Ничего не меняется без вашего согласия.",
+        "en": "Codex connects to Pile Commander the same way Claude and Cursor do: Settings → AI → Your agent → Codex. Run the command in a terminal, or paste the prompt into the Codex chat and it adds the settings itself. The Codex app, CLI and IDE extension all read them from one place.\n\nCodex sees the open folder and your bookmarked folders, and proposes new names, notes and moves. Nothing changes without your OK."
+      }
+    },
+    {
       "version": "3.1.0",
       "date": "2026-12-15",
       "title": { "ru": "Pile Commander AI", "en": "Pile Commander AI" },
