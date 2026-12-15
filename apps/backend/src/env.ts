@@ -21,6 +21,12 @@ export type PolarEnv = {
 	api_version: string;
 	/** product id → our plan and billing interval */
 	products: Map<string, { plan: PaidPlan; interval: BillingInterval }>;
+	/**
+	 * The AI credit pack: a one-time product (POLAR_PRODUCT_AI_PACK) and the
+	 * credits it brings (AI_PACK_CREDITS, 5000 = $5 at $0.001 a credit).
+	 * Null when not configured: the pack is not on sale
+	 */
+	ai_pack: { product_id: string; credits: number } | null;
 };
 
 export function polar_env(source: Record<string, string | undefined> = process.env): PolarEnv {
@@ -31,12 +37,16 @@ export function polar_env(source: Record<string, string | undefined> = process.e
 			if (id) products.set(id, { plan, interval });
 		}
 	}
+	const pack_id = source.POLAR_PRODUCT_AI_PACK?.trim() || null;
+	const pack_number = Number(source.AI_PACK_CREDITS?.trim());
+	const pack_credits = Number.isInteger(pack_number) && pack_number > 0 ? pack_number : 5000;
 	return {
 		access_token: source.POLAR_ACCESS_TOKEN?.trim() || null,
 		webhook_secret: source.POLAR_WEBHOOK_SECRET?.trim() || null,
 		server: source.POLAR_SERVER?.trim() === "sandbox" ? "sandbox" : "production",
 		api_version: source.POLAR_API_VERSION?.trim() || "2027-01",
 		products,
+		ai_pack: pack_id ? { product_id: pack_id, credits: pack_credits } : null,
 	};
 }
 

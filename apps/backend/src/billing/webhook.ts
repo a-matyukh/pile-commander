@@ -8,7 +8,36 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** What a webhook may change for a customer; every other type is acknowledged and left alone */
 export function handled_event(type: string): boolean {
-	return type.startsWith("subscription.") || type === "order.refunded" || type === "customer.deleted";
+	return (
+		type.startsWith("subscription.")
+		|| type === "order.paid"
+		|| type === "order.refunded"
+		|| type === "customer.deleted"
+	);
+}
+
+/** The product an order is for: `product_id`, or the `product` object */
+export function order_product(data: Record<string, unknown>): string | null {
+	if (typeof data.product_id === "string") return data.product_id;
+	const product = data.product;
+	if (product && typeof product === "object" && typeof (product as Record<string, unknown>).id === "string") {
+		return (product as Record<string, unknown>).id as string;
+	}
+	return null;
+}
+
+/**
+ * What a refund of a pack takes back: the refunded share of its credits
+ * (a partial refund takes back part), all of them when Polar does not say.
+ * Taken once per order: a later refund of the same order takes nothing more
+ */
+export function refunded_credits(data: Record<string, unknown>, credits: number): number {
+	const total = data.total_amount;
+	const refunded = data.refunded_amount;
+	if (typeof total === "number" && total > 0 && typeof refunded === "number" && refunded >= 0) {
+		return Math.min(credits, Math.ceil((credits * refunded) / total));
+	}
+	return credits;
 }
 
 /** Our user id, which checkout sets as Polar's external customer id */
@@ -41,10 +70,14 @@ export type ApplyArgs = {
 	event: Record<string, unknown>;
 };
 
-/** The two database calls of the webhook, so the tests can stand in for them */
+/** The database calls of the webhook, so the tests can stand in for them */
 export type BillingStore = {
 	seen(event_id: string): Promise<boolean>;
 	apply(args: ApplyArgs): Promise<string>;
+	/** public.ai_grant_pack: idempotent by the order */
+	grant_pack(owner: string, credits: number, ref: string): Promise<string>;
+	/** public.ai_refund_pack: idempotent by the order's refund */
+	refund_pack(owner: string, credits: number, ref: string): Promise<string>;
 };
 
 export function supabase_billing_store(env: Env): BillingStore {
@@ -75,6 +108,16 @@ export function supabase_billing_store(env: Env): BillingStore {
 				p_next_plan_at: state.next_plan_at,
 			});
 			if (error) throw internal_error("billing state apply", error);
+			return String(data);
+		},
+		async grant_pack(owner, credits, ref) {
+			const { data, error } = await db.rpc("ai_grant_pack", { p_owner: owner, p_credits: credits, p_ref: ref });
+			if (error) throw internal_error("ai pack grant", error);
+			return String(data);
+		},
+		async refund_pack(owner, credits, ref) {
+			const { data, error } = await db.rpc("ai_refund_pack", { p_owner: owner, p_credits: credits, p_ref: ref });
+			if (error) throw internal_error("ai pack refund", error);
 			return String(data);
 		},
 	};
@@ -144,6 +187,25 @@ export async function handle_polar_webhook(env: Env, req: Request, deps: Webhook
 
 	const event_id = `polar:${webhook_id}`;
 	const store = deps.store ?? supabase_billing_store(env);
+
+	// An AI credit pack is a one-time order, not a subscription: it is paid
+	// and refunded on its own, by the order's id, so a repeat changes nothing
+	const pack = env.polar.ai_pack;
+	const is_pack = pack !== null && type.startsWith("order.") && order_product(data) === pack.product_id;
+	if (is_pack && typeof data.id === "string") {
+		if (type === "order.paid") {
+			const result = await store.grant_pack(owner, pack.credits, `polar:order:${data.id}`);
+			return Response.json({ ok: true, result, ai_pack: true });
+		}
+		const credits = refunded_credits(data, pack.credits);
+		const result = credits > 0
+			? await store.refund_pack(owner, credits, `polar:refund:${data.id}`)
+			: "nothing";
+		return Response.json({ ok: true, result, ai_pack: true });
+	}
+	// a paid subscription order says nothing the subscription events do not
+	if (type === "order.paid") return Response.json({ ok: true, ignored: type }, { status: 202 });
+
 	if (await store.seen(event_id)) return Response.json({ ok: true, duplicate: true });
 
 	// the read time, taken before the read: whatever Polar answers is at least this fresh

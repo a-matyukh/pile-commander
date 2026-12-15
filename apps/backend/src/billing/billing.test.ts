@@ -3,9 +3,9 @@ import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { ApiError } from "../auth";
 import { polar_env, type Env, type PolarEnv } from "../env";
 import { PolarApi, type CheckoutInput, type PolarProduct, type PolarSubscription } from "./polar";
-import { handle_checkout, handle_plans, handle_portal, plan_prices, reset_plans_cache } from "./routes";
+import { handle_checkout, handle_plans, handle_portal, pack_price, plan_prices, reset_plans_cache } from "./routes";
 import { effective_state, product_for } from "./state";
-import { event_summary, handle_polar_webhook, type ApplyArgs, type BillingStore } from "./webhook";
+import { event_summary, handle_polar_webhook, refunded_credits, type ApplyArgs, type BillingStore } from "./webhook";
 
 const OWNER = "12121212-1212-4212-8212-121212121212";
 const KEY = Buffer.from("polar-webhook-test-key-0123456789");
@@ -44,6 +44,7 @@ function env_with(overrides: Partial<PolarEnv> = {}, rest: Partial<Env> = {}): E
 		server: "sandbox",
 		api_version: "2027-01",
 		products: PRODUCTS,
+		ai_pack: { product_id: "prod_ai_pack", credits: 5000 },
 		...overrides,
 	};
 	return {
@@ -76,16 +77,31 @@ function signed(body: string, id = "msg_1", ts = Math.floor(Date.now() / 1000), 
 	});
 }
 
-function memory_store(seen: string[] = []): BillingStore & { applied: ApplyArgs[] } {
+type PackCall = { owner: string; credits: number; ref: string };
+
+function memory_store(seen: string[] = []): BillingStore & { applied: ApplyArgs[]; grants: PackCall[]; refunds: PackCall[] } {
 	const applied: ApplyArgs[] = [];
+	const grants: PackCall[] = [];
+	const refunds: PackCall[] = [];
 	return {
 		applied,
+		grants,
+		refunds,
 		async seen(event_id) {
 			return seen.includes(event_id);
 		},
 		async apply(args) {
 			applied.push(args);
 			return "applied";
+		},
+		async grant_pack(owner, credits, ref) {
+			const repeat = grants.some((g) => g.ref === ref);
+			grants.push({ owner, credits, ref });
+			return repeat ? "duplicate" : "granted";
+		},
+		async refund_pack(owner, credits, ref) {
+			refunds.push({ owner, credits, ref });
+			return "refunded";
 		},
 	};
 }
@@ -637,5 +653,120 @@ describe("PolarApi", () => {
 		});
 		await api.list_products();
 		expect(url.startsWith("https://api.polar.sh/v1/products/")).toBe(true);
+	});
+});
+
+describe("AI credit packs", () => {
+	const ORDER = (type: string, extra: Record<string, unknown> = {}) =>
+		JSON.stringify({
+			type,
+			data: {
+				id: "order_1",
+				product_id: "prod_ai_pack",
+				total_amount: 500,
+				customer: { external_id: OWNER },
+				...extra,
+			},
+		});
+	const no_polar = {
+		async list_subscriptions(): Promise<PolarSubscription[]> {
+			throw new Error("a pack must not read subscriptions");
+		},
+	};
+
+	test("a paid pack adds its credits once per order, without touching the plan", async () => {
+		const store = memory_store();
+		const res = await handle_polar_webhook(env_with(), signed(ORDER("order.paid"), "msg_p1"), { store, api: no_polar });
+		expect(await res.json()).toEqual({ ok: true, result: "granted", ai_pack: true });
+		expect(store.grants).toEqual([{ owner: OWNER, credits: 5000, ref: "polar:order:order_1" }]);
+		expect(store.applied).toHaveLength(0);
+		const again = await handle_polar_webhook(env_with(), signed(ORDER("order.paid"), "msg_p2"), { store, api: no_polar });
+		expect(((await again.json()) as { result: string }).result).toBe("duplicate");
+	});
+
+	test("a refunded pack takes back its refunded share, once per order", async () => {
+		const store = memory_store();
+		await handle_polar_webhook(env_with(), signed(ORDER("order.refunded", { refunded_amount: 250 }), "msg_r1"), {
+			store,
+			api: no_polar,
+		});
+		expect(store.refunds).toEqual([{ owner: OWNER, credits: 2500, ref: "polar:refund:order_1" }]);
+		expect(refunded_credits({}, 5000)).toBe(5000);
+		expect(refunded_credits({ total_amount: 500, refunded_amount: 500 }, 5000)).toBe(5000);
+	});
+
+	test("an order for a subscription is left to the subscription events", async () => {
+		const store = memory_store();
+		const res = await handle_polar_webhook(env_with(), signed(ORDER("order.paid", { product_id: "prod_pro_m" }), "msg_s1"), {
+			store,
+			api: no_polar,
+		});
+		expect(res.status).toBe(202);
+		expect(store.grants).toHaveLength(0);
+	});
+
+	test("the pack's price comes from Polar, only as a one-time product", () => {
+		const pack = { product_id: "prod_ai_pack", credits: 5000 };
+		expect(pack_price([product("prod_ai_pack", null, 500)], pack)).toEqual({ credits: 5000, amount: 500, currency: "usd" });
+		const logged = spyOn(console, "error").mockImplementation(() => {});
+		try {
+			expect(pack_price([product("prod_ai_pack", "month", 500)], pack)).toBeNull();
+		} finally {
+			logged.mockRestore();
+		}
+		expect(pack_price([product("prod_ai_pack", null, 500, { is_archived: true })], pack)).toBeNull();
+		expect(pack_price([product("prod_ai_pack", null, 500)], null)).toBeNull();
+	});
+
+	test("anyone signed in can buy a pack, paying or not; the plans list shows its price", async () => {
+		reset_plans_cache();
+		let input: CheckoutInput | null = null;
+		const api = {
+			async list_subscriptions() {
+				return [sub({ product_id: "prod_pro_m" })];
+			},
+			async create_checkout(i: CheckoutInput) {
+				input = i;
+				return "https://sandbox.polar.sh/checkout/pack";
+			},
+			async create_portal_session(): Promise<string | null> {
+				throw new Error("a pack is bought, not managed in the portal");
+			},
+			async list_products() {
+				return [...LIVE, product("prod_ai_pack", null, 500)];
+			},
+		};
+		const req = new Request("https://backend.test/billing/checkout", {
+			method: "POST",
+			body: JSON.stringify({ kind: "ai_pack" }),
+		});
+		const res = await handle_checkout(env_with(), req, "203.0.113.7", {
+			caller: async () => ({ id: OWNER, email: null }),
+			api,
+		});
+		expect(await res.json()).toEqual({ url: "https://sandbox.polar.sh/checkout/pack" });
+		expect(input as CheckoutInput | null).toEqual({
+			products: ["prod_ai_pack"],
+			external_customer_id: OWNER,
+			customer_ip_address: "203.0.113.7",
+			success_url: "https://app.test/?billing=credits",
+			return_url: "https://app.test/?billing=back",
+		});
+		const plans = (await (await handle_plans(env_with(), { api })).json()) as { ai_pack: unknown };
+		expect(plans.ai_pack).toEqual({ credits: 5000, amount: 500, currency: "usd" });
+	});
+
+	test("without the pack configured it is not on sale", async () => {
+		reset_plans_cache();
+		const req = new Request("https://backend.test/billing/checkout", {
+			method: "POST",
+			body: JSON.stringify({ kind: "ai_pack" }),
+		});
+		const err = await api_error(
+			handle_checkout(env_with({ ai_pack: null }), req, "203.0.113.7", {
+				caller: async () => ({ id: OWNER, email: null }),
+			}),
+		);
+		expect(err.status).toBe(503);
 	});
 });

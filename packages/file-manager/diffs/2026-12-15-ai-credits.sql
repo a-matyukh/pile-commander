@@ -1,12 +1,17 @@
--- AI credits, step 1: the database (pile-commander-product «Разработка/ИИ —
--- кредиты»). How an account pays for "Pile Commander AI" (ai_access, set by
--- hand), a wallet with the plan's monthly allowance and bought packs, the
--- journal, the requests a proxy has open, and the functions the backend
--- calls as the service role. Clients only read their own wallet and journal.
--- Apply once, in one transaction. Nothing reads any of it yet: the order of
--- deploy and diff does not matter.
+-- AI credits, steps 1 and 3: the database (pile-commander-product «Разработка/ИИ
+-- — кредиты»). How an account pays for "Pile Commander AI" (ai_access, set
+-- by hand), a wallet with the plan's monthly allowance and bought packs, the
+-- journal, the requests a proxy has open, the functions the backend calls as
+-- the service role, and the month's allowance for paid plans: at once when
+-- apply_billing_state makes a plan paid, and for everyone on the 1st.
+-- Clients only read their own wallet and journal.
+-- Apply once, in one transaction. Nothing in the app reads any of it yet, and
+-- apply_billing_state keeps its signature: the order of deploy and diff does
+-- not matter.
 -- Rewrites no rows: the two new columns of billing_accounts are added with a
--- constant default (retail) and null.
+-- constant default (retail) and null. Paid accounts get this month's credits
+-- on their next billing event or on the 1st — run
+-- `select private.ai_grant_months();` after the diff to give them now.
 -- After it: `bun --filter @pile-commander/file-manager test:rls:remote`,
 -- then Advisors.
 begin;
@@ -379,6 +384,54 @@ begin
 end
 $$;
 
+-- this calendar month's allowance (UTC) for a paid plan that Polar keeps
+-- (active, past_due): the month runs out on the 1st, also for a yearly plan.
+-- The reference names the account, the month and the plan, so a repeat does
+-- nothing and an upgrade mid-month brings the bigger allowance at once.
+-- Called by apply_billing_state and, for everyone, on the 1st (cron)
+create or replace function private.ai_grant_month(p_owner uuid)
+returns text
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+    v_plan text;
+    v_status text;
+    v_month timestamptz := date_trunc('month', now(), 'UTC');
+begin
+    select b.plan, b.plan_status into v_plan, v_status
+      from public.billing_accounts b where b.owner_id = p_owner;
+    if not found or v_plan = 'free' or v_status not in ('active', 'past_due') then
+        return 'skipped';
+    end if;
+    return private.ai_grant_plan(p_owner, v_plan, v_month + interval '1 month',
+        format('%s:%s:%s', p_owner, to_char(v_month at time zone 'UTC', 'YYYY-MM'), v_plan));
+end
+$$;
+
+create or replace function private.ai_grant_months()
+returns int
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+    r record;
+    v_n int := 0;
+begin
+    for r in
+        select b.owner_id from public.billing_accounts b
+         where b.plan <> 'free' and b.plan_status in ('active', 'past_due')
+    loop
+        if private.ai_grant_month(r.owner_id) = 'granted' then
+            v_n := v_n + 1;
+        end if;
+    end loop;
+    return v_n;
+end
+$$;
+
 -- how an account pays for AI: set by hand by the owner of the product
 create or replace function private.ai_set_access(p_owner uuid, p_access text, p_cap bigint default null)
 returns text
@@ -433,6 +486,8 @@ revoke execute on function private.ai_grant_pack(uuid, bigint, text) from public
 revoke execute on function private.ai_refund_pack(uuid, bigint, text) from public, anon, authenticated;
 revoke execute on function private.ai_grant_plan(uuid, text, timestamptz, text) from public, anon, authenticated;
 revoke execute on function private.ai_set_access(uuid, text, bigint) from public, anon, authenticated;
+revoke execute on function private.ai_grant_month(uuid) from public, anon, authenticated;
+revoke execute on function private.ai_grant_months() from public, anon, authenticated;
 revoke execute on function public.ai_reserve(uuid, uuid, bigint) from public, anon, authenticated;
 revoke execute on function public.ai_settle(uuid, bigint, text, int, int, bigint) from public, anon, authenticated;
 revoke execute on function public.ai_grant_pack(uuid, bigint, text) from public, anon, authenticated;
@@ -455,11 +510,95 @@ grant execute on function public.ai_refund_pack(uuid, bigint, text) to service_r
 grant execute on function public.ai_grant_plan(uuid, text, timestamptz, text) to service_role;
 grant execute on function public.ai_set_access(uuid, text, bigint) to service_role;
 
+-- rpc.sql: changed (the month's AI credits after the plan is applied)
+create or replace function private.apply_billing_state(
+    p_owner uuid,
+    p_plan text,
+    p_status text,
+    p_interval text,
+    p_period_end timestamptz,
+    p_cancel_at_period_end boolean,
+    p_subscription_id text,
+    p_synced_at timestamptz,
+    p_event_id text,
+    p_event jsonb,
+    p_next_plan text default null,
+    p_next_plan_at timestamptz default null
+)
+returns text
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+    v_synced timestamptz;
+    d record;
+begin
+    if p_synced_at is null then
+        raise exception 'apply_billing_state: p_synced_at is required';
+    end if;
+    -- a scheduled plan must be one plan_defaults knows (it raises otherwise)
+    if p_next_plan is not null then
+        perform 1 from private.plan_defaults(p_next_plan);
+    end if;
+    if p_event_id is not null then
+        insert into public.billing_events (event_id, payload)
+        values (p_event_id, coalesce(p_event, '{}'::jsonb))
+        on conflict (event_id) do nothing;
+    end if;
+
+    select b.billing_synced_at into v_synced
+      from public.billing_accounts b
+     where b.owner_id = p_owner
+     for update;
+    if not found then
+        return 'no_account';
+    end if;
+    if v_synced is not null and p_synced_at <= v_synced then
+        return 'stale';
+    end if;
+
+    select * into d from private.plan_defaults(p_plan);
+
+    update public.billing_accounts
+       set plan = p_plan,
+           plan_status = p_status,
+           quota_bytes = d.quota_bytes,
+           max_file_bytes = d.max_file_bytes,
+           max_hub_listings = d.max_hub_listings,
+           max_entries = d.max_entries,
+           max_strokes = d.max_strokes,
+           max_connections = d.max_connections,
+           egress_bytes_month = d.egress_bytes_month,
+           max_public_file_bytes = d.max_public_file_bytes,
+           download_bytes_month = d.download_bytes_month,
+           billing_interval = p_interval,
+           period_end = p_period_end,
+           cancel_at_period_end = coalesce(p_cancel_at_period_end, false),
+           next_plan = case when p_next_plan_at is null then null else p_next_plan end,
+           next_plan_at = case when p_next_plan is null then null else p_next_plan_at end,
+           external_subscription_id = p_subscription_id,
+           grace_until = null,
+           billing_synced_at = p_synced_at,
+           updated_at = now()
+     where owner_id = p_owner;
+    -- a plan that became paid, or changed, brings this month's AI credits now
+    perform private.ai_grant_month(p_owner);
+    return 'applied';
+end
+$$;
+
 -- schema.sql: new
 select cron.schedule(
     'ai-requests-release',
     '*/10 * * * *',
     $$select private.ai_release_stale()$$
+);
+
+select cron.schedule(
+    'ai-plan-credits',
+    '5 0 1 * *',
+    $$select private.ai_grant_months()$$
 );
 
 commit;

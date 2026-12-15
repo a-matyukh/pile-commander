@@ -3001,6 +3001,14 @@ select cron.schedule(
     $$select private.ai_release_stale()$$
 );
 
+-- the month's AI credits for every paid plan, on the 1st (UTC): a yearly plan
+-- gets its allowance monthly too (private.ai_grant_months, rpc.sql)
+select cron.schedule(
+    'ai-plan-credits',
+    '5 0 1 * *',
+    $$select private.ai_grant_months()$$
+);
+
 -- a released username is free for anyone after 90 days
 select cron.schedule(
     'released-usernames-prune',

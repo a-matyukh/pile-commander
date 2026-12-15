@@ -4171,6 +4171,8 @@ begin
            billing_synced_at = p_synced_at,
            updated_at = now()
      where owner_id = p_owner;
+    -- a plan that became paid, or changed, brings this month's AI credits now
+    perform private.ai_grant_month(p_owner);
     return 'applied';
 end
 $$;
@@ -4490,6 +4492,54 @@ begin
 end
 $$;
 
+-- this calendar month's allowance (UTC) for a paid plan that Polar keeps
+-- (active, past_due): the month runs out on the 1st, also for a yearly plan.
+-- The reference names the account, the month and the plan, so a repeat does
+-- nothing and an upgrade mid-month brings the bigger allowance at once.
+-- Called by apply_billing_state and, for everyone, on the 1st (cron)
+create or replace function private.ai_grant_month(p_owner uuid)
+returns text
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+    v_plan text;
+    v_status text;
+    v_month timestamptz := date_trunc('month', now(), 'UTC');
+begin
+    select b.plan, b.plan_status into v_plan, v_status
+      from public.billing_accounts b where b.owner_id = p_owner;
+    if not found or v_plan = 'free' or v_status not in ('active', 'past_due') then
+        return 'skipped';
+    end if;
+    return private.ai_grant_plan(p_owner, v_plan, v_month + interval '1 month',
+        format('%s:%s:%s', p_owner, to_char(v_month at time zone 'UTC', 'YYYY-MM'), v_plan));
+end
+$$;
+
+create or replace function private.ai_grant_months()
+returns int
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+    r record;
+    v_n int := 0;
+begin
+    for r in
+        select b.owner_id from public.billing_accounts b
+         where b.plan <> 'free' and b.plan_status in ('active', 'past_due')
+    loop
+        if private.ai_grant_month(r.owner_id) = 'granted' then
+            v_n := v_n + 1;
+        end if;
+    end loop;
+    return v_n;
+end
+$$;
+
 -- how an account pays for AI: set by hand by the owner of the product
 create or replace function private.ai_set_access(p_owner uuid, p_access text, p_cap bigint default null)
 returns text
@@ -4544,6 +4594,8 @@ revoke execute on function private.ai_grant_pack(uuid, bigint, text) from public
 revoke execute on function private.ai_refund_pack(uuid, bigint, text) from public, anon, authenticated;
 revoke execute on function private.ai_grant_plan(uuid, text, timestamptz, text) from public, anon, authenticated;
 revoke execute on function private.ai_set_access(uuid, text, bigint) from public, anon, authenticated;
+revoke execute on function private.ai_grant_month(uuid) from public, anon, authenticated;
+revoke execute on function private.ai_grant_months() from public, anon, authenticated;
 revoke execute on function public.ai_reserve(uuid, uuid, bigint) from public, anon, authenticated;
 revoke execute on function public.ai_settle(uuid, bigint, text, int, int, bigint) from public, anon, authenticated;
 revoke execute on function public.ai_grant_pack(uuid, bigint, text) from public, anon, authenticated;

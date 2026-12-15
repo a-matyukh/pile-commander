@@ -1111,6 +1111,14 @@ begin
 
     -- AI credits: the plan's allowance and a bought pack, a request that
     -- reserves first and settles what it cost, the free access with its cap
+    insert into __results values ('service: a plan that becomes paid brings the month''s AI credits, once per plan',
+        (select count(*) = 1 from public.ai_ledger
+          where owner_id = c_buyer and kind = 'plan_grant' and credits = 11500 and ref like '%:max')
+        and (select count(*) = 1 from public.ai_ledger
+          where owner_id = c_buyer and kind = 'plan_grant' and credits = 4500 and ref like '%:pro')
+        and (select plan_credits_until = date_trunc('month', now(), 'UTC') + interval '1 month'
+               from public.ai_wallets where owner_id = c_buyer),
+        null);
     v_state := public.ai_grant_plan(c_buyer, 'pro', now() + interval '30 days', 'polar:sub_rls_ai:p1');
     insert into __results values ('service: ai_grant_plan gives Pro its monthly allowance',
         v_state = 'granted'
