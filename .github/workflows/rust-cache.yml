@@ -1,0 +1,76 @@
+name: Rust cache
+
+# Compiles the desktop app's Rust dependencies on main and saves them, so the
+# Release workflow (started by a tag, which may read caches of main only)
+# restores them instead of building hundreds of crates on every platform.
+# Same matrix and shared-key as release.yml. Runs when the dependencies
+# change, weekly (a new stable Rust changes the cache key), or by hand.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/client/src-tauri/Cargo.toml
+      - apps/client/src-tauri/Cargo.lock
+      - .github/workflows/rust-cache.yml
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: rust-cache
+  cancel-in-progress: true
+
+jobs:
+  warm:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            target: aarch64-apple-darwin
+            rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
+            cache: mac-aarch64
+          - platform: macos-latest
+            target: x86_64-apple-darwin
+            rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
+            cache: mac-x86_64
+          - platform: ubuntu-24.04
+            target: ""
+            cache: linux
+          - platform: windows-latest
+            target: ""
+            cache: windows
+
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_targets }}
+
+      - name: install dependencies (ubuntu only)
+        if: matrix.platform == 'ubuntu-24.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/client/src-tauri -> target
+          shared-key: tauri-${{ matrix.cache }}
+
+      # The app embeds the web build at compile time; an empty page is enough
+      # to compile it, and only the dependencies are kept in the cache
+      - name: a stand-in web build
+        shell: bash
+        run: mkdir -p apps/client/dist && echo '<!doctype html><title>cache</title>' > apps/client/dist/index.html
+
+      # tauri/custom-protocol is the feature `tauri build` turns on, so the
+      # tauri crates compile the same as in a release
+      - name: compile
+        shell: bash
+        working-directory: apps/client/src-tauri
+        run: cargo build --release --features tauri/custom-protocol ${{ matrix.target && format('--target {0}', matrix.target) || '' }}

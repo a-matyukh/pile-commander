@@ -16,13 +16,17 @@ jobs:
           - platform: macos-latest
             args: "--target aarch64-apple-darwin"
             rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
+            cache: mac-aarch64
           - platform: macos-latest
             args: "--target x86_64-apple-darwin"
             rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
+            cache: mac-x86_64
           - platform: ubuntu-24.04
             args: ""
+            cache: linux
           - platform: windows-latest
             args: "--bundles nsis,msi"
+            cache: windows
 
     runs-on: ${{ matrix.platform }}
     steps:
@@ -36,6 +40,16 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.rust_targets }}
+
+      # Compiled Rust dependencies from rust-cache.yml. A run started by a tag
+      # can read caches saved on main but not those of an earlier tag, so this
+      # only restores; main keeps the cache fresh
+      - name: restore the Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/client/src-tauri -> target
+          shared-key: tauri-${{ matrix.cache }}
+          save-if: false
 
       - name: install dependencies (ubuntu only)
         if: matrix.platform == 'ubuntu-24.04'
