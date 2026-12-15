@@ -83,12 +83,12 @@ async function refused(promise: Promise<unknown>): Promise<ApiError> {
 }
 
 describe("prices", () => {
-	test("3 000 tokens in and 500 out cost 4 credits at the retail price, 1 at cost, and count for a free account", () => {
+	test("3 000 tokens in and 500 out cost 8 credits at the retail price, 2 at cost, and count for a free account", () => {
 		const retail = price_usage(AI, 3000, 500, "retail");
-		expect(retail.cost_micros).toBe(750);
-		expect(retail.credits).toBe(4);
-		expect(price_usage(AI, 3000, 500, "cost").credits).toBe(1);
-		expect(price_usage(AI, 3000, 500, "free").credits).toBe(4);
+		expect(retail.cost_micros).toBe(1500);
+		expect(retail.credits).toBe(8);
+		expect(price_usage(AI, 3000, 500, "cost").credits).toBe(2);
+		expect(price_usage(AI, 3000, 500, "free").credits).toBe(8);
 	});
 
 	test("any use costs at least one credit; nothing used costs nothing", () => {
@@ -125,13 +125,13 @@ describe("POST /ai/v1/chat/completions", () => {
 			credits: price_usage(AI, estimate_input_tokens(HELLO.messages), 800, "retail").credits,
 		});
 		expect(seen.settles).toHaveLength(1);
-		expect(seen.settles[0].usage).toEqual({ tokens_in: 3000, tokens_out: 500, cost_micros: 750, credits: 4 });
+		expect(seen.settles[0].usage).toEqual({ tokens_in: 3000, tokens_out: 500, cost_micros: 1500, credits: 8 });
 	});
 
 	test("a cost-price account pays the provider's price, no markup", async () => {
 		const { deps: d, seen } = deps({ reserve: { ok: true, access: "cost" } });
 		await handle_ai_chat(d, chat(HELLO));
-		expect(seen.settles[0].usage.credits).toBe(1);
+		expect(seen.settles[0].usage.credits).toBe(2);
 	});
 
 	test("the answer length is capped by the product, whatever the client asks", async () => {
@@ -237,7 +237,7 @@ describe("POST /ai/v1/chat/completions", () => {
 		expect(seen.upstream[0].body.stream_options).toEqual({ include_usage: true });
 		expect(await response.text()).toBe(events.join(""));
 		expect(seen.settles).toHaveLength(1);
-		expect(seen.settles[0].usage.credits).toBe(4);
+		expect(seen.settles[0].usage.credits).toBe(8);
 	});
 
 	test("a stream without usage is charged by an estimate of what was sent", async () => {

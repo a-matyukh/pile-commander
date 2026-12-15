@@ -101,10 +101,12 @@ export function ai_env(source: Record<string, string | undefined> = process.env)
 	return {
 		provider_key: source.AI_PROVIDER_KEY?.trim() || null,
 		provider_url: (source.AI_PROVIDER_URL?.trim() || "https://api.fireworks.ai/inference/v1").replace(/\/+$/, ""),
-		model: source.AI_MODEL?.trim() || "accounts/fireworks/models/deepseek-v4p1-flash-1214",
-		// DeepSeek V4.1 Flash 1214 on Fireworks, standard (2026-12-16)
-		price_in_per_m: number_or("AI_PRICE_IN_PER_M", 0.15),
-		price_out_per_m: number_or("AI_PRICE_OUT_PER_M", 0.6),
+		// 1017, not the cheaper 1214: on 2026-12-16 Fireworks answered 1214 (a
+		// preview) in 30 s or not at all, 1017 in under a second
+		model: source.AI_MODEL?.trim() || "accounts/fireworks/models/deepseek-v4p1-flash-1017",
+		// DeepSeek V4.1 Flash 1017 on Fireworks, standard
+		price_in_per_m: number_or("AI_PRICE_IN_PER_M", 0.3),
+		price_out_per_m: number_or("AI_PRICE_OUT_PER_M", 1.2),
 		markup: number_or("AI_MARKUP", 5),
 		// the longest answer measured on real folders was ~370 tokens (2026-12-16)
 		max_tokens: Math.floor(number_or("AI_MAX_TOKENS", 1500)),
