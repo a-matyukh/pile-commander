@@ -23,7 +23,7 @@ A new diff goes here in the same commit as the change it belongs to, named
 | `2026-11-26-cloud-p3.sql` | Cloud plan, П3 | 2026-11-26 |
 | `2026-12-10-over-limit-since.sql` | Since when an account is over its storage limit (the 90-day term) | 2026-12-10 |
 | `2026-12-15-ai-credits.sql` | Pile Commander AI credits: wallet, journal, reserve/settle, the plan's monthly credits, the funnel | 2026-12-16; rls 527/527; this month's credits granted to the 1 paid account |
-| `2026-12-16-ai-free-cap-search-path.sql` | A fixed search_path for `private.ai_default_free_cap` (Advisors) | not yet applied |
+| `2026-12-16-ai-free-cap-search-path.sql` | A fixed search_path for `private.ai_default_free_cap` (Advisors) | 2026-12-16; rls 527/527; Advisors: only the expected INFOs |
 
 The four cloud-plan diffs and the CAPTCHA one were kept next to the plan in
 the product repository until 2026-11-26 and are copied here byte for byte.
