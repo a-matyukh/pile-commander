@@ -9,8 +9,11 @@
  * Rust (services/ai/desktopTransport.ts).
  */
 
-/** The endpoint the backend presigns today — `STORAGE_HOST` in src-tauri/src/presigned_put.rs */
-export const DEFAULT_STORAGE_ORIGIN = 'https://s3.us-east-005.backblazeb2.com'
+/**
+ * The endpoints the backend presigns — `STORAGE_HOSTS` in
+ * src-tauri/src/presigned_put.rs: the US bucket and the EU one it moves to.
+ */
+export const DEFAULT_STORAGE_ORIGINS = ['https://s3.us-east-005.backblazeb2.com', 'https://s3.eu-central-003.backblazeb2.com']
 
 /** What's new is read from the web app (services/changelog.ts) */
 const CHANGELOG_ORIGIN = 'https://www.pile-commander.app'
@@ -41,7 +44,7 @@ function socket_origin(origin: string): string {
 /** `PILE_STORAGE_URLS` (the same list Rust pins uploads to), as origins. */
 function storage_origins(list: string | undefined): string[] {
 	const origins = (list ?? '').split(',').map(http_origin).filter((origin): origin is string => origin !== null)
-	return origins.length > 0 ? origins : [DEFAULT_STORAGE_ORIGIN]
+	return origins.length > 0 ? origins : DEFAULT_STORAGE_ORIGINS
 }
 
 /**

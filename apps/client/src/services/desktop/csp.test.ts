@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import { demo_frame_ancestors } from '../../../middleware.ts'
-import { DEFAULT_STORAGE_ORIGIN, desktop_connect_src, http_origin } from './csp'
+import { DEFAULT_STORAGE_ORIGINS, desktop_connect_src, http_origin } from './csp'
 
 function read_json(path: string): unknown {
 	return JSON.parse(readFileSync(fileURLToPath(new URL(`../../../${path}`, import.meta.url)), 'utf8'))
@@ -25,8 +25,14 @@ describe('desktop_connect_src', () => {
 	test('lists the hosts of this build and the way to Rust, nothing wider', () => {
 		expect(desktop_connect_src(env)).toBe(
 			"connect-src 'self' ipc: http://ipc.localhost blob: data: https://abcd.supabase.co wss://abcd.supabase.co "
-			+ `https://api.example.com ${DEFAULT_STORAGE_ORIGIN} https://www.pile-commander.app https://www.gstatic.com`,
+			+ `https://api.example.com ${DEFAULT_STORAGE_ORIGINS.join(' ')} https://www.pile-commander.app https://www.gstatic.com`,
 		)
+	})
+
+	test('without a list, both B2 regions of the move are reachable', () => {
+		const sources = directives(desktop_connect_src(env)).get('connect-src')!
+		expect(sources).toContain('https://s3.us-east-005.backblazeb2.com')
+		expect(sources).toContain('https://s3.eu-central-003.backblazeb2.com')
 	})
 
 	test('has no wildcard and no bare scheme that would allow any host', () => {
@@ -98,6 +104,19 @@ describe('the committed policies', () => {
 			expect(script).not.toContain("'unsafe-inline'")
 			expect(script).not.toContain("'unsafe-eval'")
 			expect(script.some(source => source.includes('*'))).toBe(false)
+		}
+	})
+
+	test('the web\'s report-only policy expects both B2 regions while storage moves', () => {
+		const report_only = vercel.headers
+			.flatMap(rule => rule.headers)
+			.filter(header => header.key === 'Content-Security-Policy-Report-Only')
+			.map(header => header.value)
+		expect(report_only).toHaveLength(3)
+		for (const policy of report_only) {
+			const connect = directives(policy).get('connect-src')!
+			expect(connect).toContain('https://s3.us-east-005.backblazeb2.com')
+			expect(connect).toContain('https://s3.eu-central-003.backblazeb2.com')
 		}
 	})
 

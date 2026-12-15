@@ -1060,8 +1060,12 @@ deferred). Done work is in the invariants above.
   enable the hook only after the Plunk env is set).
 - Desktop release: set the repository secret `PILE_STORAGE_URLS` to the
   storage prefix that ends with the bucket
-  (`https://s3.us-east-005.backblazeb2.com/<bucket>/`). Without it uploads
-  are checked by host only. Before the storage moves, list the new prefix
+  (`https://s3.eu-central-003.backblazeb2.com/<bucket>/`). Without it uploads
+  are checked by host only. During the move from the US bucket
+  (`s3.us-east-005`) to the EU one (`s3.eu-central-003`) the secret lists
+  both prefixes, and the web CSP and `STORAGE_HOSTS` both hosts; the US one
+  leaves all three once the backend runs on the EU bucket. Before the
+  storage moves, list the new prefix
   too and release the desktop first. See "Desktop window".
 - Linux AI key, before release: save a key where Secret Service is running,
   and confirm the "no password storage" sentence where it is not.

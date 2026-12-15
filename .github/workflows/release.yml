@@ -104,7 +104,7 @@ jobs:
           # browser to create an account, where Turnstile checks them (signup.ts)
           VITE_TURNSTILE_SITE_KEY: 0x4AAAAAAGQj_kj4ZimqGpmv
           # The storage prefix ending with the bucket, e.g.
-          # https://s3.us-east-005.backblazeb2.com/<bucket>/ (several: commas).
+          # https://s3.eu-central-003.backblazeb2.com/<bucket>/ (several: commas).
           # Uploads are refused anywhere else (presigned_put.rs) and the window may
           # connect to that host (desktopCspPlugin.ts). Unset: host check only
           PILE_STORAGE_URLS: ${{ secrets.PILE_STORAGE_URLS }}

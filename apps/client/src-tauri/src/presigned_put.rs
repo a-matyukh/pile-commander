@@ -9,21 +9,23 @@ use tauri::ipc::{InvokeBody, Request};
 use tauri::State;
 use tokio::sync::mpsc;
 
-/// Host of the presigned PUT URLs the backend issues today (Backblaze B2).
-/// Anything else is refused: these commands are a raw byte pipe, not a
-/// general HTTP client.
-const STORAGE_HOST: &str = "s3.us-east-005.backblazeb2.com";
+/// Hosts of the presigned PUT URLs the backend issues (Backblaze B2): the
+/// US bucket it used first and the EU bucket it moves to. Both stay listed
+/// until the move is done, so installed desktops keep uploading whichever
+/// the backend is set to. Anything else is refused: these commands are a
+/// raw byte pipe, not a general HTTP client.
+const STORAGE_HOSTS: [&str; 2] = ["s3.us-east-005.backblazeb2.com", "s3.eu-central-003.backblazeb2.com"];
 
 /// Cloudflare R2 presigned URLs: `<account>.r2.cloudflarestorage.com`, with
 /// the bucket either in the path or as one more label, and jurisdiction
 /// buckets under `<account>.eu.` / `<account>.fedramp.`. Accepted ahead of
 /// any move, so installed desktops can upload there the day the backend
 /// starts issuing such URLs. Any R2 account matches, the same exposure as
-/// the B2 host above, which every B2 customer in that region shares.
+/// the B2 hosts above, which every B2 customer in that region shares.
 const R2_HOST_SUFFIX: &str = ".r2.cloudflarestorage.com";
 
 fn is_storage_host(host: &str) -> bool {
-    host == STORAGE_HOST
+    STORAGE_HOSTS.contains(&host)
         || host
             .strip_suffix(R2_HOST_SUFFIX)
             .is_some_and(|account| !account.is_empty() && account.split('.').all(|label| !label.is_empty()))
@@ -425,9 +427,25 @@ mod tests {
     use std::io::{Read, Write};
     use std::net::TcpListener;
 
+    const STORAGE_HOST: &str = STORAGE_HOSTS[0];
+
     /// The host rules alone, as in a build without `PILE_STORAGE_URLS`.
     fn by_host(url: &str) -> Result<reqwest::Url, String> {
         storage_url_with(url, None)
+    }
+
+    #[test]
+    fn both_b2_regions_are_accepted_during_the_move() {
+        assert!(by_host("https://s3.us-east-005.backblazeb2.com/bucket/key?sig=1").is_ok());
+        assert!(by_host("https://s3.eu-central-003.backblazeb2.com/bucket/key?sig=1").is_ok());
+        assert!(by_host("https://s3.us-west-004.backblazeb2.com/bucket/key").is_err());
+
+        let list = "https://s3.us-east-005.backblazeb2.com/pile-commander/, https://s3.eu-central-003.backblazeb2.com/pile-commander-eu/";
+        let pinned = |url: &str| storage_url_with(url, Some(list));
+        assert!(pinned("https://s3.us-east-005.backblazeb2.com/pile-commander/a").is_ok());
+        assert!(pinned("https://s3.eu-central-003.backblazeb2.com/pile-commander-eu/a").is_ok());
+        // each bucket only on its own host
+        assert!(pinned("https://s3.eu-central-003.backblazeb2.com/pile-commander/a").is_err());
     }
 
     #[test]
