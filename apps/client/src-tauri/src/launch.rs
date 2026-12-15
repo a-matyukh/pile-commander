@@ -146,27 +146,48 @@ struct Wording {
     cancel: &'static str,
 }
 
+/// The interface's language as the dialog has it: the client sends
+/// `<html lang>` ("ru", "es", "de", "en"); anything else asks in English
+fn dialog_lang(lang: Option<&str>) -> &'static str {
+    match lang.map(|lang| lang.split('-').next().unwrap_or(lang)) {
+        Some("ru") => "ru",
+        Some("es") => "es",
+        Some("de") => "de",
+        _ => "en",
+    }
+}
+
 fn wording(lang: Option<&str>) -> Wording {
-    if lang.is_some_and(|lang| lang.starts_with("ru")) {
-        Wording {
+    match dialog_lang(lang) {
+        "ru" => Wording {
             title: "Открыть файл?",
             open: "Открыть",
             cancel: "Отмена",
-        }
-    } else {
-        Wording {
+        },
+        "es" => Wording {
+            title: "¿Abrir este archivo?",
+            open: "Abrir",
+            cancel: "Cancelar",
+        },
+        "de" => Wording {
+            title: "Diese Datei öffnen?",
+            open: "Öffnen",
+            cancel: "Abbrechen",
+        },
+        _ => Wording {
             title: "Open this file?",
             open: "Open",
             cancel: "Cancel",
-        }
+        },
     }
 }
 
 fn question(lang: Option<&str>, name: &str) -> String {
-    if lang.is_some_and(|lang| lang.starts_with("ru")) {
-        format!("«{name}» может запускать программы на этом компьютере. Открывайте, только если знаете, откуда этот файл.")
-    } else {
-        format!("“{name}” can run programs on this computer. Open it only if you know where it came from.")
+    match dialog_lang(lang) {
+        "ru" => format!("«{name}» может запускать программы на этом компьютере. Открывайте, только если знаете, откуда этот файл."),
+        "es" => format!("«{name}» puede ejecutar programas en esta computadora. Ábrelo solo si sabes de dónde viene."),
+        "de" => format!("„{name}“ kann Programme auf diesem Computer ausführen. Öffne die Datei nur, wenn du weißt, woher sie kommt."),
+        _ => format!("“{name}” can run programs on this computer. Open it only if you know where it came from."),
     }
 }
 
@@ -229,6 +250,17 @@ mod tests {
         assert!(!runs_on_open(Path::new("/Users/ann/Desktop/photo.jpg")));
         assert!(!runs_on_open(Path::new("/Users/ann/Desktop/notes.txt")));
         assert!(!runs_on_open(Path::new("/Users/ann/Desktop/Folder")));
+    }
+
+    #[test]
+    fn the_dialog_asks_in_the_interface_language() {
+        assert_eq!(wording(Some("ru")).open, "Открыть");
+        assert_eq!(wording(Some("es")).title, "¿Abrir este archivo?");
+        assert_eq!(wording(Some("de-AT")).cancel, "Abbrechen");
+        assert_eq!(wording(Some("fr")).open, "Open");
+        assert_eq!(wording(None).title, "Open this file?");
+        assert!(question(Some("de"), "Fix.command").starts_with("„Fix.command“"));
+        assert!(question(Some("es"), "setup.pkg").contains("esta computadora"));
     }
 
     #[cfg(unix)]
