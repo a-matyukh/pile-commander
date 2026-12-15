@@ -280,10 +280,37 @@ describe("Russian invite mail", () => {
 		expect(invite.body).toContain('href="https://app.example/invite/ab"');
 	});
 
-	test("anything but ru mails in English", () => {
+	test("anything but ru and es mails in English", () => {
 		expect(mail_locale("ru")).toBe("ru");
+		expect(mail_locale("es")).toBe("es");
 		expect(mail_locale(undefined)).toBe("en");
 		expect(mail_locale("de")).toBe("en");
+	});
+});
+
+describe("Spanish invite mail", () => {
+	test("both mails follow the inviter's interface language", () => {
+		const shared = workspace_shared_email_copy({
+			inviter: "Ada",
+			workspace_name: "Notas",
+			role: "editor",
+			url: "https://app.example",
+			locale: "es",
+		});
+		expect(shared.subject).toBe("Ada compartió contigo la carpeta «Notas»");
+		expect(shared.body).toContain("como editor");
+		expect(shared.body).toContain("Abrir la carpeta");
+
+		const invite = workspace_invite_email_copy({
+			inviter: "",
+			workspace_name: "",
+			role: "viewer",
+			url: "https://app.example/invite/ab",
+			locale: "es",
+		});
+		expect(invite.subject).toBe("Alguien te invitó a una carpeta");
+		expect(invite.body).toContain("como lector");
+		expect(invite.body).toContain('href="https://app.example/invite/ab"');
 	});
 });
 

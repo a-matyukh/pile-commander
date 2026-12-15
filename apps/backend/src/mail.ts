@@ -205,11 +205,12 @@ export function workspace_open_url(app_url: string, workspace_id: string): strin
 	return `${app_url.replace(/\/$/, "")}/app/${workspace_id}`;
 }
 
-export type MailLocale = "en" | "ru";
+export type MailLocale = "en" | "ru" | "es";
 
-/** Anything but "ru" mails in English: older clients send no locale. */
+/** The inviter's interface language; anything else mails in English: older
+ *  clients send no locale. */
 export function mail_locale(value: unknown): MailLocale {
-	return value === "ru" ? "ru" : "en";
+	return value === "ru" || value === "es" ? value : "en";
 }
 
 type WorkspaceMailOpts = {
@@ -231,6 +232,16 @@ function ru_names(opts: WorkspaceMailOpts): { inviter: string; folder: string; r
 	};
 }
 
+// Spanish: "tú", as the app's Spanish interface speaks
+function es_names(opts: WorkspaceMailOpts): { inviter: string; folder: string; role: string } {
+	const name = subject_text(opts.workspace_name);
+	return {
+		inviter: subject_text(opts.inviter) || "Alguien",
+		folder: name ? `la carpeta «${name}»` : "una carpeta",
+		role: opts.role === "viewer" ? "lector" : "editor",
+	};
+}
+
 function en_names(opts: WorkspaceMailOpts): { inviter: string; folder: string; role: string } {
 	const name = subject_text(opts.workspace_name);
 	return {
@@ -249,6 +260,17 @@ export function workspace_invite_email_copy(opts: WorkspaceMailOpts): { subject:
 				`${escape_html(inviter)} приглашает вас в ${escape_html(folder)}, ваша роль — ${role}. Создайте аккаунт, чтобы открыть её.`,
 				opts.url,
 				"Открыть папку",
+			),
+		};
+	}
+	if (opts.locale === "es") {
+		const { inviter, folder, role } = es_names(opts);
+		return {
+			subject: `${inviter} te invitó a ${folder}`,
+			body: link_body(
+				`${escape_html(inviter)} te invitó a ${escape_html(folder)} como ${role}. Crea una cuenta para abrirla.`,
+				opts.url,
+				"Abrir la carpeta",
 			),
 		};
 	}
@@ -275,6 +297,17 @@ export function workspace_shared_email_copy(opts: WorkspaceMailOpts): { subject:
 				`${escape_html(inviter)} делится с вами ${escape_html(shared)}, ваша роль — ${role}. Она уже есть в вашем Pile Commander.`,
 				opts.url,
 				"Открыть папку",
+			),
+		};
+	}
+	if (opts.locale === "es") {
+		const { inviter, folder, role } = es_names(opts);
+		return {
+			subject: `${inviter} compartió contigo ${folder}`,
+			body: link_body(
+				`${escape_html(inviter)} compartió contigo ${escape_html(folder)} como ${role}. Ya está en tu Pile Commander.`,
+				opts.url,
+				"Abrir la carpeta",
 			),
 		};
 	}
