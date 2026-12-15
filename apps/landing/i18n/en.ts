@@ -455,6 +455,7 @@ export const en = {
     hubFree: "Publish up to 3 folders on the Hub",
     hubUnlimited: "Publish on the Hub without a limit",
     everythingInPro: "Everything in Pro",
+    aiCredits: "{credits} AI credits a month ≈ {actions} AI actions",
     taglines: {
       pro: "Your everyday folders",
       studio: "Image-heavy work",

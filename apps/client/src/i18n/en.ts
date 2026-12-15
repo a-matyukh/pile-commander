@@ -925,6 +925,7 @@ export const en: typeof ru = {
 		hub_up_to: 'Publish up to {n} folders on the Hub',
 		hub_unlimited: 'Publish on the Hub without a limit',
 		everything_in: 'Everything in {plan}',
+		ai_credits: '{credits} AI credits a month ≈ {actions} AI actions',
 		get: 'Get {plan}',
 		switch: 'Switch',
 		current: 'Your plan',

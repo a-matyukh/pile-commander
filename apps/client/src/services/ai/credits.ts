@@ -45,6 +45,11 @@ export function actions_for(credits: number): number {
 	return Math.max(0, Math.floor(credits / CREDITS_PER_ACTION))
 }
 
+/** "≈ N actions" on a plan card: rounded down to tens, a round number that still holds */
+export function card_actions(credits: number): number {
+	return Math.floor(actions_for(credits) / 10) * 10
+}
+
 /** What a journal row did to the balance, signed: a spend is negative, free use moves nothing */
 export function ledger_change(row: AiLedgerRow): number {
 	return row.plan_delta + row.pack_delta

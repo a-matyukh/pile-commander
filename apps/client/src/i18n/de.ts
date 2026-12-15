@@ -929,6 +929,7 @@ export const de: typeof ru = {
 		hub_up_to: 'Bis zu {n} Ordner im Hub veröffentlichen',
 		hub_unlimited: 'Unbegrenzt im Hub veröffentlichen',
 		everything_in: 'Alles aus {plan}',
+		ai_credits: '{credits} KI-Credits im Monat ≈ {actions} KI-Aktionen',
 		get: '{plan} holen',
 		switch: 'Wechseln',
 		current: 'Dein Tarif',

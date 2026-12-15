@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { PILE_AI_OPEN } from '@/store/ai'
 import { computed } from 'vue'
 import { Icon } from '@iconify/vue'
 import { intl_locale, t } from '@/i18n'
@@ -23,6 +24,7 @@ const cards = computed(() => plan_cards({
 	interval: billing.interval,
 	account: cloud.billing,
 	intl_locale: intl_locale(),
+	ai_credits: PILE_AI_OPEN,
 }))
 
 const grid = computed(() => cards.value.filter(card => card.plan !== 'ultra'))

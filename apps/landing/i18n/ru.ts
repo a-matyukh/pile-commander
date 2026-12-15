@@ -434,6 +434,7 @@ export const ru: Messages = {
     hubFree: "До 3 публикаций на Хабе",
     hubUnlimited: "Публикации на Хабе без ограничений",
     everythingInPro: "Всё, что в Pro",
+    aiCredits: "{credits} ИИ-кредитов в месяц ≈ {actions} ИИ-действий",
     taglines: {
       pro: "Для повседневных папок",
       studio: "Для работы с картинками",

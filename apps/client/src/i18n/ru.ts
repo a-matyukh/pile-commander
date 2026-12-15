@@ -923,6 +923,7 @@ export const ru = {
 		hub_up_to: 'До {n} публикаций в Хабе',
 		hub_unlimited: 'Публикации в Хабе без ограничений',
 		everything_in: 'Всё, что в {plan}',
+		ai_credits: '{credits} ИИ-кредитов в месяц ≈ {actions} ИИ-действий',
 		get: 'Подключить {plan}',
 		switch: 'Перейти',
 		current: 'Ваш тариф',
