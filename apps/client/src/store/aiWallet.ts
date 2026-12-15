@@ -1,5 +1,5 @@
 import { reactive } from 'vue'
-import { fetch_ai_pack, go_to_polar, request_pack_checkout, type PackPrice } from '@/services/billing'
+import { fetch_ai_offers, go_to_polar, request_pack_checkout, type CustomTopUp, type PackPrice } from '@/services/billing'
 import { require_supabase } from '@/services/cloud/client'
 import { parse_access, parse_wallet, type AiAccess, type AiLedgerRow, type AiWallet } from '@/services/ai/credits'
 
@@ -16,7 +16,12 @@ export const ai_wallet = reactive({
 	wallet: null as AiWallet | null,
 	access: 'retail' as AiAccess,
 	ledger: [] as AiLedgerRow[],
-	pack: null as PackPrice | null,
+	/** packs on sale, smallest first */
+	packs: [] as PackPrice[],
+	/** a top-up of any amount, when on sale */
+	custom: null as CustomTopUp | null,
+	/** which purchase is opening: a pack's credits, or 'custom' */
+	buying_what: null as number | 'custom' | null,
 	/** the last read failed (offline, or the database has no AI tables yet) */
 	unavailable: false,
 	buying: false,
@@ -58,21 +63,22 @@ export async function load_ai_wallet(): Promise<void> {
 	ai_wallet.loading = true
 	try {
 		const client = require_supabase()
-		const [wallet, access, ledger, pack] = await Promise.all([
+		const [wallet, access, ledger, offers] = await Promise.all([
 			client.from('ai_wallets').select('plan_credits, plan_credits_until, pack_credits').maybeSingle(),
 			client.from('billing_accounts').select('ai_access').maybeSingle(),
 			client.from('ai_ledger')
 				.select('id, kind, plan_delta, pack_delta, credits, created_at')
 				.order('created_at', { ascending: false })
 				.limit(LEDGER_ROWS),
-			fetch_ai_pack().catch(() => null),
+			fetch_ai_offers().catch(() => ({ packs: [], custom: null })),
 		])
 		if (wallet.error || ledger.error) throw wallet.error ?? ledger.error
 		// no row yet: nothing granted or bought
 		ai_wallet.wallet = parse_wallet(wallet.data) ?? { plan_credits: 0, plan_credits_until: null, pack_credits: 0 }
 		ai_wallet.access = access.error ? 'retail' : parse_access((access.data as { ai_access?: unknown } | null)?.ai_access)
 		ai_wallet.ledger = (ledger.data ?? []) as AiLedgerRow[]
-		ai_wallet.pack = pack
+		ai_wallet.packs = offers.packs
+		ai_wallet.custom = offers.custom
 		ai_wallet.unavailable = false
 	} catch (error) {
 		console.error('[ai] wallet', error)
@@ -82,18 +88,20 @@ export async function load_ai_wallet(): Promise<void> {
 	}
 }
 
-/** Polar's checkout for a pack; the web app comes back with ?billing=credits */
-export async function buy_ai_pack(): Promise<void> {
+/** Polar's checkout for a pack or a top-up of any amount; the web app comes back with ?billing=credits */
+export async function buy_ai_pack(pack: number | 'custom'): Promise<void> {
 	if (ai_wallet.buying) return
 	ai_wallet.buying = true
+	ai_wallet.buying_what = pack
 	ai_wallet.buy_failed = false
 	record_ai_step('top_up_clicked')
 	try {
-		await go_to_polar(await request_pack_checkout())
+		await go_to_polar(await request_pack_checkout(pack))
 	} catch (error) {
 		console.error('[ai] pack checkout', error)
 		ai_wallet.buy_failed = true
 	} finally {
 		ai_wallet.buying = false
+		ai_wallet.buying_what = null
 	}
 }

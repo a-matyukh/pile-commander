@@ -1235,8 +1235,11 @@ export const en: typeof ru = {
 		until: 'until {date}',
 		pack_part: 'Bought, never expire',
 		plans_hint: 'Paid plans bring credits every month: Pro {pro} (≈ {actions} actions).',
-		buy: 'Top up: {price} for {credits} credits',
-		buy_d: '≈ {actions} AI actions. Bought credits never expire.',
+		buy: '{price} · {credits} credits',
+		buy_d: '≈ {actions} AI actions for {credits} credits. Bought credits never expire.',
+		top_up: 'Top up',
+		custom: 'Another amount',
+		custom_d: 'any amount from {min}, {credits} credits a dollar',
 		not_on_sale: 'Credit packs are not on sale yet.',
 		buy_failed: 'Couldn\'t open the payment page. Try again.',
 		ledger: {

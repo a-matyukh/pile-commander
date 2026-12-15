@@ -1239,8 +1239,11 @@ export const es: typeof ru = {
 		until: 'hasta el {date}',
 		pack_part: 'Comprados, no caducan',
 		plans_hint: 'Los planes de pago traen créditos cada mes: Pro {pro} (≈ {actions} acciones).',
-		buy: 'Recargar: {price} por {credits} créditos',
-		buy_d: '≈ {actions} acciones de IA. Los créditos comprados no caducan.',
+		buy: '{price} · {credits} créditos',
+		buy_d: '≈ {actions} acciones de IA por {credits} créditos. Los créditos comprados no caducan.',
+		top_up: 'Recargar',
+		custom: 'Otra cantidad',
+		custom_d: 'cualquier cantidad desde {min}, {credits} créditos por dólar',
 		not_on_sale: 'Los paquetes de créditos aún no están a la venta.',
 		buy_failed: 'No se pudo abrir la página de pago. Inténtalo de nuevo.',
 		ledger: {

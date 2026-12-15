@@ -28,10 +28,17 @@ const plan = computed(() => cloud_store.billing?.plan ?? 'free')
 const available = computed(() => credits_available(ai_wallet.wallet))
 const plan_now = computed(() => plan_credits_now(ai_wallet.wallet))
 const plan_month = computed(() => PLAN_CREDITS[plan.value] ?? 0)
-const pack_label = computed(() => {
-	const pack = ai_wallet.pack
-	if (!pack) return null
+function pack_label(pack: { amount: number; currency: string; credits: number }): string {
 	return t('pile_ai.buy', { price: format_money(pack.amount, pack.currency, intl_locale()), credits: number(pack.credits) })
+}
+const custom_note = computed(() => {
+	const custom = ai_wallet.custom
+	if (!custom) return null
+	// what a dollar brings, and the smallest amount Polar takes
+	return t('pile_ai.custom_d', {
+		credits: number(Math.round(custom.credits_per_cent * 100)),
+		min: format_money(custom.min_amount, custom.currency, intl_locale()),
+	})
 })
 
 function row_label(row: AiLedgerRow): string {
@@ -100,17 +107,26 @@ watch(ai_signed_in, refresh)
 			<p v-if="plan_month === 0" class="note">{{ t('pile_ai.plans_hint', { pro: number(PLAN_CREDITS.pro), actions: number(actions_for(PLAN_CREDITS.pro)) }) }}</p>
 
 			<div class="buy">
-				<Button
-					v-if="pack_label"
-					icon="tabler:plus"
-					:loading="ai_wallet.buying"
-					@click="buy_ai_pack"
-				>
-					{{ pack_label }}
-				</Button>
-				<p v-else class="note">{{ t('pile_ai.not_on_sale') }}</p>
-				<p v-if="ai_wallet.pack" class="note">
-					{{ t('pile_ai.buy_d', { actions: number(actions_for(ai_wallet.pack.credits)) }) }}
+				<p v-if="ai_wallet.packs.length || ai_wallet.custom" class="lb">{{ t('pile_ai.top_up') }}</p>
+				<div v-if="ai_wallet.packs.length" class="packs">
+					<Button
+						v-for="pack in ai_wallet.packs"
+						:key="pack.credits"
+						icon="tabler:plus"
+						:loading="ai_wallet.buying_what === pack.credits"
+						:disabled="ai_wallet.buying"
+						@click="buy_ai_pack(pack.credits)"
+					>
+						{{ pack_label(pack) }}
+					</Button>
+				</div>
+				<p v-if="!ai_wallet.packs.length && !ai_wallet.custom" class="note">{{ t('pile_ai.not_on_sale') }}</p>
+				<p v-if="ai_wallet.packs.length" class="note">
+					{{ t('pile_ai.buy_d', { actions: number(actions_for(ai_wallet.packs[0].credits)), credits: number(ai_wallet.packs[0].credits) }) }}
+				</p>
+				<p v-if="ai_wallet.custom" class="custom">
+					<button type="button" class="link" :disabled="ai_wallet.buying" @click="buy_ai_pack('custom')">{{ t('pile_ai.custom') }}</button>
+					<span class="note">{{ custom_note }}</span>
 				</p>
 				<p v-if="ai_wallet.buy_failed" class="err">{{ t('pile_ai.buy_failed') }}</p>
 			</div>
@@ -194,6 +210,31 @@ watch(ai_signed_in, refresh)
 }
 .parts li span:first-child {
 	color: var(--text-secondary);
+}
+.packs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.custom {
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	margin: 0;
+	flex-wrap: wrap;
+}
+.link {
+	padding: 0;
+	border: none;
+	background: none;
+	font: inherit;
+	font-size: 13px;
+	color: var(--text-accent);
+	cursor: pointer;
+}
+.link:disabled {
+	opacity: .5;
+	cursor: default;
 }
 .buy {
 	display: flex;

@@ -22,12 +22,27 @@ export type PolarEnv = {
 	/** product id → our plan and billing interval */
 	products: Map<string, { plan: PaidPlan; interval: BillingInterval }>;
 	/**
-	 * The AI credit pack: a one-time product (POLAR_PRODUCT_AI_PACK) and the
-	 * credits it brings (AI_PACK_CREDITS, 5000 = $5 at $0.001 a credit).
-	 * Null when not configured: the pack is not on sale
+	 * AI credit packs: one-time products and the credits each brings,
+	 * POLAR_AI_PACKS="prod_a:5000,prod_b:15000,prod_c:30000" (1 000 credits a
+	 * dollar). Empty: no packs on sale
 	 */
-	ai_pack: { product_id: string; credits: number } | null;
+	ai_packs: { product_id: string; credits: number }[];
+	/**
+	 * POLAR_PRODUCT_AI_CUSTOM: a one-time "pay what you want" product, for a
+	 * top-up of any amount; it brings AI_CREDITS_PER_DOLLAR (1 000) for every
+	 * dollar paid before tax. Null: not on sale
+	 */
+	ai_custom: { product_id: string; credits_per_cent: number } | null;
 };
+
+/** "prod_a:5000,prod_b:15000" → packs; malformed entries are dropped */
+export function parse_ai_packs(raw: string | undefined): { product_id: string; credits: number }[] {
+	return (raw ?? "").split(",").flatMap((entry) => {
+		const [id, credits] = entry.trim().split(":");
+		const n = Number(credits);
+		return id?.trim() && Number.isInteger(n) && n > 0 ? [{ product_id: id.trim(), credits: n }] : [];
+	});
+}
 
 export function polar_env(source: Record<string, string | undefined> = process.env): PolarEnv {
 	const products = new Map<string, { plan: PaidPlan; interval: BillingInterval }>();
@@ -37,16 +52,17 @@ export function polar_env(source: Record<string, string | undefined> = process.e
 			if (id) products.set(id, { plan, interval });
 		}
 	}
-	const pack_id = source.POLAR_PRODUCT_AI_PACK?.trim() || null;
-	const pack_number = Number(source.AI_PACK_CREDITS?.trim());
-	const pack_credits = Number.isInteger(pack_number) && pack_number > 0 ? pack_number : 5000;
+	const custom_id = source.POLAR_PRODUCT_AI_CUSTOM?.trim() || null;
+	const per_dollar = Number(source.AI_CREDITS_PER_DOLLAR?.trim());
+	const credits_per_cent = (Number.isFinite(per_dollar) && per_dollar > 0 ? per_dollar : 1000) / 100;
 	return {
 		access_token: source.POLAR_ACCESS_TOKEN?.trim() || null,
 		webhook_secret: source.POLAR_WEBHOOK_SECRET?.trim() || null,
 		server: source.POLAR_SERVER?.trim() === "sandbox" ? "sandbox" : "production",
 		api_version: source.POLAR_API_VERSION?.trim() || "2027-01",
 		products,
-		ai_pack: pack_id ? { product_id: pack_id, credits: pack_credits } : null,
+		ai_packs: parse_ai_packs(source.POLAR_AI_PACKS),
+		ai_custom: custom_id ? { product_id: custom_id, credits_per_cent } : null,
 	};
 }
 

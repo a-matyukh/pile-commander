@@ -197,11 +197,26 @@ export function parse_pack(value: unknown): PackPrice | null {
 	return { credits: row.credits, amount: row.amount, currency: typeof row.currency === 'string' && row.currency ? row.currency : 'usd' }
 }
 
-export async function fetch_ai_pack(fetcher: typeof fetch = fetch): Promise<PackPrice | null> {
+/** A top-up of any amount ("pay what you want" at Polar), cents; null when it is not on sale */
+export type CustomTopUp = { min_amount: number; credits_per_cent: number; currency: string }
+
+export function parse_custom(value: unknown): CustomTopUp | null {
+	if (!value || typeof value !== 'object') return null
+	const row = value as Partial<CustomTopUp>
+	if (typeof row.credits_per_cent !== 'number' || row.credits_per_cent <= 0) return null
+	const min = typeof row.min_amount === 'number' && row.min_amount > 0 ? row.min_amount : 0
+	return { min_amount: min, credits_per_cent: row.credits_per_cent, currency: typeof row.currency === 'string' && row.currency ? row.currency : 'usd' }
+}
+
+/** The packs on sale (smallest first) and the top-up of any amount */
+export async function fetch_ai_offers(fetcher: typeof fetch = fetch): Promise<{ packs: PackPrice[]; custom: CustomTopUp | null }> {
 	const response = await fetcher(`${backend_url}/billing/plans`)
 	if (!response.ok) throw new Error(`billing plans: ${response.status}`)
-	const body = (await response.json()) as { ai_pack?: unknown }
-	return parse_pack(body.ai_pack)
+	const body = (await response.json()) as { ai_packs?: unknown; ai_custom?: unknown }
+	const packs = Array.isArray(body.ai_packs)
+		? body.ai_packs.map(parse_pack).filter((pack): pack is PackPrice => pack !== null).sort((a, b) => a.credits - b.credits)
+		: []
+	return { packs, custom: parse_custom(body.ai_custom) }
 }
 
 async function access_token(): Promise<string> {
@@ -237,9 +252,9 @@ export async function request_checkout(
 	throw new Error('billing checkout: no address')
 }
 
-/** Polar's checkout for a pack of Pile Commander AI credits: anyone signed in, paying or not */
-export async function request_pack_checkout(): Promise<string> {
-	const response = await post('/billing/checkout', { kind: 'ai_pack' })
+/** Polar's checkout for a pack (named by its credits) or a top-up of any amount: anyone signed in, paying or not */
+export async function request_pack_checkout(pack: number | 'custom'): Promise<string> {
+	const response = await post('/billing/checkout', { kind: 'ai_pack', pack })
 	if (!response.ok) throw new Error(`billing checkout: ${response.status}`)
 	const body = (await response.json()) as { url?: unknown }
 	if (typeof body.url !== 'string') throw new Error('billing checkout: no address')

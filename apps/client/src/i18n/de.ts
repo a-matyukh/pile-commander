@@ -1239,8 +1239,11 @@ export const de: typeof ru = {
 		until: 'bis {date}',
 		pack_part: 'Gekauft, verfallen nicht',
 		plans_hint: 'Bezahltarife bringen jeden Monat Credits: Pro {pro} (≈ {actions} Aktionen).',
-		buy: 'Aufladen: {price} für {credits} Credits',
-		buy_d: '≈ {actions} KI-Aktionen. Gekaufte Credits verfallen nicht.',
+		buy: '{price} · {credits} Credits',
+		buy_d: '≈ {actions} KI-Aktionen für {credits} Credits. Gekaufte Credits verfallen nicht.',
+		top_up: 'Aufladen',
+		custom: 'Anderer Betrag',
+		custom_d: 'beliebiger Betrag ab {min}, {credits} Credits pro Dollar',
 		not_on_sale: 'Credit-Pakete gibt es noch nicht zu kaufen.',
 		buy_failed: 'Die Zahlungsseite ließ sich nicht öffnen. Versuch es noch einmal.',
 		ledger: {

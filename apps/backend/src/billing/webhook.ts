@@ -16,6 +16,23 @@ export function handled_event(type: string): boolean {
 	);
 }
 
+/**
+ * The AI credits an order brings, or null when it is not for AI credits: a
+ * pack's own number, or for a top-up of any amount, the credits of what was
+ * paid before tax (`net_amount`, cents)
+ */
+export function order_credits(env: Env, data: Record<string, unknown>): number | null {
+	const product = order_product(data);
+	if (!product) return null;
+	const pack = env.polar.ai_packs.find((p) => p.product_id === product);
+	if (pack) return pack.credits;
+	if (env.polar.ai_custom?.product_id === product) {
+		const net = typeof data.net_amount === "number" ? data.net_amount : 0;
+		return Math.floor(net * env.polar.ai_custom.credits_per_cent);
+	}
+	return null;
+}
+
 /** The product an order is for: `product_id`, or the `product` object */
 export function order_product(data: Record<string, unknown>): string | null {
 	if (typeof data.product_id === "string") return data.product_id;
@@ -188,16 +205,19 @@ export async function handle_polar_webhook(env: Env, req: Request, deps: Webhook
 	const event_id = `polar:${webhook_id}`;
 	const store = deps.store ?? supabase_billing_store(env);
 
-	// An AI credit pack is a one-time order, not a subscription: it is paid
-	// and refunded on its own, by the order's id, so a repeat changes nothing
-	const pack = env.polar.ai_pack;
-	const is_pack = pack !== null && type.startsWith("order.") && order_product(data) === pack.product_id;
-	if (is_pack && typeof data.id === "string") {
+	// AI credits are one-time orders, not a subscription: paid and refunded
+	// on their own, by the order's id, so a repeat changes nothing
+	const credits_bought = type.startsWith("order.") ? order_credits(env, data) : null;
+	if (credits_bought !== null && typeof data.id === "string") {
 		if (type === "order.paid") {
-			const result = await store.grant_pack(owner, pack.credits, `polar:order:${data.id}`);
+			if (credits_bought <= 0) {
+				console.error(`billing webhook: AI credits order ${data.id} names no amount; nothing granted`);
+				return Response.json({ ok: true, ignored: "no amount" }, { status: 202 });
+			}
+			const result = await store.grant_pack(owner, credits_bought, `polar:order:${data.id}`);
 			return Response.json({ ok: true, result, ai_pack: true });
 		}
-		const credits = refunded_credits(data, pack.credits);
+		const credits = refunded_credits(data, credits_bought);
 		const result = credits > 0
 			? await store.refund_pack(owner, credits, `polar:refund:${data.id}`)
 			: "nothing";
