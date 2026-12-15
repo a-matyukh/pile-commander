@@ -1,14 +1,19 @@
 /**
  * What a person copies to connect their own agent (Claude Code, Claude
- * Desktop, Cursor) to this app over MCP: a terminal command, a config block,
+ * Desktop, Codex, Cursor) to this app over MCP: a terminal command, a config block,
  * or a prompt that asks the agent to do it. Plain text, built from the one
  * command that starts the MCP pipe (the app's binary with `mcp`, or the dev
  * script under bun).
  */
 
-export type McpAgent = 'claude_code' | 'claude_desktop' | 'cursor'
+export type McpAgent = 'claude_code' | 'claude_desktop' | 'codex' | 'cursor'
 
-export const MCP_AGENTS: McpAgent[] = ['claude_code', 'claude_desktop', 'cursor']
+export const MCP_AGENTS: McpAgent[] = ['claude_code', 'claude_desktop', 'codex', 'cursor']
+
+/** Agents connected by a terminal command; the others by a settings file */
+export function connects_by_command(agent: McpAgent): agent is 'claude_code' | 'codex' {
+	return agent === 'claude_code' || agent === 'codex'
+}
 
 export type McpCommand = { command: string; args: string[] }
 
@@ -34,8 +39,29 @@ export function claude_code_command(command: McpCommand): string {
 	return ['claude mcp add --scope user pile-commander --', command.command, ...command.args].map((word, i) => (i === 0 ? word : shell_word(word))).join(' ')
 }
 
+/** Codex: its app, CLI and IDE extension share one settings file */
+export function codex_command(command: McpCommand): string {
+	return ['codex mcp add pile-commander --', command.command, ...command.args].map((word, i) => (i === 0 ? word : shell_word(word))).join(' ')
+}
+
+/** The same server as Codex's TOML (JSON strings are valid TOML basic strings) */
+export function codex_config_toml(command: McpCommand): string {
+	return `[mcp_servers.pile-commander]\ncommand = ${JSON.stringify(command.command)}\nargs = [${command.args.map(arg => JSON.stringify(arg)).join(', ')}]`
+}
+
+/** The command the person runs for an agent connected by a command */
+export function agent_command(agent: 'claude_code' | 'codex', command: McpCommand): string {
+	return agent === 'codex' ? codex_command(command) : claude_code_command(command)
+}
+
+/** The settings block an agent's file takes */
+export function agent_config(agent: Exclude<McpAgent, 'claude_code'>, command: McpCommand): string {
+	return agent === 'codex' ? codex_config_toml(command) : mcp_config_json(command)
+}
+
 /** Where the agent keeps its MCP servers, as the person would look for it */
 export function mcp_config_path(agent: Exclude<McpAgent, 'claude_code'>, platform: McpPlatform): string {
+	if (agent === 'codex') return platform === 'windows' ? '%USERPROFILE%\\.codex\\config.toml' : '~/.codex/config.toml'
 	if (agent === 'cursor') return platform === 'windows' ? '%USERPROFILE%\\.cursor\\mcp.json' : '~/.cursor/mcp.json'
 	if (platform === 'windows') return '%APPDATA%\\Claude\\claude_desktop_config.json'
 	if (platform === 'mac') return '~/Library/Application Support/Claude/claude_desktop_config.json'

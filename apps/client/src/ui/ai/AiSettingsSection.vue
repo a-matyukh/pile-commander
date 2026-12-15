@@ -11,7 +11,7 @@ import { provider_transport } from '@/services/ai/client'
 import { explain_ai_error } from '@/services/ai/errors'
 import { may_carry_key } from '@/services/ai/locality'
 import { NAME_STYLES, type NameStyle } from '@/services/ai/naming'
-import { claude_code_command, MCP_AGENTS, mcp_config_json, mcp_config_path, mcp_platform, type McpAgent, type McpCommand } from '@/services/mcp/connect'
+import { agent_command, agent_config, claude_code_command, connects_by_command, MCP_AGENTS, mcp_config_path, mcp_platform, type McpAgent, type McpCommand } from '@/services/mcp/connect'
 import { AI_PRESETS, ai_preset, model_label, preset_for_url, type AiPresetId } from '@/services/ai/presets'
 import Button from '@/ui/kit/Button.vue'
 import DropMenu from '@/ui/kit/DropMenu.vue'
@@ -119,6 +119,7 @@ const agent = ref<McpAgent>('claude_code')
 const AGENT_LOGOS: Record<McpAgent, string> = {
 	claude_code: AGENT_LOGO.claude,
 	claude_desktop: AGENT_LOGO.claude,
+	codex: AGENT_LOGO.openai,
 	cursor: AGENT_LOGO.cursor,
 }
 const agent_options = computed(() => MCP_AGENTS.map(id => ({ value: id, label: t(`ai_settings.agents.${id}`), icon: AGENT_LOGOS[id] })))
@@ -139,14 +140,18 @@ async function load_server_command(): Promise<McpCommand> {
 if (show_mcp.value) void load_server_command().catch(error => console.error('[mcp] current exe', error))
 
 const config_path = computed(() => agent.value === 'claude_code' ? '' : mcp_config_path(agent.value, platform))
+const by_command = computed(() => connects_by_command(agent.value))
 
-/** The text for the agent: run the command, or add the block to its config file */
+/**
+ * The text for the agent: run the command, or add the block to its config
+ * file. Codex is asked for the file: its app may have no `codex` on the PATH
+ */
 function agent_prompt(command: McpCommand): string {
 	if (agent.value === 'claude_code') return t('ai_settings.prompt_claude_code', { command: claude_code_command(command) })
 	return t('ai_settings.prompt_config', {
 		agent: t(`ai_settings.agents.${agent.value}`),
 		path: config_path.value,
-		config: mcp_config_json(command),
+		config: agent_config(agent.value, command),
 	})
 }
 
@@ -154,9 +159,10 @@ function agent_prompt(command: McpCommand): string {
 async function copy(kind: 'command' | 'config' | 'prompt') {
 	try {
 		const command = await load_server_command()
+		const current = agent.value
 		const text = kind === 'command'
-			? claude_code_command(command)
-			: kind === 'config' ? mcp_config_json(command) : agent_prompt(command)
+			? agent_command(connects_by_command(current) ? current : 'claude_code', command)
+			: kind === 'config' && current !== 'claude_code' ? agent_config(current, command) : agent_prompt(command)
 		await navigator.clipboard.writeText(text)
 		copied.value = kind
 		clearTimeout(copied_timer)
@@ -499,12 +505,12 @@ if (props.part !== 'mcp') {
 					<div class="ways">
 						<div class="way">
 							<p class="way-hd">
-								<Icon :icon="agent === 'claude_code' ? 'tabler:terminal-2' : 'tabler:file-code'" />
-								{{ agent === 'claude_code' ? t('ai_settings.way_terminal') : t('ai_settings.way_file') }}
+								<Icon :icon="by_command ? 'tabler:terminal-2' : 'tabler:file-code'" />
+								{{ by_command ? t('ai_settings.way_terminal') : t('ai_settings.way_file') }}
 							</p>
 							<p class="note">{{ t(`ai_settings.agent_${agent}`, { path: config_path }) }}</p>
-							<code v-if="agent === 'claude_code' && server_command" class="snippet">{{ claude_code_command(server_command) }}</code>
-							<Button v-if="agent === 'claude_code'" icon="tabler:copy" @click="copy('command')">
+							<code v-if="(agent === 'claude_code' || agent === 'codex') && server_command" class="snippet">{{ agent_command(agent, server_command) }}</code>
+							<Button v-if="by_command" icon="tabler:copy" @click="copy('command')">
 								{{ copied === 'command' ? t('ai_settings.mcp_copied') : t('ai_settings.copy_command') }}
 							</Button>
 							<Button v-else icon="tabler:copy" @click="copy('config')">

@@ -175,11 +175,11 @@ export const en = {
       ideas: { label: "Generate ideas", caption: "New ideas as cards right on the board. The ones you add become ordinary notes." },
       pile: { label: "Pile Commander AI", caption: "Sign in and it works: no keys, no setup. Paid in credits: paid plans bring them every month, and packs from $5 top them up and never expire." },
       model: { label: "Your model", caption: "Any OpenAI-compatible provider with your key, or Ollama and LM Studio on your computer, which sends nothing out." },
-      agent: { label: "Your agent", caption: "Claude or Cursor works on your folders through the app's MCP server, and each plan opens in the app for your OK. Desktop app, macOS and Linux." },
+      agent: { label: "Your agent", caption: "Claude, Codex or Cursor works on your folders through the app's MCP server, and each plan opens in the app for your OK. Desktop app, macOS and Linux." },
     },
     /** Settings → AI → Pile Commander AI (PileAiSection.vue), in the app's words */
     pile: {
-      modes: ["Pile Commander AI", "Providers", "Your agent: Claude, Cursor"],
+      modes: ["Pile Commander AI", "Providers", "Your agent: Claude, Codex, Cursor"],
       modeNote: "AI without keys or setup: sign in and it works. Paid in credits — the plan's monthly allowance, then packs you buy.",
       balance: "8,120",
       unit: "credits · ≈ 2,030 AI actions",
