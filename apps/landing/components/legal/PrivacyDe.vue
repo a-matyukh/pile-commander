@@ -115,7 +115,7 @@ const { operatorName, operatorLocation, abuseEmail } = useSiteLegal()
       Passwort selbst wird nicht gesendet.
     </li>
     <li v-if="ai_credits">
-      Fireworks AI — betreibt das Modell hinter Pile Commander AI (USA). Wenn du es nutzt, geht, was eine Aktion braucht — Datei- und Ordnernamen, Notiztext und auf 512 px verkleinerte Bilder —, über unseren Server an Fireworks, um die Antwort zu erzeugen. Richtest du stattdessen einen eigenen KI-Anbieter ein, sendet die App dasselbe direkt an ihn.
+      Fireworks AI — betreibt das Modell hinter Pile Commander AI (USA). Wenn du es nutzt, geht, was eine Aktion braucht — Datei- und Ordnernamen, Notiztext und auf 512 px verkleinerte Bilder —, über unseren Server an Fireworks, um die Antwort zu erzeugen. Richtest du stattdessen einen eigenen KI-Anbieter ein, sendet die App dasselbe direkt an ihn. Keine Datenspeicherung: Weder wir noch Fireworks speichern Anfragen oder Antworten — sie werden weder in Logs noch auf die Festplatte geschrieben. Um schneller zu antworten, kann Fireworks einen gehashten Cache des Anfangs einer Anfrage bis zu 24 Stunden im Arbeitsspeicher halten, nur für unser Konto.
     </li>
   </ul>
   <p>

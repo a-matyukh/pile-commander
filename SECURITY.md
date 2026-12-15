@@ -771,6 +771,12 @@ from the account's AI wallet.
   monthly cap (`ai_month_cap_credits`, 100 000 credits by default). A hold
   the proxy never settles is given back after 30 minutes
   (`ai-requests-release` cron).
+- **Nothing of a request is kept.** The proxy streams the request and the
+  answer through without writing them anywhere; the journal holds the model,
+  tokens and cost only, and a provider error is logged by its status alone
+  (its text may quote the request). Fireworks keeps no prompts or outputs of
+  open models (its zero data retention; the account-wide policy should be on
+  in the Fireworks dashboard). The site promises this: change both together.
 - **Rate limits:** 60 chat requests a minute per account, 120 per IP.
 - **The request body** of the chat route may be up to 8 MB (images as data
   URLs); every other route keeps the 256 KB ceiling by its declared length.

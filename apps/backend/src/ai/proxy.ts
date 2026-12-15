@@ -240,7 +240,10 @@ export async function handle_ai_chat(deps: AiDeps, req: Request): Promise<Respon
 	}
 	if (!upstream.ok) {
 		await settle(0, 0);
-		console.error("ai upstream status:", upstream.status, (await upstream.text().catch(() => "")).slice(0, 500));
+		// the status only: the provider's text may quote the request, and
+		// nothing of a request is kept (zero data retention, SECURITY.md)
+		await upstream.body?.cancel().catch(() => {});
+		console.error("ai upstream status:", upstream.status);
 		throw upstream_error(upstream.status);
 	}
 

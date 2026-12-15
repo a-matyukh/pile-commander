@@ -113,7 +113,7 @@ const { operatorName, operatorLocation, abuseEmail } = useSiteLegal()
       conocidas. La contraseña en sí no se envía.
     </li>
     <li v-if="ai_credits">
-      Fireworks AI — ejecuta el modelo de Pile Commander AI (Estados Unidos). Cuando lo usas, lo que necesita una acción —nombres de archivos y carpetas, texto de notas e imágenes reducidas a 512 px— pasa por nuestro servidor a Fireworks para obtener la respuesta. Si en su lugar configuras tu propio proveedor de IA, la app le envía lo mismo directamente.
+      Fireworks AI — ejecuta el modelo de Pile Commander AI (Estados Unidos). Cuando lo usas, lo que necesita una acción —nombres de archivos y carpetas, texto de notas e imágenes reducidas a 512 px— pasa por nuestro servidor a Fireworks para obtener la respuesta. Si en su lugar configuras tu propio proveedor de IA, la app le envía lo mismo directamente. Retención cero: ni nosotros ni Fireworks guardamos las solicitudes ni las respuestas; no se escriben en registros ni en disco. Para responder más rápido, Fireworks puede mantener en memoria una caché con hash del comienzo de una solicitud hasta 24 horas, solo para nuestra cuenta.
     </li>
   </ul>
   <p>

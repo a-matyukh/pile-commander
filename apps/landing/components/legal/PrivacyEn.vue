@@ -109,7 +109,7 @@ const { operatorName, operatorLocation, abuseEmail } = useSiteLegal()
       to reject known leaked passwords. The password itself is not sent.
     </li>
     <li v-if="ai_credits">
-      Fireworks AI — runs the model behind Pile Commander AI (United States). When you use it, what an action needs — file and folder names, note text, and images reduced to 512 px — goes through our server to Fireworks to produce the answer. If you set up your own AI provider instead, the app sends the same to that provider directly.
+      Fireworks AI — runs the model behind Pile Commander AI (United States). When you use it, what an action needs — file and folder names, note text, and images reduced to 512 px — goes through our server to Fireworks to produce the answer. If you set up your own AI provider instead, the app sends the same to that provider directly. Zero data retention: neither we nor Fireworks store the requests or the answers — they are not written to logs or disk. To answer faster, Fireworks may hold a hashed cache of a request’s beginning in memory for up to 24 hours, used only for our account.
     </li>
   </ul>
   <p>
