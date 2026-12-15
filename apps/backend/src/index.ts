@@ -1,7 +1,7 @@
 import { load_env } from "./env";
 import { create_s3 } from "./s3";
 import { ApiError, bearer_token, require_user, service_client, user_client } from "./auth";
-import { handle_ai_chat, handle_ai_models, supabase_ai_store, type AiDeps } from "./ai/proxy";
+import { handle_ai_chat, handle_ai_models, measure_ai_store, supabase_ai_store, type AiDeps } from "./ai/proxy";
 import {
 	handle_download_presign,
 	handle_finalize,
@@ -35,7 +35,7 @@ const limiter = new RateLimiter();
 // database's (ai/proxy.ts)
 const ai_deps: AiDeps = {
 	ai: env.ai,
-	store: service ? supabase_ai_store(service) : null,
+	store: env.ai.measure ? measure_ai_store() : service ? supabase_ai_store(service) : null,
 	user_of: async (req) => {
 		const token = bearer_token(req);
 		return (await require_user(user_client(env, token), token)).id;

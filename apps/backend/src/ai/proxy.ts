@@ -92,6 +92,22 @@ export function supabase_ai_store(service: SupabaseClient): AiStore {
 }
 
 /**
+ * AI_MEASURE=on, a local backend only: no wallet at all. Every request is
+ * let through and its tokens, cost and credits are printed, nothing of its
+ * content. For measuring what the app's actions really cost before launch
+ */
+export function measure_ai_store(): AiStore {
+	return {
+		async reserve() {
+			return { ok: true, access: "retail" };
+		},
+		async settle(_request_id, model, usage) {
+			console.log(`[ai-measure] ${JSON.stringify({ model, ...usage })}`);
+		},
+	};
+}
+
+/**
  * What tokens cost in micro-dollars, and in credits for this access. A
  * `free` account is measured at the retail price: its monthly cap counts
  * credits the way everyone else spends them

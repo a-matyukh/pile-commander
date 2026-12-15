@@ -72,6 +72,8 @@ export type AiEnv = {
 	max_tokens: number;
 	/** AI_REASONING_EFFORT: sent to the provider; `none` answers without thinking first. Empty → not sent */
 	reasoning_effort: string | null;
+	/** AI_MEASURE=on: no wallet, every request goes through and its cost is printed (a local backend only) */
+	measure: boolean;
 };
 
 export function ai_env(source: Record<string, string | undefined> = process.env): AiEnv {
@@ -89,6 +91,7 @@ export function ai_env(source: Record<string, string | undefined> = process.env)
 		markup: number_or("AI_MARKUP", 5),
 		max_tokens: Math.floor(number_or("AI_MAX_TOKENS", 4000)),
 		reasoning_effort: effort === undefined ? "none" : effort.trim() || null,
+		measure: source.AI_MEASURE?.trim() === "on",
 	};
 }
 
