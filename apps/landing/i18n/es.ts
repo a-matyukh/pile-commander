@@ -155,7 +155,7 @@ export const es: Messages = {
 
   ai: {
     title: "IA",
-    lede1: "Cuatro acciones en cada carpeta, con tu propio modelo o tu agente.",
+    lede1: "Cuatro acciones en cada carpeta: con Pile Commander AI, tu propio modelo o tu agente.",
     lede2: "Primero ves el resultado, y nada cambia hasta que lo confirmas.",
     stepsLabel: "Qué hace la IA en una carpeta",
     steps: {
@@ -163,8 +163,24 @@ export const es: Messages = {
       rename: { label: "Renombrar archivos por contenido", caption: "Nombres según lo que hay dentro: fotos por lo que muestran, notas por lo que dicen. Desmarca lo que quieras conservar." },
       sort: { label: "Ordenar en carpetas", caption: "Un plan de carpetas con casillas. Nada se mueve hasta que haces clic en Ordenar." },
       ideas: { label: "Generar ideas", caption: "Ideas nuevas como tarjetas en el tablero. Las que agregues se convierten en notas normales." },
+      pile: { label: "Pile Commander AI", caption: "Inicia sesión y funciona: sin claves ni configuración. Se paga con créditos: los planes de pago los traen cada mes, y los paquetes desde 5 US$ recargan el saldo y no caducan." },
       model: { label: "Tu modelo", caption: "Cualquier proveedor compatible con OpenAI con tu clave, u Ollama y LM Studio en tu computadora, que no envían nada fuera." },
       agent: { label: "Tu agente", caption: "Claude o Cursor trabajan con tus carpetas a través del servidor MCP de la app, y cada plan se abre en la app para que lo apruebes. App de escritorio, macOS y Linux." },
+    },
+    /** Settings → AI → Pile Commander AI (PileAiSection.vue), in the app's words */
+    pile: {
+      modes: ["Pile Commander AI", "Proveedores", "Tu agente: Claude, Cursor"],
+      modeNote: "IA sin claves ni configuración: inicia sesión y funciona. Se paga con créditos: primero los del mes de tu plan, luego los paquetes que compres.",
+      balance: "8120",
+      unit: "créditos · ≈ 2030 acciones de IA",
+      plan: "Plan Pro, este mes",
+      planValue: "3120 / 4500 · hasta el 31 de diciembre",
+      bought: "Comprados, no caducan",
+      boughtValue: "5000",
+      topUp: "Recargar",
+      packs: ["5 US$ · 5000 créditos", "15 US$ · 15.000 créditos", "30 US$ · 30.000 créditos"],
+      custom: "Otra cantidad",
+      customNote: "cualquier cantidad desde 5 US$, 1000 créditos por dólar",
     },
     settings: {
       section: "IA",

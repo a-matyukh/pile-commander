@@ -6,12 +6,16 @@
      confirms. Then Settings → AI with a model on this computer, and an agent
      whose plan opens in the app's own dialog. Facts as on /alt2, checked
      against the app: any OpenAI-compatible provider; Ollama and LM Studio in
-     the desktop app; the MCP server in the desktop app on macOS and Linux. -->
+     the desktop app; the MCP server in the desktop app on macOS and Linux.
+     Pile Commander AI (PileAiSection.vue): the balance, the plan's month,
+     bought credits and the packs, shown once credits are on sale
+     (AI_CREDITS_OPEN). -->
 <script setup lang="ts">
 import { homeBookmarks, homeTree } from "~/utils/finalFolder";
 import type { Crumb } from "./AppWindow.vue";
+import { AI_CREDITS_OPEN } from "~/utils/aiCredits";
 
-type AiStep = "summarize" | "rename" | "sort" | "ideas" | "model" | "agent";
+type AiStep = "summarize" | "rename" | "sort" | "ideas" | "pile" | "model" | "agent";
 
 const crumbs: Crumb[] = [{ glyph: "home" }, { name: "Pictures" }];
 
@@ -23,9 +27,13 @@ const steps: { id: AiStep; icon: string }[] = [
   { id: "rename", icon: "i-tabler-forms" },
   { id: "sort", icon: "i-tabler-folders" },
   { id: "ideas", icon: "i-tabler-bulb" },
+  ...(AI_CREDITS_OPEN ? [{ id: "pile" as const, icon: "i-lucide-sparkles" }] : []),
   { id: "model", icon: "i-lucide-plug" },
   { id: "agent", icon: "i-lucide-terminal" },
 ];
+
+/** The steps shown in Settings → AI rather than in a folder */
+const inSettings = computed(() => step.value === "model" || step.value === "pile");
 
 /** The ✨ menu (AiItems.vue), in the app's order; its items are named as
  *  the steps */
@@ -134,16 +142,37 @@ const ideas = computed(() => ideaPlaces.map((p, i) => ({ ...p, ...t.value.ai.ide
       <div class="stage">
         <FinalAppWindow
           class="shot"
-          :crumbs="step === 'model' ? [] : crumbs"
-          :title="step === 'model' ? t.app.settings : t.folder.name"
+          :crumbs="inSettings ? [] : crumbs"
+          :title="inSettings ? t.app.settings : t.folder.name"
           :bookmarks="homeBookmarks(t, 'board')"
           :tree="homeTree(t, 'board')"
-          :markers="step === 'model' ? [] : [3]"
-          :actions="step !== 'model'"
+          :markers="inSettings ? [] : [3]"
+          :actions="!inSettings"
           :open="menuOpen ? 'ai' : null"
         >
+          <!-- Settings → AI → Pile Commander AI (PileAiSection.vue): a Pro
+               account with a pack bought -->
+          <div v-if="step === 'pile'" class="settings">
+            <div class="modes">
+              <span class="mode on"><UIcon name="i-lucide-sparkles" class="vi" />{{ t.ai.pile.modes[0] }}</span>
+              <span class="mode"><UIcon name="i-tabler-server-2" class="vi" />{{ t.ai.pile.modes[1] }}</span>
+              <span class="mode"><UIcon name="i-lucide-terminal" class="vi" />{{ t.ai.pile.modes[2] }}</span>
+            </div>
+            <p class="mode-d">{{ t.ai.pile.modeNote }}</p>
+            <div class="wallet">
+              <p class="bal"><span class="big">{{ t.ai.pile.balance }}</span><span class="unit">{{ t.ai.pile.unit }}</span></p>
+              <div class="part"><span>{{ t.ai.pile.plan }}</span><span>{{ t.ai.pile.planValue }}</span></div>
+              <div class="part"><span>{{ t.ai.pile.bought }}</span><span>{{ t.ai.pile.boughtValue }}</span></div>
+              <p class="lb">{{ t.ai.pile.topUp }}</p>
+              <div class="packs">
+                <span v-for="p in t.ai.pile.packs" :key="p" class="tbtn"><UIcon name="i-tabler-plus" class="vi" />{{ p }}</span>
+              </div>
+              <p class="custom"><span class="link">{{ t.ai.pile.custom }}</span> <span class="muted">{{ t.ai.pile.customNote }}</span></p>
+            </div>
+          </div>
+
           <!-- Settings → AI (AiSettingsSection.vue) with a model on this computer -->
-          <div v-if="step === 'model'" class="settings">
+          <div v-else-if="step === 'model'" class="settings">
             <p class="sh">{{ t.ai.settings.section }}</p>
             <div class="sr"><span class="k">{{ t.ai.settings.provider }}</span><span class="v select">Ollama<UIcon name="i-tabler-chevron-down" class="vi" /></span></div>
             <div class="sr"><span class="k">{{ t.ai.settings.address }}</span><span class="v field">http://localhost:11434/v1</span></div>
@@ -429,6 +458,101 @@ const ideas = computed(() => ideaPlaces.map((p, i) => ({ ...p, ...t.value.ai.ide
 .providers {
   margin: 1.2em 0 0;
   color: #9a9893;
+}
+
+/* ── Settings → AI → Pile Commander AI (PileAiSection.vue) ── */
+
+.modes {
+  display: inline-flex;
+  gap: 0.2em;
+  border-radius: 0.6em;
+  background: rgb(0 0 0 / 0.05);
+  padding: 0.2em;
+}
+
+.mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  border-radius: 0.45em;
+  padding: 0.4em 0.8em;
+  color: #5f5e5a;
+  white-space: nowrap;
+}
+
+.mode.on {
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  color: #1f1f1e;
+  font-weight: 500;
+}
+
+.mode-d {
+  margin: 0.7em 0 1em;
+  max-width: 40em;
+  color: #9a9893;
+}
+
+.wallet {
+  max-width: 46em;
+  border: 1px solid rgb(0 0 0 / 0.08);
+  border-radius: 0.8em;
+  padding: 1em 1.3em;
+}
+
+.bal {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  margin: 0 0 0.5em;
+}
+
+.big {
+  font-size: 2.4em;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.unit {
+  color: #5f5e5a;
+}
+
+.part {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  padding: 0.35em 0;
+}
+
+.part span:first-child {
+  color: #5f5e5a;
+}
+
+.lb {
+  margin: 0.9em 0 0.5em;
+  font-weight: 600;
+}
+
+.packs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+}
+
+.packs .tbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+}
+
+.custom {
+  margin: 0.7em 0 0;
+}
+
+.link {
+  color: #1f1f1e;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 /* ── Generate ideas: cards and the bar (IdeaGhosts.vue, IdeasBar.vue) ── */

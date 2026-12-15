@@ -155,7 +155,7 @@ export const de: Messages = {
 
   ai: {
     title: "KI",
-    lede1: "Vier Aktionen in jedem Ordner, mit deinem eigenen Modell oder deinem Agenten.",
+    lede1: "Vier Aktionen in jedem Ordner: mit Pile Commander AI, deinem eigenen Modell oder deinem Agenten.",
     lede2: "Du siehst zuerst das Ergebnis, und nichts ändert sich, bis du bestätigst.",
     stepsLabel: "Was die KI in einem Ordner macht",
     steps: {
@@ -163,8 +163,24 @@ export const de: Messages = {
       rename: { label: "Dateien nach Inhalt umbenennen", caption: "Namen nach dem, was drin ist: Fotos nach dem, was sie zeigen, Notizen nach dem, was sie sagen. Entferne das Häkchen bei dem, was bleiben soll." },
       sort: { label: "In Ordner sortieren", caption: "Ein Plan aus Ordnern mit Häkchen. Nichts wird verschoben, bis du auf Sortieren klickst." },
       ideas: { label: "Ideen generieren", caption: "Neue Ideen als Karten direkt auf dem Board. Die, die du hinzufügst, werden normale Notizen." },
+      pile: { label: "Pile Commander AI", caption: "Anmelden, und es läuft: ohne Schlüssel, ohne Einrichtung. Bezahlt mit Credits: bezahlte Tarife bringen sie jeden Monat, und Pakete ab 5 $ laden auf und verfallen nicht." },
       model: { label: "Dein Modell", caption: "Jeder OpenAI-kompatible Anbieter mit deinem Schlüssel, oder Ollama und LM Studio auf deinem Computer, die nichts nach außen senden." },
       agent: { label: "Dein Agent", caption: "Claude oder Cursor arbeiten über den MCP-Server der App mit deinen Ordnern, und jeder Plan öffnet sich zur Freigabe in der App. Desktop-App, macOS und Linux." },
+    },
+    /** Settings → AI → Pile Commander AI (PileAiSection.vue), in the app's words */
+    pile: {
+      modes: ["Pile Commander AI", "Anbieter", "Dein Agent: Claude, Cursor"],
+      modeNote: "KI ohne Schlüssel und Einrichtung: anmelden, und es läuft. Bezahlt mit Credits – zuerst das Monatskontingent deines Tarifs, dann gekaufte Pakete.",
+      balance: "8.120",
+      unit: "Credits · ≈ 2.030 KI-Aktionen",
+      plan: "Tarif Pro, dieser Monat",
+      planValue: "3.120 / 4.500 · bis 31. Dezember",
+      bought: "Gekauft, verfallen nicht",
+      boughtValue: "5.000",
+      topUp: "Aufladen",
+      packs: ["5 $ · 5.000 Credits", "15 $ · 15.000 Credits", "30 $ · 30.000 Credits"],
+      custom: "Anderer Betrag",
+      customNote: "beliebiger Betrag ab 5 $, 1.000 Credits pro Dollar",
     },
     settings: {
       section: "KI",

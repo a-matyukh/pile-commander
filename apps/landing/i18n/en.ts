@@ -165,7 +165,7 @@ export const en = {
 
   ai: {
     title: "AI",
-    lede1: "Four actions in every folder, on your own model or your agent.",
+    lede1: "Four actions in every folder: on Pile Commander AI, your own model or your agent.",
     lede2: "You see the result first, and nothing changes until you confirm.",
     stepsLabel: "What AI does in a folder",
     steps: {
@@ -173,8 +173,24 @@ export const en = {
       rename: { label: "Rename files by content", caption: "Names from what is inside: photos by what they show, notes by what they say. Uncheck what to keep." },
       sort: { label: "Sort into folders", caption: "A plan of folders with checkboxes. Nothing moves until you click Sort." },
       ideas: { label: "Generate ideas", caption: "New ideas as cards right on the board. The ones you add become ordinary notes." },
+      pile: { label: "Pile Commander AI", caption: "Sign in and it works: no keys, no setup. Paid in credits: paid plans bring them every month, and packs from $5 top them up and never expire." },
       model: { label: "Your model", caption: "Any OpenAI-compatible provider with your key, or Ollama and LM Studio on your computer, which sends nothing out." },
       agent: { label: "Your agent", caption: "Claude or Cursor works on your folders through the app's MCP server, and each plan opens in the app for your OK. Desktop app, macOS and Linux." },
+    },
+    /** Settings → AI → Pile Commander AI (PileAiSection.vue), in the app's words */
+    pile: {
+      modes: ["Pile Commander AI", "Providers", "Your agent: Claude, Cursor"],
+      modeNote: "AI without keys or setup: sign in and it works. Paid in credits — the plan's monthly allowance, then packs you buy.",
+      balance: "8,120",
+      unit: "credits · ≈ 2,030 AI actions",
+      plan: "Pro plan, this month",
+      planValue: "3,120 / 4,500 · until December 31",
+      bought: "Bought, never expire",
+      boughtValue: "5,000",
+      topUp: "Top up",
+      packs: ["$5 · 5,000 credits", "$15 · 15,000 credits", "$30 · 30,000 credits"],
+      custom: "Another amount",
+      customNote: "any amount from $5, 1,000 credits a dollar",
     },
     /** Settings → AI (AiSettingsSection.vue) */
     settings: {
