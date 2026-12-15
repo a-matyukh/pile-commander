@@ -154,7 +154,7 @@ const { operatorName, operatorLocation, governingLaw, abuseEmail } = useSiteLega
       Cuántos créditos usa una acción depende de cuánto envía y recibe; la app muestra el saldo y cada cargo. Los créditos no tienen valor en dinero, no se pueden transferir y se pierden al eliminar la cuenta.
     </p>
     <p>
-      Si un paquete no es para ti, escríbenos en los 14 días siguientes a la compra y te devolvemos la parte que no hayas usado.
+      Los paquetes de créditos no se reembolsan, salvo cuando la ley lo exija. Si el pago de un paquete se reembolsa o se revierte, sus créditos se retiran.
     </p>
     <p>
       Las sugerencias de la IA pueden ser erróneas, y nada cambia en tus carpetas hasta que lo confirmes. Podemos limitar el uso automatizado o excesivo y cambiar el modelo de Pile Commander AI.

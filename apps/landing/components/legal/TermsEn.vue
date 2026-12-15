@@ -148,7 +148,7 @@ const { operatorName, operatorLocation, governingLaw, abuseEmail } = useSiteLega
       How many credits an action takes depends on how much it sends and receives; the app shows the balance and every charge. Credits have no cash value, cannot be transferred, and are lost when the account is deleted.
     </p>
     <p>
-      If a pack is not for you, write to us within 14 days of buying it and we refund the part of it you have not used.
+      Credit packs are not refunded, except where the law requires it. If a payment for a pack is refunded or reversed, its credits are taken back.
     </p>
     <p>
       AI suggestions can be wrong, and nothing in your folders changes until you confirm it. We may limit automated or excessive use, and change the model behind Pile Commander AI.

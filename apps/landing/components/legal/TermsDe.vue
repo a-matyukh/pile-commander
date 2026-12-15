@@ -158,7 +158,7 @@ const { operatorName, operatorLocation, governingLaw, abuseEmail } = useSiteLega
       Wie viele Credits eine Aktion braucht, hängt davon ab, wie viel sie sendet und empfängt; die App zeigt das Guthaben und jede Abbuchung. Credits haben keinen Geldwert, sind nicht übertragbar und verfallen, wenn das Konto gelöscht wird.
     </p>
     <p>
-      Wenn ein Paket nicht passt, schreib uns innerhalb von 14 Tagen nach dem Kauf, und wir erstatten den nicht genutzten Teil.
+      Credit-Pakete werden nicht erstattet, außer wenn das Gesetz es verlangt. Wird die Zahlung für ein Paket erstattet oder zurückgebucht, werden seine Credits wieder abgezogen.
     </p>
     <p>
       KI-Vorschläge können falsch sein, und in deinen Ordnern ändert sich nichts, bis du es bestätigst. Wir können automatisierte oder übermäßige Nutzung begrenzen und das Modell hinter Pile Commander AI wechseln.
