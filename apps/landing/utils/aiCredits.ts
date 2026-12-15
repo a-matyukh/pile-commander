@@ -5,7 +5,7 @@
  * apps/client/src/store/ai.ts, on launch day, and change the `updated` date
  * of /terms and /privacy then
  */
-export const AI_CREDITS_OPEN = false;
+export const AI_CREDITS_OPEN = true;
 
 /** The monthly allowance of each paid plan (private.ai_plan_credits) */
 export const AI_PLAN_CREDITS = { pro: 4500, studio: 7000, max: 11500, ultra: 18000 } as const;

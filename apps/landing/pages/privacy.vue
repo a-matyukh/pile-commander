@@ -15,7 +15,7 @@ useSeoMeta({
 <template>
   <LegalArticle
     :title="t.legal.privacyTitle"
-    updated="2026-12-11"
+    updated="2026-12-16"
     binding
     :note="t.legal.privacyNote"
   >

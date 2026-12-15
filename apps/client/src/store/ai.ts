@@ -136,7 +136,7 @@ export type AiSource = 'pile' | 'provider'
  * provider is the only source, and VITE_PILE_AI_OPEN=true shows it in a
  * local build (pile-commander-product «Разработка/ИИ — кредиты»)
  */
-const PILE_AI_LAUNCHED = false
+const PILE_AI_LAUNCHED = true
 export const PILE_AI_OPEN: boolean = PILE_AI_LAUNCHED || import.meta.env.VITE_PILE_AI_OPEN === 'true'
 
 export const ai_source_choice = useStorage<AiSource | null>('pile_commander_ai_source', null)
