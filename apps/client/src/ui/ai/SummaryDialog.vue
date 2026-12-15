@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch } from 'vue'
-import { ai_base_check, ai_settings, vision_support } from '@/store/ai'
+import { ai_base_check, ai_connection, vision_support } from '@/store/ai'
 import { model_label } from '@/services/ai/presets'
 import { ensure_ai_consent } from '@/store/aiConsent'
 import { close_summary, summary_request } from '@/store/aiSummary'
@@ -60,7 +60,7 @@ async function start() {
 	error.value = null
 
 	try {
-		const { base_url, model } = ai_settings.value
+		const { base_url, model } = ai_connection.value
 		const sources = await collect_summary_sources(ws, summary_request.entries, {
 			images_refused: vision_support(base_url, model) === false,
 			signal: own.signal,
@@ -161,7 +161,7 @@ watch(() => summary_request.run, () => {
 	<Modal
 		:open="summary_request.open"
 		:title="t('summary.title', { name: summary_request.board_name })"
-		:description="t('summary.description', { items: count_items(summary_request.entries.length), model: model_label(ai_settings.model) })"
+		:description="t('summary.description', { items: count_items(summary_request.entries.length), model: model_label(ai_connection.model) })"
 		:width="640"
 		@update:open="on_open_change"
 	>
@@ -169,7 +169,7 @@ watch(() => summary_request.run, () => {
 			<div class="aid-status">
 				<AiReachBadge v-if="ai_base_check.ok" :reach="ai_base_check.reach" />
 				<span v-if="phase === 'reading'">{{ t('summary.reading', { done: read, total: summary_request.entries.length }) }}</span>
-				<span v-else-if="phase === 'writing' && !summary">{{ t('summary.asking', { model: model_label(ai_settings.model) }) }}</span>
+				<span v-else-if="phase === 'writing' && !summary">{{ t('summary.asking', { model: model_label(ai_connection.model) }) }}</span>
 				<span v-if="coverage">{{ coverage }}</span>
 			</div>
 

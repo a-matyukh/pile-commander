@@ -100,10 +100,16 @@ function fetch_error(error: unknown): unknown {
 	})
 }
 
-export const web_transport: AiTransport = {
+/**
+ * The browser's way to an OpenAI-compatible API, with the bearer `key_of`
+ * gives for the address: the provider key of this tab (web_transport), or
+ * the session for Pile Commander AI (pileTransport.ts)
+ */
+export function fetch_transport(key_of: (url: URL) => Promise<string | null>): Pick<AiTransport, 'list_models' | 'chat'> {
+	return {
 	async list_models(base_url) {
 		const url = parse(base_url)
-		const key = stored_key(url)
+		const key = await key_of(url)
 		let response: Response
 		try {
 			response = await fetch(endpoint(url, 'models'), {
@@ -128,7 +134,7 @@ export const web_transport: AiTransport = {
 
 	async chat(base_url: string, request: ChatRequest, options: StreamOptions = {}): Promise<ChatResult> {
 		const url = parse(base_url)
-		const key = stored_key(url)
+		const key = await key_of(url)
 		const { signal } = options
 		if (signal?.aborted) throw signal.reason
 
@@ -199,6 +205,11 @@ export const web_transport: AiTransport = {
 			reader?.cancel().catch(() => {})
 		}
 	},
+	}
+}
+
+export const web_transport: AiTransport = {
+	...fetch_transport(async url => stored_key(url)),
 
 	async has_key(base_url) {
 		return stored_key(parse(base_url)) !== null

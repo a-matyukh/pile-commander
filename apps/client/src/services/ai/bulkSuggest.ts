@@ -1,4 +1,4 @@
-import { ai_settings, vision_support } from '@/store/ai'
+import { ai_connection, vision_support } from '@/store/ai'
 import { is_batch_stopping_error, run_pool, type BulkRow } from './bulkRename'
 import { explain_chat_error } from './client'
 import { is_abort_error, is_no_vision_error } from './errors'
@@ -9,7 +9,7 @@ import type { AiTransport } from './types'
 const NO_VISION = 'The model doesn\'t accept images'
 
 function vision_refused(): boolean {
-	const { base_url, model } = ai_settings.value
+	const { base_url, model } = ai_connection.value
 	return vision_support(base_url, model) === false
 }
 

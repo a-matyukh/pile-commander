@@ -1,7 +1,8 @@
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useStorage } from '@vueuse/core'
 import { is_desktop } from '@/isDesktop'
 import { check_base_url } from '@/services/ai/locality'
+import { backend_url } from '@/services/cloud/client'
 import { ai_preset, type AiPresetId } from '@/services/ai/presets'
 import type { NameStyle } from '@/services/ai/naming'
 
@@ -114,10 +115,43 @@ export function forget_connection_checks(base_url: string) {
 	ai_connection_checks.value = next
 }
 
-export const ai_base_check = computed(() => check_base_url(ai_settings.value.base_url, { web: !is_desktop }))
+/** The provider address of the settings' "Providers" form, checked */
+export const ai_provider_check = computed(() => check_base_url(ai_settings.value.base_url, { web: !is_desktop }))
 
-/** A provider address that passes the checks and a model to ask. */
-export const ai_ready = computed(() => ai_base_check.value.ok && ai_settings.value.model.trim() !== '')
+/** A provider address that passes the checks and a model to ask */
+export const ai_provider_ready = computed(() => ai_provider_check.value.ok && ai_settings.value.model.trim() !== '')
+
+/**
+ * Where AI requests go: "Pile Commander AI" (the product's proxy, paid in
+ * credits, the session instead of a key) or the person's own provider.
+ * Nothing chosen yet: Pile Commander AI for a signed-in account that has no
+ * provider of its own, the provider otherwise — a provider already set up
+ * keeps working
+ */
+export type AiSource = 'pile' | 'provider'
+
+export const ai_source_choice = useStorage<AiSource | null>('pile_commander_ai_source', null)
+
+/** Set by the cloud store: Pile Commander AI needs an account */
+export const ai_signed_in = ref(false)
+
+export const PILE_AI_MODEL = 'pile-commander'
+export const pile_ai_url = `${backend_url.replace(/\/+$/, '')}/ai/v1`
+
+export const ai_source = computed<AiSource>(() =>
+	ai_source_choice.value ?? (ai_signed_in.value && !ai_provider_ready.value ? 'pile' : 'provider'))
+
+/** The address and model AI actions use now, and whether it is Pile Commander AI */
+export const ai_connection = computed(() => ai_source.value === 'pile'
+	? { base_url: pile_ai_url, model: PILE_AI_MODEL, pile: true }
+	: { base_url: ai_settings.value.base_url, model: ai_settings.value.model, pile: false })
+
+export const ai_base_check = computed(() => check_base_url(ai_connection.value.base_url, { web: !is_desktop }))
+
+/** AI actions can run: signed in for Pile Commander AI, a provider and a model otherwise */
+export const ai_ready = computed(() => ai_source.value === 'pile'
+	? ai_signed_in.value && ai_base_check.value.ok
+	: ai_provider_ready.value)
 
 /**
  * AI actions show only where they can run and write: not in the demo, not

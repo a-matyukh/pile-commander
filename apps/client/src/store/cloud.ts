@@ -1,4 +1,5 @@
-import { reactive } from 'vue'
+import { reactive, watch } from 'vue'
+import { ai_signed_in } from '@/store/ai'
 import type { User } from '@supabase/supabase-js'
 import {
 	client_instance_id,
@@ -1849,4 +1850,9 @@ function translate_profile_error(error: unknown): string {
 	return message
 }
 
-export default reactive(cloud)
+const cloud_store = reactive(cloud)
+// Pile Commander AI needs an account (store/ai.ts reads this, not the cloud store)
+watch(() => cloud_store.user?.id ?? null, (id) => {
+	ai_signed_in.value = id !== null
+}, { immediate: true })
+export default cloud_store

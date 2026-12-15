@@ -186,6 +186,24 @@ export async function fetch_plan_prices(fetcher: typeof fetch = fetch): Promise<
 	return parse_prices(body.plans)
 }
 
+/** The Pile Commander AI credit pack as Polar sells it (cents); null when it is not on sale */
+export type PackPrice = { credits: number; amount: number; currency: string }
+
+export function parse_pack(value: unknown): PackPrice | null {
+	if (!value || typeof value !== 'object') return null
+	const row = value as Partial<PackPrice>
+	if (typeof row.credits !== 'number' || row.credits <= 0) return null
+	if (typeof row.amount !== 'number' || !Number.isFinite(row.amount) || row.amount < 0) return null
+	return { credits: row.credits, amount: row.amount, currency: typeof row.currency === 'string' && row.currency ? row.currency : 'usd' }
+}
+
+export async function fetch_ai_pack(fetcher: typeof fetch = fetch): Promise<PackPrice | null> {
+	const response = await fetcher(`${backend_url}/billing/plans`)
+	if (!response.ok) throw new Error(`billing plans: ${response.status}`)
+	const body = (await response.json()) as { ai_pack?: unknown }
+	return parse_pack(body.ai_pack)
+}
+
 async function access_token(): Promise<string> {
 	const { data } = await require_supabase().auth.getSession()
 	const token = data.session?.access_token
@@ -217,6 +235,15 @@ export async function request_checkout(
 	if (typeof body.portal_url === 'string') return { kind: 'portal', url: body.portal_url }
 	if (typeof body.url === 'string') return { kind: 'checkout', url: body.url }
 	throw new Error('billing checkout: no address')
+}
+
+/** Polar's checkout for a pack of Pile Commander AI credits: anyone signed in, paying or not */
+export async function request_pack_checkout(): Promise<string> {
+	const response = await post('/billing/checkout', { kind: 'ai_pack' })
+	if (!response.ok) throw new Error(`billing checkout: ${response.status}`)
+	const body = (await response.json()) as { url?: unknown }
+	if (typeof body.url !== 'string') throw new Error('billing checkout: no address')
+	return body.url
 }
 
 /** Polar's customer portal for the signed-in person; null when they never bought anything */

@@ -6,8 +6,8 @@ import { invoke } from '@tauri-apps/api/core'
 import { t } from '@/i18n'
 import { is_desktop } from '@/isDesktop'
 import { agent_access, set_agent_access } from '@/store/agentAccess'
-import { ai_base_check, ai_settings, connection_check, forget_connection_checks, record_connection_check } from '@/store/ai'
-import { ai_transport } from '@/services/ai/client'
+import { ai_provider_check, ai_settings, connection_check, forget_connection_checks, record_connection_check } from '@/store/ai'
+import { provider_transport } from '@/services/ai/client'
 import { explain_ai_error } from '@/services/ai/errors'
 import { may_carry_key } from '@/services/ai/locality'
 import { NAME_STYLES, type NameStyle } from '@/services/ai/naming'
@@ -43,7 +43,7 @@ function caption(key: string, english: string, params?: Record<string, string | 
 	return props.bare ? t(`ai_settings.${key}`, params) : english
 }
 
-const transport = ai_transport()
+const transport = provider_transport()
 
 const preset_options = computed(() => AI_PRESETS
 	.filter(preset => is_desktop || !preset.desktop_only)
@@ -71,7 +71,7 @@ const preset = computed(() => ai_preset(ai_settings.value.preset))
 const key_hint = computed(() => preset.value.key_hint
 	? caption(`key_hints.${preset.value.id}`, preset.value.key_hint)
 	: undefined)
-const key_allowed = computed(() => ai_base_check.value.ok && may_carry_key(ai_base_check.value.url))
+const key_allowed = computed(() => ai_provider_check.value.ok && may_carry_key(ai_provider_check.value.url))
 
 const key_input = ref('')
 const has_key = ref(false)
@@ -97,7 +97,7 @@ const test_result = computed(() => connection_check(ai_settings.value.base_url, 
  */
 type StepState = 'done' | 'current' | 'todo' | 'optional' | 'error'
 const step_states = computed<Record<'provider' | 'address' | 'key' | 'test' | 'model', StepState>>(() => {
-	const address_ok = ai_base_check.value.ok
+	const address_ok = ai_provider_check.value.ok
 	const model_ok = !!ai_settings.value.model.trim()
 	const needed: [string, boolean][] = [['provider', !!ai_settings.value.preset], ['address', address_ok], ['model', model_ok]]
 	const current = needed.find(([, done]) => !done)?.[0]
@@ -258,7 +258,7 @@ async function remove_key() {
 }
 
 async function test_connection() {
-	if (!ai_base_check.value.ok) return
+	if (!ai_provider_check.value.ok) return
 	testing.value = true
 	const base_url = ai_settings.value.base_url
 	record_connection_check(base_url, ai_settings.value.model, null)
@@ -333,9 +333,9 @@ if (props.part !== 'mcp') {
 							/>
 						</div>
 						<AiReachBadge
-							v-if="ai_base_check.ok"
-							:reach="ai_base_check.reach"
-							:label="bare ? t(`ai_settings.reach.${ai_base_check.reach}`) : undefined"
+							v-if="ai_provider_check.ok"
+							:reach="ai_provider_check.reach"
+							:label="bare ? t(`ai_settings.reach.${ai_provider_check.reach}`) : undefined"
 						/>
 					</div>
 				</div>
@@ -351,9 +351,9 @@ if (props.part !== 'mcp') {
 						v-model="base_url_text"
 						placeholder="https://…/v1"
 						autocomplete="off"
-						:invalid="!!ai_settings.base_url && !ai_base_check.ok"
+						:invalid="!!ai_settings.base_url && !ai_provider_check.ok"
 					/>
-					<p v-if="ai_settings.base_url && !ai_base_check.ok" class="err">{{ ai_base_check.message }}</p>
+					<p v-if="ai_settings.base_url && !ai_provider_check.ok" class="err">{{ ai_provider_check.message }}</p>
 				</div>
 
 				<div class="fld step">
@@ -391,7 +391,7 @@ if (props.part !== 'mcp') {
 						/>
 					</div>
 					<p v-if="key_error" class="err">{{ key_error }}</p>
-					<p v-else-if="!key_allowed && ai_base_check.ok" class="note">
+					<p v-else-if="!key_allowed && ai_provider_check.ok" class="note">
 						{{ caption('key_plain_http', 'A key is never sent over plain http on the network.') }}
 					</p>
 					<p v-else-if="key_hint" class="note">{{ key_hint }}</p>
@@ -409,7 +409,7 @@ if (props.part !== 'mcp') {
 					<Button
 						icon="tabler:plug"
 						:loading="testing"
-						:disabled="!ai_base_check.ok"
+						:disabled="!ai_provider_check.ok"
 						@click="test_connection"
 					>
 						{{ caption('test_button', 'Test connection') }}

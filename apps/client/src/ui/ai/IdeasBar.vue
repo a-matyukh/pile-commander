@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { count_notes, t } from '@/i18n'
 import { model_label } from '@/services/ai/presets'
-import { ai_settings } from '@/store/ai'
+import { ai_connection } from '@/store/ai'
 import { ideas_on_board, ideas_session } from '@/store/aiIdeas'
 import {
 	add_ideas,
@@ -30,7 +30,7 @@ const field = ref<{ inputRef?: HTMLInputElement } | null>(null)
 const message = computed(() => ideas_flow.error ?? ideas_flow.notice ?? (ideas_flow.truncated ? t('ideas.truncated') : null))
 const status = computed(() => {
 	if (ideas_flow.phase === 'reading') return t('ideas.reading', { done: ideas_flow.read, total: ideas_session.entries.length })
-	if (ideas_flow.phase === 'writing') return t('ideas.asking', { model: model_label(ai_settings.value.model) })
+	if (ideas_flow.phase === 'writing') return t('ideas.asking', { model: model_label(ai_connection.value.model) })
 	return null
 })
 
