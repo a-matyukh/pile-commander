@@ -1,5 +1,6 @@
 <!-- The body of /terms in English (pages/terms.vue) -->
 <script setup lang="ts">
+const ai_credits = AI_CREDITS_OPEN
 const { operatorName, operatorLocation, governingLaw, abuseEmail } = useSiteLegal()
 </script>
 
@@ -134,6 +135,25 @@ const { operatorName, operatorLocation, governingLaw, abuseEmail } = useSiteLega
     may delete its cloud folders, starting with those changed longest ago,
     until it fits. We write to you 30 days and 7 days before.
   </p>
+
+  <template v-if="ai_credits">
+    <h2>Pile Commander AI and credits</h2>
+    <p>
+      Pile Commander AI runs the app’s AI actions — summarizing a folder, suggesting names, sorting into folders, ideas — on a model we choose, through our server. It is paid in credits. Using your own provider or your own agent instead costs nothing here.
+    </p>
+    <p>
+      Paid plans include an allowance of credits for each calendar month (UTC); the amounts are on the <NuxtLink to="/pricing">Pricing</NuxtLink> page. The allowance is renewed on the 1st, and what is left of it does not carry over. Credit packs are bought separately, once, through Polar; bought credits do not expire while the account exists. An action uses the plan’s allowance first, then bought credits.
+    </p>
+    <p>
+      How many credits an action takes depends on how much it sends and receives; the app shows the balance and every charge. Credits have no cash value, cannot be transferred, and are lost when the account is deleted.
+    </p>
+    <p>
+      If a pack is not for you, write to us within 14 days of buying it and we refund the part of it you have not used.
+    </p>
+    <p>
+      AI suggestions can be wrong, and nothing in your folders changes until you confirm it. We may limit automated or excessive use, and change the model behind Pile Commander AI.
+    </p>
+  </template>
 
   <h2>Reports, hiding, and takedown</h2>
   <p>

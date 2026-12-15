@@ -18,16 +18,7 @@ const PAYMENTS_OPEN = true;
 /** One file size on every paid plan (the plan's open question 1) */
 const PAID_FILE = "1 GB";
 
-/**
- * Pile Commander AI credits each paid plan brings every month
- * (private.ai_plan_credits; pile-commander-product «Разработка/ИИ —
- * кредиты»). Shown only once Pile Commander AI is open in the app: flip
- * together with PILE_AI_LAUNCHED in apps/client/src/store/ai.ts
- */
-const AI_CREDITS_OPEN = false;
-const AI_PLAN_CREDITS: Record<Plan["id"], number> = { pro: 4500, studio: 7000, max: 11500, ultra: 18000 };
-/** credits per typical action (apps/client/src/services/ai/credits.ts) */
-const CREDITS_PER_ACTION = 8;
+/** Pile Commander AI credits on the cards: utils/aiCredits.ts (AI_CREDITS_OPEN) */
 
 const interval = ref<Interval>("year");
 
