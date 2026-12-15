@@ -1,4 +1,6 @@
 import type { ConnectionRow, FileManager, FolderConnection, FolderStroke, PlanLimitInfo, StrokeRow } from '@pile-commander/file-manager'
+import { t } from '@/i18n'
+import { describe_failure } from '@/services/errorText'
 import { MAX_TEXT_CONTENT_BYTES, PILE_DIR_NAME, PlanLimitError, decode_text_content, is_pile_image_token, is_text_mime } from '@pile-commander/file-manager'
 import { read_entry_blob, upload_mime } from '@/services/workspace/entryBytes'
 import { hash_value } from './hash'
@@ -148,7 +150,7 @@ const FAILURES_IN_A_ROW = 3
 const PROGRESS_SAVE_MS = 2_000
 
 function message_of(error: unknown): string {
-	return error instanceof Error ? error.message : String(error)
+	return describe_failure(error)
 }
 
 function cloud_parent(path: string): string {
@@ -439,7 +441,7 @@ class PassRun {
 				return
 			case 'adopt': {
 				const row = this.cloud_by_id.get(action.cloud_id)
-				if (!row) throw new Error(`cloud entry is gone: ${action.relative}`)
+				if (!row) throw new Error(t('sync_errors.cloud_gone'))
 				if (row.kind === 'file' && await this.text_differs(action.relative, row)) {
 					// the same size and other words: what a different size means
 					// in reconcile — this side's version if the cloud copy has not
@@ -543,13 +545,13 @@ class PassRun {
 
 	private local_entry(relative: string): LocalEntry {
 		const entry = this.local.get(relative)
-		if (!entry) throw new Error(`local entry is gone: ${relative}`)
+		if (!entry) throw new Error(t('sync_errors.local_gone'))
 		return entry
 	}
 
 	private parent_path(relative: string): string {
 		const path = this.paths.get(parent_relative(relative))
-		if (path === undefined) throw new Error(`parent folder is not in the cloud: ${relative}`)
+		if (path === undefined) throw new Error(t('sync_errors.parent_missing'))
 		return path
 	}
 
@@ -603,7 +605,7 @@ class PassRun {
 		this.rewritten_here.add(relative)
 		const row = this.cloud_by_id.get(cloud_id)
 		const path = this.paths.get(relative) ?? row?.path
-		if (!row || !path) throw new Error(`cloud entry is gone: ${relative}`)
+		if (!row || !path) throw new Error(t('sync_errors.cloud_gone'))
 		const { blob, mime } = await this.read(relative)
 		if (!row.is_blob && is_text_mime(mime) && blob.size <= MAX_TEXT_CONTENT_BYTES) {
 			const text = decode_text_content(new Uint8Array(await blob.arrayBuffer()))
@@ -651,7 +653,7 @@ class PassRun {
 
 	private async move(from: string, to: string): Promise<void> {
 		const path = this.paths.get(from)
-		if (!path) throw new Error(`cloud entry is gone: ${from}`)
+		if (!path) throw new Error(t('sync_errors.cloud_gone'))
 		const target = this.parent_path(to)
 		const name = base_name(to)
 		// already there: an earlier pass moved it and stopped before saving
@@ -689,7 +691,7 @@ class PassRun {
 
 	private cloud_row(relative: string, cloud_id: string): CloudEntry {
 		const row = this.cloud_by_id.get(cloud_id)
-		if (!row) throw new Error(`cloud entry is gone: ${relative}`)
+		if (!row) throw new Error(t('sync_errors.cloud_gone'))
 		return row
 	}
 
@@ -700,7 +702,7 @@ class PassRun {
 	private async write_xattrs(path: string, xattrs: Record<string, string>): Promise<void> {
 		if (Object.keys(xattrs).length === 0) return
 		const { missing } = await this.deps.local_fm.set_xattrs([{ id: path, xattrs }])
-		if (missing.length > 0) throw new Error(`could not write the layout of ${path}`)
+		if (missing.length > 0) throw new Error(t('sync_errors.layout_failed'))
 	}
 
 	private async download_folder(relative: string, cloud_id: string): Promise<void> {
@@ -789,7 +791,7 @@ class PassRun {
 	/** Only ever inside the synced folder, never the folder itself or a `.pile` sidecar. */
 	private async local_trash(relative: string): Promise<void> {
 		if (relative === '' || relative.split('/').includes(PILE_DIR_NAME)) {
-			throw new Error(`refusing to trash ${relative || 'the synced folder'}`)
+			throw new Error(t('sync_errors.refused'))
 		}
 		await this.deps.writer.trash(this.absolute(relative))
 		for (const key of [...this.local.keys()]) {

@@ -1,4 +1,6 @@
 import { is_missing_path_error } from '@/store/helpers/fsErrors'
+import { t } from '@/i18n'
+import { describe_failure } from '@/services/errorText'
 import { run_sync_pass, type SyncPassDeps, type SyncProgress, type SyncReport } from './syncPass'
 import type { SyncState } from './types'
 
@@ -104,7 +106,6 @@ function is_retryable_subscribe(error: unknown): boolean {
 	return /watch subscribe failed: (CHANNEL_ERROR|TIMED_OUT)/.test(message_of(error))
 }
 
-const FOLDER_MISSING = 'This folder is not on this computer.'
 
 /**
  * Keeps one linked folder in sync while the app runs: a pass at start, after
@@ -168,7 +169,7 @@ export function create_sync_engine(deps: SyncEngineDeps, timing: SyncTiming = DE
 		publish({
 			phase: 'paused',
 			reason: 'folder_missing',
-			message: FOLDER_MISSING,
+			message: t('sync_errors.folder_missing'),
 			progress: undefined,
 			pending_deletes: undefined,
 			errors: [],
@@ -190,7 +191,7 @@ export function create_sync_engine(deps: SyncEngineDeps, timing: SyncTiming = DE
 			release_watches()
 			if (timer) clearTimeout(timer)
 			timer = null
-			publish({ phase: 'paused', reason: 'link_stale', message: 'The cloud folder this folder was linked to no longer exists.' })
+			publish({ phase: 'paused', reason: 'link_stale', message: t('sync_errors.link_stale') })
 			return false
 		}
 		pause_for_missing_root()
@@ -254,10 +255,10 @@ export function create_sync_engine(deps: SyncEngineDeps, timing: SyncTiming = DE
 			// it). A failed check keeps the link as it is
 			const which = await deps.workspace_state?.().catch(() => null)
 			if (which === 'gone') {
-				publish({ phase: 'paused', reason: 'link_stale', message: 'The cloud folder this folder was linked to no longer exists.' })
+				publish({ phase: 'paused', reason: 'link_stale', message: t('sync_errors.link_stale') })
 				return
 			}
-			publish({ phase: 'paused', reason: 'unlinked', message: 'This folder is not linked to a cloud workspace on this device.' })
+			publish({ phase: 'paused', reason: 'unlinked', message: t('sync_errors.unlinked') })
 			return
 		}
 		publish({ phase: 'syncing' })
@@ -317,8 +318,8 @@ export function create_sync_engine(deps: SyncEngineDeps, timing: SyncTiming = DE
 				phase: 'paused',
 				reason: which === 'trashed' ? 'workspace_trashed' : 'workspace_missing',
 				message: which === 'trashed'
-					? 'This cloud folder is in the trash — restore it or unlink.'
-					: 'This cloud folder was deleted — unlink sync.',
+					? t('sync.workspace_trashed')
+					: t('sync.workspace_missing'),
 				pending_deletes: undefined,
 				progress: undefined,
 				errors: [],
@@ -333,8 +334,8 @@ export function create_sync_engine(deps: SyncEngineDeps, timing: SyncTiming = DE
 				reason: result.side === 'cloud' ? 'mass_delete_cloud' : 'mass_delete_local',
 				pending_deletes: result.deletes,
 				message: result.side === 'cloud'
-					? `${result.deletes} of ${result.base_files} files are gone from this folder.`
-					: `${result.deletes} of ${result.base_files} files are gone from the cloud workspace.`,
+					? t('sync_errors.mass_local', { deletes: result.deletes, total: result.base_files })
+					: t('sync_errors.mass_cloud', { deletes: result.deletes, total: result.base_files }),
 				kept_for_hidden: kept_still_here([]),
 			})
 			return
@@ -362,8 +363,8 @@ export function create_sync_engine(deps: SyncEngineDeps, timing: SyncTiming = DE
 				phase: 'paused',
 				reason: 'plan_limit',
 				message: result.info.kind === 'file_size'
-					? `${result.file} is over your plan's per-file limit.`
-					: 'Your cloud storage is full.',
+					? t('sync_errors.file_too_big', { file: result.file })
+					: t('sync_errors.storage_full'),
 			})
 			return
 		}
@@ -396,7 +397,7 @@ export function create_sync_engine(deps: SyncEngineDeps, timing: SyncTiming = DE
 					return
 				}
 				failures += 1
-				publish({ phase: 'error', reason: undefined, message: message_of(error) })
+				publish({ phase: 'error', reason: undefined, message: describe_failure(error) })
 				schedule(timing.retry_ms[Math.min(failures, timing.retry_ms.length) - 1] ?? timing.interval_ms)
 			} finally {
 				running = null

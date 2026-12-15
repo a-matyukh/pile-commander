@@ -235,7 +235,7 @@ function local_writer(root: string): LocalWriter {
 		async trash(path) {
 			const relative = relative_of(root, path)
 			// `trash_path` trusts the path it gets: only below the synced folder
-			if (relative === null || relative === '') throw new Error(`refusing to trash ${path}`)
+			if (relative === null || relative === '') throw new Error(t('sync_errors.refused'))
 			const { invoke } = await import('@tauri-apps/api/core')
 			await invoke('trash_path', { path })
 		},
@@ -336,11 +336,11 @@ export async function link_folder(input: {
 	adopt_before?: number
 }): Promise<void> {
 	const user = cloud.user
-	if (!is_desktop || !user) throw new Error('Sign in to sync this folder')
+	if (!is_desktop || !user) throw new Error(t('sync_errors.sign_in'))
 	// one folder per cloud workspace on a device: two would write each other's files
 	const other = synced_folder_of(input.workspace_id, user.id)
 	if (other && other.root !== input.root) {
-		throw new Error(`This cloud workspace already syncs with ${other.root} on this computer.`)
+		throw new Error(t('sync_errors.other_folder', { root: other.root }))
 	}
 	// one file, one link: never inside a synced folder…
 	const outer = covering_link(input.root, user.id)
@@ -378,7 +378,7 @@ export async function sync_workspace_to_folder(workspace: { id: string; name: st
 		home,
 		suggested_parent: await join(home, 'Pile Commander'),
 		pick_parent: async default_path => (await create_window_manager().pick_folder({
-			title: `Choose where "${folder_name}" syncs on this computer`,
+			title: t('sync_errors.choose_where', { name: folder_name }),
 			default_path,
 		}))?.folder_id ?? null,
 		refuse_parent: (parent) => {
@@ -669,13 +669,13 @@ export async function other_copy_link_of(root: string): Promise<OtherCopyLink | 
  */
 export async function take_over_link(root: string, name: string): Promise<void> {
 	const user = cloud.user
-	if (!is_desktop || !user) throw new Error('Sign in to sync this folder')
+	if (!is_desktop || !user) throw new Error(t('sync_errors.sign_in'))
 	const found = await other_copy_link_of(root)
-	if (!found) throw new Error('This folder is no longer linked from another copy of the app.')
+	if (!found) throw new Error(t('sync_errors.link_gone'))
 	const link: SyncLink = { root, name, workspace_id: found.workspace_id, user_id: user.id }
 	const text = await (await fs()).readTextFile(sync_state_path(root))
 	const state = take_over_state(text, owner_of(link), found.device_id)
-	if (!state) throw new Error('This folder\'s link file could not be read.')
+	if (!state) throw new Error(t('sync_errors.link_unreadable'))
 	stop_engine(root)
 	await save_state(link, state)
 	links.value = { ...links.value, [root]: link }
