@@ -49,8 +49,9 @@ function system_prompt(style: NameStyle): string {
 	return [
 		'You name files and folders in a visual file manager.',
 		`Reply with the name only: 2 to 6 words, ${STYLE_RULES[style]}.`,
-		// small models drift to English unless told plainly
-		'Write the name in the same language as the content: Russian content gets a Russian name.',
+		// small models drift to another language unless told plainly; no example
+		// language here: a named one (it said "Russian") pulls English notes to it
+		'Write the name in the language the content itself is written in, and never translate it: English content gets an English name, Russian content a Russian one, and so on.',
 		'No file extension, no quotes, no explanation.',
 	].join(' ')
 }

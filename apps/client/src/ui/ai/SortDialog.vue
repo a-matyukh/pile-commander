@@ -128,7 +128,8 @@ async function ask_model() {
 		}
 		if (!is_current() || own.signal.aborted) return
 		phase.value = 'asking'
-		const result = await ai_chat(build_sort_messages(sources, sort_session.board_name), { signal: own.signal })
+		// a plan in strict JSON, in the content's language: little randomness (measured 2026-12-16)
+		const result = await ai_chat(build_sort_messages(sources, sort_session.board_name), { signal: own.signal, temperature: 0.3 })
 		if (!is_current()) return
 		const plan = parse_sort_plan(result.text, sort_session.entries, ai_settings.value.name_style)
 		const by_id = new Map(sort_session.entries.map(entry => [entry.id, entry]))

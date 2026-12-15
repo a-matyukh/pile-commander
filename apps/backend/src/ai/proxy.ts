@@ -25,6 +25,8 @@ import type { AiEnv } from "../env";
 const MICROS_PER_CREDIT = 1000;
 /** what an image counts for before the provider says: generous, it is given back */
 const IMAGE_TOKENS_ESTIMATE = 1500;
+/** how long the provider may take to start answering (a streamed answer then runs on) */
+const UPSTREAM_START_TIMEOUT_MS = 60_000;
 /** characters per token, rounded down so the estimate errs high */
 const CHARS_PER_TOKEN = 3;
 
@@ -261,6 +263,13 @@ export async function handle_ai_chat(deps: AiDeps, req: Request): Promise<Respon
 	const abort = new AbortController();
 	req.signal?.addEventListener("abort", () => abort.abort(), { once: true });
 	let upstream: Response;
+	// a provider that does not start answering is given up on, not waited for
+	// (a new model at Fireworks hung for minutes under load, 2026-12-16)
+	let timed_out = false;
+	const timer = setTimeout(() => {
+		timed_out = true;
+		abort.abort();
+	}, UPSTREAM_START_TIMEOUT_MS);
 	try {
 		upstream = await deps.fetch(`${ai.provider_url}/chat/completions`, {
 			method: "POST",
@@ -270,8 +279,14 @@ export async function handle_ai_chat(deps: AiDeps, req: Request): Promise<Respon
 		});
 	} catch (err) {
 		await settle(0, 0);
+		if (timed_out) {
+			console.error("ai upstream: no answer in time");
+			throw new ApiError(504, "provider did not respond in time");
+		}
 		console.error("ai upstream:", err instanceof Error ? err.message : err);
 		throw new ApiError(502, "provider unreachable");
+	} finally {
+		clearTimeout(timer);
 	}
 	if (!upstream.ok) {
 		await settle(0, 0);
