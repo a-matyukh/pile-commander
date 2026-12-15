@@ -110,7 +110,7 @@ function on_files_drop(payload: DroppedFilesPayload) {
 	if (explorer_navigation.target) return
 	const workspace = store.workspace
 	if (!workspace) {
-		store.last_error = 'Open a folder before importing files'
+		store.last_error = t('drop.open_first')
 		return
 	}
 	if (!workspace.can_write) return

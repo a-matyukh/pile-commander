@@ -825,7 +825,7 @@ export async function createWorkspaceStore(
 	// boundary — this guard only improves the error message
 	const assert_can_write = () => {
 		if (!can_write) {
-			throw new Error('This workspace is read-only (viewer role)')
+			throw new Error(t('app_errors.read_only'))
 		}
 	}
 

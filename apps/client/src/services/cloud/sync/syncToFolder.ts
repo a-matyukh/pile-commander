@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { relative_of } from './paths'
 
 export type SyncFolderDeps = {
@@ -27,7 +28,7 @@ export async function choose_sync_folder(deps: SyncFolderDeps, folder_name: stri
 	const parent = await deps.pick_parent(deps.suggested_parent)
 	if (!parent) return null
 	if (relative_of(deps.home, parent) === null) {
-		throw new Error('Choose a folder inside your home folder.')
+		throw new Error(t('sync_errors.choose_in_home'))
 	}
 	const refused = deps.refuse_parent?.(parent)
 	if (refused) throw new Error(refused)

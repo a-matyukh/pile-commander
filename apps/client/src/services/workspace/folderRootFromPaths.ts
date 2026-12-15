@@ -1,3 +1,5 @@
+import { t } from '@/i18n'
+import { describe_failure } from '@/services/errorText'
 import { invoke } from '@tauri-apps/api/core'
 
 export type PathKind = 'directory' | 'file' | 'other'
@@ -32,7 +34,7 @@ export async function applySingleFolderPath(
 	onError: (message: string) => void,
 ): Promise<void> {
 	if (paths.length !== 1) {
-		onError('Drop exactly one folder')
+		onError(t('app_errors.drop_one_folder'))
 		return
 	}
 
@@ -41,7 +43,7 @@ export async function applySingleFolderPath(
 		await invoke('ensure_directory', { path })
 		await onFolderDrop(path)
 	} catch (e) {
-		onError(String(e))
+		onError(describe_failure(e))
 	}
 }
 
@@ -54,7 +56,7 @@ export async function applyOpenedPaths(
 	{ onFolderDrop, onPileOpen, onError }: OpenedPathHandlers,
 ): Promise<void> {
 	if (paths.length !== 1) {
-		onError('Open exactly one folder or .pile file')
+		onError(t('app_errors.open_one'))
 		return
 	}
 
@@ -70,9 +72,9 @@ export async function applyOpenedPaths(
 			await onPileOpen(path)
 			return
 		}
-		onError('Open a folder or a .pile workspace file')
+		onError(t('app_errors.open_folder_or_pile'))
 	} catch (e) {
-		onError(String(e))
+		onError(describe_failure(e))
 	}
 }
 
@@ -85,7 +87,7 @@ export async function applyWorkspaceDropPaths(
 	{ onFolderDrop, onFilesDrop, onPileOpen, onError }: WorkspaceDropHandlers,
 ): Promise<void> {
 	if (paths.length === 0) {
-		onError('Nothing was dropped')
+		onError(t('app_errors.nothing_dropped'))
 		return
 	}
 
@@ -100,11 +102,11 @@ export async function applyWorkspaceDropPaths(
 		files = kinds.filter(k => k.kind === 'file').map(k => k.path)
 		const other = kinds.filter(k => k.kind === 'other')
 		if (other.length > 0) {
-			onError('Unsupported drop item')
+			onError(t('app_errors.unsupported_drop'))
 			return
 		}
 	} catch (e) {
-		onError(String(e))
+		onError(describe_failure(e))
 		return
 	}
 
@@ -121,7 +123,7 @@ export async function applyWorkspaceDropPaths(
 			return
 		}
 		if (pile_files.length > 0) {
-			onError('Drop exactly one .pile file to import a workspace')
+			onError(t('app_errors.drop_one_pile'))
 			return
 		}
 		await onFilesDrop(files)
@@ -129,9 +131,9 @@ export async function applyWorkspaceDropPaths(
 	}
 
 	if (directories.length > 1) {
-		onError('Drop exactly one folder')
+		onError(t('app_errors.drop_one_folder'))
 		return
 	}
 
-	onError('Drop either one folder, one .pile file, or only files')
+	onError(t('app_errors.drop_either'))
 }

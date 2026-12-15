@@ -1,5 +1,7 @@
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
 import { note_auth_event, note_landing_url } from './passwordRecovery'
+import { t } from '@/i18n'
+import { describe_failure } from '@/services/errorText'
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -22,9 +24,13 @@ export const is_cloud_configured = Boolean(url && key)
  */
 export const SUPABASE_FETCH_TIMEOUT_MS = 8_000
 
-export const CLOUD_WORKSPACE_OFFLINE = 'This cloud workspace needs a connection.'
+export function cloud_workspace_offline(): string {
+	return t('cloud_errors.workspace_offline')
+}
 /** Account panel and the cloud list: the network is down, the app is not. */
-export const CLOUD_UNAVAILABLE = 'Can\'t reach the cloud right now. Local workspaces still work.'
+export function cloud_unavailable(): string {
+	return t('cloud_errors.unavailable')
+}
 
 /** Same key supabase-js uses (`sb-<project-ref>-auth-token`). */
 export function auth_storage_key(supabase_url: string): string {
@@ -95,11 +101,11 @@ export function is_offline_error(error: unknown): boolean {
 /** Offline failures become `offline_message`; anything else keeps its text. */
 export function cloud_failure_message(error: unknown, offline_message: string): string {
 	if (is_offline_error(error)) return offline_message
-	if (error instanceof Error && error.message) return error.message
-	if (typeof error === 'string' && error) return error
+	if (error instanceof Error && error.message) return describe_failure(error)
+	if (typeof error === 'string' && error) return describe_failure(error)
 	if (error && typeof error === 'object' && 'message' in error) {
 		const message = (error as { message: unknown }).message
-		if (typeof message === 'string' && message) return message
+		if (typeof message === 'string' && message) return describe_failure(message)
 	}
 	return offline_message
 }
@@ -107,7 +113,7 @@ export function cloud_failure_message(error: unknown, offline_message: string): 
 /** What the account panel and cloud list should show for `cloud.last_error`. */
 export function cloud_status_message(message: string | null): string | null {
 	if (!message) return null
-	if (is_offline_error(message)) return CLOUD_UNAVAILABLE
+	if (is_offline_error(message)) return cloud_unavailable()
 	return message
 }
 

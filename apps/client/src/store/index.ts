@@ -1,4 +1,5 @@
 import { reactive, ref } from 'vue'
+import { t } from '@/i18n'
 import type { WorkspacesListItem } from '@/domain/WorkspacesList'
 import type { LoadWorkspaceOptions, Store, WorkspaceStore } from '../domain/Store'
 import { is_desktop } from '@/isDesktop'
@@ -98,7 +99,7 @@ const store: Store = {
 			const zip_path = pile_path ?? await wm.pick_pile_file()
 			if (!zip_path) return null
 			const dest = await wm.pick_folder({
-				title: 'Choose a folder to import the workspace into',
+				title: t('invite_errors.pick_import_folder'),
 			})
 			if (!dest) return null
 			return await import_workspace_from_pile(zip_path, dest.folder_id)

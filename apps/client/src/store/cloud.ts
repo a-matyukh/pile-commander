@@ -66,7 +66,7 @@ import type { LoadWorkspaceOptions } from '@/domain/Store'
 import {
 	backend_url,
 	cached_session_user,
-	CLOUD_UNAVAILABLE,
+	cloud_unavailable,
 	cloud_failure_message,
 	is_cloud_configured,
 	is_offline_error,
@@ -90,7 +90,8 @@ import {
 	remember_invite_workspace,
 } from './helpers/inviteAccept'
 import { open_quota_wall_from_error } from '@/store/quotaWall'
-import { sign_up_error_message } from './helpers/signUpPasswordError'
+import { error_message } from './helpers/reportError'
+import { auth_error_message, sign_up_error_message } from './helpers/signUpPasswordError'
 import {
 	clear_password_pending,
 	mark_password_pending,
@@ -390,7 +391,7 @@ function is_reauthentication_needed(error: unknown): boolean {
 
 /** A share RPC's failure as the person reads it */
 function share_error_message(error: unknown): string {
-	const message = error instanceof Error ? error.message : String(error)
+	const message = error_message(error)
 	return message === RPC_UNAVAILABLE ? t('invite.unavailable') : message
 }
 let hub_authors_gen = 0
@@ -624,7 +625,7 @@ const cloud: CloudStore = {
 		this.notice = null
 		const { error } = await require_supabase().auth.signInWithPassword({ email, password })
 		if (error) {
-			this.last_error = error.message
+			this.last_error = auth_error_message(error)
 		}
 	},
 
@@ -635,7 +636,7 @@ const cloud: CloudStore = {
 		if (!(await may_drop_unsaved('sign_out'))) return
 		const { error } = await require_supabase().auth.signOut()
 		if (error) {
-			this.last_error = error.message
+			this.last_error = auth_error_message(error)
 			return
 		}
 		// the store that started it is gone: the sign-in form says it
@@ -649,10 +650,10 @@ const cloud: CloudStore = {
 			redirectTo: public_origin(),
 		})
 		if (error) {
-			this.last_error = error.message
+			this.last_error = auth_error_message(error)
 			return
 		}
-		this.notice = 'Check your email for a link to choose a new password.'
+		this.notice = t('cloud_errors.reset_sent')
 	},
 
 	async update_password(password: string) {
@@ -685,7 +686,7 @@ const cloud: CloudStore = {
 			return false
 		}
 		if (error) {
-			this.last_error = sign_up_error_message(error, 'Could not update the password')
+			this.last_error = sign_up_error_message(error, t('cloud_errors.password_failed'))
 			return false
 		}
 		this.password_needs_link = false
@@ -699,7 +700,7 @@ const cloud: CloudStore = {
 		this.notice = null
 		const email = this.user?.email
 		if (!email) {
-			this.last_error = 'Not signed in'
+			this.last_error = t('cloud_errors.not_signed_in')
 			return false
 		}
 		const { error: reauth_error } = await require_supabase().auth.signInWithPassword({
@@ -707,7 +708,7 @@ const cloud: CloudStore = {
 			password: current,
 		})
 		if (reauth_error) {
-			this.last_error = reauth_error.message
+			this.last_error = auth_error_message(reauth_error)
 			return false
 		}
 		return this.update_password(password)
@@ -742,18 +743,18 @@ const cloud: CloudStore = {
 		const client = require_supabase()
 		const email = this.user?.email
 		if (!email) {
-			this.last_error = 'Not signed in'
+			this.last_error = t('cloud_errors.not_signed_in')
 			return
 		}
 		const { error: reauth_error } = await client.auth.signInWithPassword({ email, password })
 		if (reauth_error) {
-			this.last_error = reauth_error.message
+			this.last_error = auth_error_message(reauth_error)
 			return
 		}
 		const { data } = await client.auth.getSession()
 		const token = data.session?.access_token
 		if (!token) {
-			this.last_error = 'Not signed in'
+			this.last_error = t('cloud_errors.not_signed_in')
 			return
 		}
 		const response = await fetch(`${backend_url}/account/delete`, {
@@ -761,7 +762,7 @@ const cloud: CloudStore = {
 			headers: { Authorization: `Bearer ${token}` },
 		})
 		if (!response.ok) {
-			this.last_error = `Account deletion failed: ${response.status} ${await response.text()}`
+			this.last_error = t('cloud_errors.delete_failed', { detail: `${response.status} ${await response.text()}`.trim() })
 			return
 		}
 		notify_cloud_workspaces_synced()
@@ -828,12 +829,12 @@ const cloud: CloudStore = {
 			]))
 			if (owned_error) {
 				trace.end()
-				this.last_error = cloud_failure_message(owned_error, CLOUD_UNAVAILABLE)
+				this.last_error = cloud_failure_message(owned_error, cloud_unavailable())
 				return
 			}
 			if (members_error) {
 				trace.end()
-				this.last_error = cloud_failure_message(members_error, CLOUD_UNAVAILABLE)
+				this.last_error = cloud_failure_message(members_error, cloud_unavailable())
 				return
 			}
 
@@ -852,7 +853,7 @@ const cloud: CloudStore = {
 				))
 				if (shared_error) {
 					trace.end()
-					this.last_error = cloud_failure_message(shared_error, CLOUD_UNAVAILABLE)
+					this.last_error = cloud_failure_message(shared_error, cloud_unavailable())
 					return
 				}
 				shared = (shared_rows ?? []) as { id: string; name: string; owner_id: string }[]
@@ -896,9 +897,9 @@ const cloud: CloudStore = {
 			this.root_look = look
 			this.synced_on = synced_on
 			trace.end()
-			if (this.last_error === CLOUD_UNAVAILABLE) this.last_error = null
+			if (this.last_error === cloud_unavailable()) this.last_error = null
 		} catch (error) {
-			this.last_error = cloud_failure_message(error, CLOUD_UNAVAILABLE)
+			this.last_error = cloud_failure_message(error, cloud_unavailable())
 		} finally {
 			this.is_loading = false
 		}
@@ -923,7 +924,7 @@ const cloud: CloudStore = {
 		try {
 			workspace_id = await create_workspace(require_supabase(), name)
 		} catch (error) {
-			this.last_error = error instanceof Error ? error.message : String(error)
+			this.last_error = error_message(error)
 			return null
 		}
 		await this.fetch_workspaces()
@@ -953,7 +954,7 @@ const cloud: CloudStore = {
 				.eq('id', workspace_id)
 			if (error) refused = error.message
 		} catch (error) {
-			refused = error instanceof Error ? error.message : String(error)
+			refused = error_message(error)
 		}
 		if (refused !== null) {
 			// A later rename of the same folder owns the name now
@@ -980,7 +981,7 @@ const cloud: CloudStore = {
 			await trash_workspace(require_supabase(), workspace_id)
 			await purge_workspace(require_supabase(), workspace_id)
 		} catch (error) {
-			this.last_error = error instanceof Error ? error.message : String(error)
+			this.last_error = error_message(error)
 			// a trashed workspace that the purge refused shows up in the trash
 			notify_cloud_workspace_trash_changed(workspace_id)
 			return
@@ -1014,7 +1015,7 @@ const cloud: CloudStore = {
 		try {
 			pub = await get_published_workspace(require_supabase(), username, slug)
 		} catch (error) {
-			this.last_error = error instanceof Error ? error.message : String(error)
+			this.last_error = error_message(error)
 			return false
 		}
 		if (!pub) {
@@ -1047,7 +1048,7 @@ const cloud: CloudStore = {
 		if (!this.workspaces.length) await this.fetch_workspaces()
 		const item = this.workspaces.find(ws => ws.id === workspace_id)
 		if (!item) {
-			this.last_error = 'This workspace is not available for this account'
+			this.last_error = t('cloud_errors.workspace_unavailable')
 			return
 		}
 		await this.open(item)
@@ -1062,14 +1063,14 @@ const cloud: CloudStore = {
 			workspace_id = await fork_workspace(require_supabase(), view.workspace_id, backend_url)
 		} catch (error) {
 			if (!open_quota_wall_from_error(error)) {
-				this.last_error = error instanceof Error ? error.message : String(error)
+				this.last_error = error_message(error)
 			}
 			return false
 		}
 		await this.fetch_workspaces()
 		const item = this.workspaces.find(ws => ws.id === workspace_id)
 		if (!item) {
-			this.last_error = 'The forked workspace is not available'
+			this.last_error = t('cloud_errors.fork_unavailable')
 			return false
 		}
 		// open() resets publication_view; keep the counter honest for the
@@ -1095,7 +1096,7 @@ const cloud: CloudStore = {
 				can_edit_any: this.user?.id === profile.id,
 			}
 		} catch (error) {
-			this.last_error = error instanceof Error ? error.message : String(error)
+			this.last_error = error_message(error)
 		}
 	},
 
@@ -1114,7 +1115,7 @@ const cloud: CloudStore = {
 			this.hub_total = page.total
 		} catch (error) {
 			if (gen !== hub_gen) return
-			this.last_error = error instanceof Error ? error.message : String(error)
+			this.last_error = error_message(error)
 		} finally {
 			if (gen === hub_gen) this.hub_loading = false
 		}
@@ -1134,7 +1135,7 @@ const cloud: CloudStore = {
 			this.hub_authors_total = page.total
 		} catch (error) {
 			if (gen !== hub_authors_gen) return
-			this.last_error = error instanceof Error ? error.message : String(error)
+			this.last_error = error_message(error)
 		} finally {
 			if (gen === hub_authors_gen) this.hub_authors_loading = false
 		}
@@ -1154,7 +1155,7 @@ const cloud: CloudStore = {
 			this.hub_tags_total = page.total
 		} catch (error) {
 			if (gen !== hub_tags_gen) return
-			this.last_error = error instanceof Error ? error.message : String(error)
+			this.last_error = error_message(error)
 		} finally {
 			if (gen === hub_tags_gen) this.hub_tags_loading = false
 		}
@@ -1175,7 +1176,7 @@ const cloud: CloudStore = {
 		try {
 			this.my_profile = await get_my_profile(require_supabase())
 		} catch (error) {
-			this.last_error = cloud_failure_message(error, CLOUD_UNAVAILABLE)
+			this.last_error = cloud_failure_message(error, cloud_unavailable())
 		}
 	},
 
@@ -1196,7 +1197,7 @@ const cloud: CloudStore = {
 			this.billing = billing
 			this.owner_usage = usage
 		} catch (error) {
-			this.last_error = cloud_failure_message(error, CLOUD_UNAVAILABLE)
+			this.last_error = cloud_failure_message(error, cloud_unavailable())
 		} finally {
 			this.plan_loading = false
 		}
@@ -1249,7 +1250,7 @@ const cloud: CloudStore = {
 				next.splice(Math.min(index, next.length), 0, entry)
 				this.workspaces = next
 			}
-			this.last_error = error instanceof Error ? error.message : String(error)
+			this.last_error = error_message(error)
 			return
 		}
 		notify_cloud_workspace_trash_changed(workspace_id)
@@ -1268,7 +1269,7 @@ const cloud: CloudStore = {
 		try {
 			await restore_workspace(require_supabase(), workspace_id)
 		} catch (error) {
-			this.last_error = error instanceof Error ? error.message : String(error)
+			this.last_error = error_message(error)
 			return false
 		}
 		// Back from the trash: the list shows it again even while the trash's own read is still out
@@ -1284,7 +1285,7 @@ const cloud: CloudStore = {
 			notify_cloud_workspace_trash_changed(workspace_id)
 			return true
 		} catch (error) {
-			this.last_error = error instanceof Error ? error.message : String(error)
+			this.last_error = error_message(error)
 			return false
 		}
 	},
@@ -1293,7 +1294,7 @@ const cloud: CloudStore = {
 		try {
 			return await list_trashed_workspaces(require_supabase())
 		} catch (error) {
-			this.last_error = error instanceof Error ? error.message : String(error)
+			this.last_error = error_message(error)
 			return []
 		}
 	},
@@ -1302,7 +1303,7 @@ const cloud: CloudStore = {
 		try {
 			return await list_trash(require_supabase(), workspace_id)
 		} catch (error) {
-			this.last_error = error instanceof Error ? error.message : String(error)
+			this.last_error = error_message(error)
 			return []
 		}
 	},
@@ -1311,7 +1312,7 @@ const cloud: CloudStore = {
 		try {
 			return await workspace_usage(require_supabase(), workspace_id)
 		} catch (error) {
-			this.last_error = error instanceof Error ? error.message : String(error)
+			this.last_error = error_message(error)
 			return null
 		}
 	},
@@ -1320,7 +1321,7 @@ const cloud: CloudStore = {
 		try {
 			await restore_entry(require_supabase(), workspace_id, path)
 		} catch (error) {
-			this.last_error = error instanceof Error ? error.message : String(error)
+			this.last_error = error_message(error)
 			return false
 		}
 		const ws = store.workspace
@@ -1335,7 +1336,7 @@ const cloud: CloudStore = {
 		try {
 			await restore_entry_id(require_supabase(), entry_id)
 		} catch (error) {
-			this.last_error = error instanceof Error ? error.message : String(error)
+			this.last_error = error_message(error)
 			return false
 		}
 		const ws = store.workspace
@@ -1348,7 +1349,7 @@ const cloud: CloudStore = {
 		try {
 			await trash_entry_id(require_supabase(), entry_id)
 		} catch (error) {
-			this.last_error = error instanceof Error ? error.message : String(error)
+			this.last_error = error_message(error)
 			return false
 		}
 		const ws = store.workspace
@@ -1361,7 +1362,7 @@ const cloud: CloudStore = {
 			await purge_entry(require_supabase(), workspace_id, path)
 			return true
 		} catch (error) {
-			this.last_error = error instanceof Error ? error.message : String(error)
+			this.last_error = error_message(error)
 			return false
 		}
 	},
@@ -1371,7 +1372,7 @@ const cloud: CloudStore = {
 			await purge_trash(require_supabase(), workspace_id)
 			return true
 		} catch (error) {
-			this.last_error = error instanceof Error ? error.message : String(error)
+			this.last_error = error_message(error)
 			return false
 		}
 	},
@@ -1380,7 +1381,7 @@ const cloud: CloudStore = {
 		try {
 			return await list_workspace_members(require_supabase(), workspace_id)
 		} catch (error) {
-			this.last_error = error instanceof Error ? error.message : String(error)
+			this.last_error = error_message(error)
 			return []
 		}
 	},
@@ -1391,7 +1392,7 @@ const cloud: CloudStore = {
 		try {
 			const token = (await require_supabase().auth.getSession()).data.session?.access_token
 			if (!token) {
-				this.last_error = 'Not signed in'
+				this.last_error = t('cloud_errors.not_signed_in')
 				return false
 			}
 			const response = await fetch(`${backend_url}/workspace/invite`, {
@@ -1405,12 +1406,12 @@ const cloud: CloudStore = {
 			})
 			const body = (await response.json().catch(() => null)) as { error?: unknown; status?: unknown } | null
 			if (!response.ok) {
-				this.last_error = typeof body?.error === 'string' ? body.error : 'Could not add member'
+				this.last_error = typeof body?.error === 'string' ? body.error : t('invite_errors.add_failed')
 				return false
 			}
 			return body?.status === 'pending' ? 'pending' : 'member'
 		} catch (error) {
-			this.last_error = error instanceof Error ? error.message : String(error)
+			this.last_error = error_message(error)
 			return false
 		}
 	},
@@ -1424,12 +1425,12 @@ const cloud: CloudStore = {
 				.gt('expires_at', new Date().toISOString())
 				.order('created_at')
 			if (error) {
-				this.last_error = error.message
+				this.last_error = auth_error_message(error)
 				return []
 			}
 			return (data ?? []) as WorkspaceInvite[]
 		} catch (error) {
-			this.last_error = error instanceof Error ? error.message : String(error)
+			this.last_error = error_message(error)
 			return []
 		}
 	},
@@ -1444,7 +1445,7 @@ const cloud: CloudStore = {
 			.eq('workspace_id', workspace_id)
 			.eq('user_id', user_id)
 		if (error) {
-			this.last_error = error.message
+			this.last_error = auth_error_message(error)
 			return false
 		}
 		if (store.workspace?.type === 'cloud' && store.workspace.uid === workspace_id) {
@@ -1461,7 +1462,7 @@ const cloud: CloudStore = {
 			.eq('workspace_id', workspace_id)
 			.eq('user_id', user_id)
 		if (error) {
-			this.last_error = error.message
+			this.last_error = auth_error_message(error)
 			return false
 		}
 		return true
@@ -1475,7 +1476,7 @@ const cloud: CloudStore = {
 			.eq('workspace_id', workspace_id)
 			.eq('email', email)
 		if (error) {
-			this.last_error = error.message
+			this.last_error = auth_error_message(error)
 			return false
 		}
 		return true
@@ -1489,7 +1490,7 @@ const cloud: CloudStore = {
 			.eq('workspace_id', workspace_id)
 			.eq('email', email)
 		if (error) {
-			this.last_error = error.message
+			this.last_error = auth_error_message(error)
 			return false
 		}
 		return true
@@ -1516,7 +1517,7 @@ const cloud: CloudStore = {
 				token,
 				preview: null,
 				loading: false,
-				error: 'This invitation is no longer valid',
+				error: t('invite_errors.invalid'),
 			}
 		} catch {
 			if (!this.invite_view || this.invite_view.token !== token) return
@@ -1524,7 +1525,7 @@ const cloud: CloudStore = {
 				token,
 				preview: null,
 				loading: false,
-				error: 'This invitation is no longer valid',
+				error: t('invite_errors.invalid'),
 			}
 		}
 	},
@@ -1540,7 +1541,7 @@ const cloud: CloudStore = {
 				this.invite_view = {
 					...this.invite_view,
 					loading: false,
-					error: 'Sign in with the email this invite was sent to',
+					error: t('invite_errors.wrong_email'),
 				}
 			}
 			return false
@@ -1552,7 +1553,7 @@ const cloud: CloudStore = {
 					token: view.token,
 					preview: null,
 					loading: false,
-					error: 'This invitation is no longer valid',
+					error: t('invite_errors.invalid'),
 				}
 			}
 			return false
@@ -1590,7 +1591,7 @@ const cloud: CloudStore = {
 				this.invite_view = {
 					...this.invite_view,
 					loading: false,
-					error: 'Sign in with the email this invite was sent to',
+					error: t('invite_errors.wrong_email'),
 				}
 			}
 			return false
@@ -1720,7 +1721,7 @@ const cloud: CloudStore = {
 			.eq('id', workspace_id)
 			.maybeSingle()
 		if (error) {
-			this.last_error = error.message
+			this.last_error = auth_error_message(error)
 			return null
 		}
 		type Row = {
@@ -1749,7 +1750,7 @@ const cloud: CloudStore = {
 			await report_hub_listing(require_supabase(), workspace_id, reason)
 			return true
 		} catch (error) {
-			this.last_error = error instanceof Error ? error.message : String(error)
+			this.last_error = error_message(error)
 			return false
 		}
 	},
@@ -1770,7 +1771,7 @@ const cloud: CloudStore = {
 			return true
 		} catch (error) {
 			if (!open_quota_wall_from_error(error)) {
-				this.last_error = error instanceof Error ? error.message : String(error)
+				this.last_error = error_message(error)
 			}
 			return false
 		}
@@ -1811,7 +1812,7 @@ const cloud: CloudStore = {
 			return true
 		} catch (error) {
 			if (!open_quota_wall_from_error(error)) {
-				this.last_error = error instanceof Error ? error.message : String(error)
+				this.last_error = error_message(error)
 			}
 			return false
 		}
@@ -1835,7 +1836,7 @@ const cloud: CloudStore = {
 			}
 			return true
 		} catch (error) {
-			this.last_error = error instanceof Error ? error.message : String(error)
+			this.last_error = error_message(error)
 			return false
 		}
 	},
@@ -1843,10 +1844,10 @@ const cloud: CloudStore = {
 
 /** Postgres unique/check violations → messages the profile dialog can show */
 function translate_profile_error(error: unknown): string {
-	const message = cloud_failure_message(error, CLOUD_UNAVAILABLE)
-	if (message === CLOUD_UNAVAILABLE) return message
-	if (message.includes('duplicate key')) return 'username is taken'
-	if (message.includes('violates check constraint')) return 'invalid username format'
+	const message = cloud_failure_message(error, cloud_unavailable())
+	if (message === cloud_unavailable()) return message
+	if (message.includes('duplicate key')) return t('cloud_errors.username_taken')
+	if (message.includes('violates check constraint')) return t('cloud_errors.username_invalid')
 	return message
 }
 

@@ -1,4 +1,5 @@
 import type { WorkspaceStore } from '@/domain/Store'
+import { t } from '@/i18n'
 import type { FolderContainerWidgetChild, Position, Size } from '@/domain/Widget'
 import { get_media_kind } from '@/services/board/media'
 import { resolve_unique_filename } from '@/services/naming/uniqueName'
@@ -180,7 +181,7 @@ export async function add_summary_note(
 	tx?: HistoryTx,
 ): Promise<void> {
 	const note_id = await workspace.create_note(folder_id, position ?? undefined, { tx })
-	if (!note_id) throw new Error('The note could not be created')
+	if (!note_id) throw new Error(t('app_errors.note_not_created'))
 	await workspace.save_note_content(note_id, `${untrusted_markdown(strip_think(text)).trim()}\n`, { tx, before: '' })
 	// The new note's card holds the empty text it was born with: it reads the summary again
 	workspace.content_caches.notes.invalidate(note_id)
