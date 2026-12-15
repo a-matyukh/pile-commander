@@ -4240,6 +4240,7 @@ create or replace function private.ai_default_free_cap()
 returns bigint
 language sql
 immutable
+set search_path = public, extensions
 as $$ select 100000::bigint $$;
 
 create or replace function private.ai_reserve(p_owner uuid, p_request uuid, p_credits bigint)
