@@ -449,6 +449,16 @@ create table public.billing_accounts (
     -- when the billing adapter read the state it applied last: an older read
     -- never overwrites a newer one (public.apply_billing_state)
     billing_synced_at timestamptz,
+    -- AI credits (pile-commander-product «Разработка/ИИ — кредиты»): how this
+    -- account pays for "Pile Commander AI". retail = with the markup, from the
+    -- wallet; cost = from the wallet at cost price, no markup; free = on the
+    -- product, nothing taken, only the ledger. Set by hand (service role) —
+    -- never by the client, never by a build: the proxy reads it per request
+    ai_access text not null default 'retail'
+        check (ai_access in ('retail', 'cost', 'free')),
+    -- credits a `free` account may use per UTC month (null = the default in
+    -- private.ai_reserve): a stolen session cannot drain more than this
+    ai_month_cap_credits bigint check (ai_month_cap_credits is null or ai_month_cap_credits > 0),
     updated_at timestamptz not null default now()
 );
 
@@ -546,6 +556,65 @@ create table public.billing_events (
     received_at timestamptz not null default now(),
     payload jsonb not null default '{}'
 );
+
+-- ----------------------------------------------------------------------------
+-- AI credits. 1 credit = $0.001 at the retail price. ai_wallets holds two
+-- balances: the plan's monthly allowance (replaced, not added, at each
+-- period, and worth nothing after plan_credits_until) and bought packs
+-- (never expire). A request takes from the plan first. ai_ledger is the
+-- journal the settings page shows and the proxy's trail: every grant,
+-- refund and spend, with the model, tokens and the provider cost. Clients
+-- read their own rows; every write goes through the ai_* functions (service
+-- role only). private.ai_requests holds what an open request has taken until
+-- it settles (private.ai_release_stale gives back what a lost one held)
+-- ----------------------------------------------------------------------------
+create table public.ai_wallets (
+    owner_id uuid primary key references auth.users (id) on delete cascade,
+    plan_credits bigint not null default 0 check (plan_credits >= 0),
+    plan_credits_until timestamptz,
+    pack_credits bigint not null default 0 check (pack_credits >= 0),
+    updated_at timestamptz not null default now()
+);
+
+create table public.ai_ledger (
+    id bigint generated always as identity primary key,
+    owner_id uuid not null references auth.users (id) on delete cascade,
+    kind text not null check (kind in (
+        'plan_grant', 'pack_grant', 'pack_refund', 'spend', 'free_use', 'adjust'
+    )),
+    -- what moved in each balance (a spend is negative; free_use moves none)
+    plan_delta bigint not null default 0,
+    pack_delta bigint not null default 0,
+    -- what the request was worth in credits: a spend's charge, and the
+    -- measure a free account's monthly cap counts
+    credits bigint not null default 0 check (credits >= 0),
+    -- idempotency for grants and refunds: the MoR's order id, or the
+    -- subscription and its period
+    ref text check (ref is null or char_length(ref) <= 200),
+    request_id uuid,
+    model text check (model is null or char_length(model) <= 200),
+    tokens_in int check (tokens_in is null or tokens_in >= 0),
+    tokens_out int check (tokens_out is null or tokens_out >= 0),
+    -- what the provider charged, in millionths of a dollar
+    cost_micros bigint check (cost_micros is null or cost_micros >= 0),
+    created_at timestamptz not null default now()
+);
+
+create index ai_ledger_owner_created_idx on public.ai_ledger (owner_id, created_at desc);
+create unique index ai_ledger_kind_ref_idx on public.ai_ledger (kind, ref) where ref is not null;
+
+create table private.ai_requests (
+    request_id uuid primary key,
+    owner_id uuid not null references auth.users (id) on delete cascade,
+    access text not null check (access in ('retail', 'cost', 'free')),
+    plan_held bigint not null default 0 check (plan_held >= 0),
+    pack_held bigint not null default 0 check (pack_held >= 0),
+    status text not null default 'open' check (status in ('open', 'settled', 'released')),
+    created_at timestamptz not null default now()
+);
+
+create index ai_requests_owner_idx on private.ai_requests (owner_id);
+create index ai_requests_open_idx on private.ai_requests (created_at) where status = 'open';
 
 -- ----------------------------------------------------------------------------
 -- feedback: landing /feedback form. Service-role writes only (POST /feedback).
@@ -2156,6 +2225,9 @@ alter table public.quota_wall_events enable row level security;
 alter table public.bridge_events enable row level security;
 alter table public.sync_devices enable row level security;
 alter table public.billing_events enable row level security;
+alter table public.ai_wallets enable row level security;
+alter table public.ai_ledger enable row level security;
+alter table private.ai_requests enable row level security;
 alter table public.feedback enable row level security;
 alter table public.egress_daily enable row level security;
 alter table public.download_daily enable row level security;
@@ -2234,6 +2306,13 @@ create policy profiles_update on public.profiles
 -- come from handle_new_user (security definer); plan changes later from
 -- service_role. No client writes — otherwise Free is bypassed.
 create policy billing_accounts_select on public.billing_accounts
+    for select using (owner_id = (select auth.uid()));
+
+-- AI credits: the owner reads their wallet and journal; nothing else
+create policy ai_wallets_select on public.ai_wallets
+    for select using (owner_id = (select auth.uid()));
+
+create policy ai_ledger_select on public.ai_ledger
     for select using (owner_id = (select auth.uid()));
 
 create policy quota_wall_events_select on public.quota_wall_events
@@ -2914,6 +2993,14 @@ select cron.schedule(
     $$select private.mark_over_limit()$$
 );
 
+-- an AI request the proxy never settled gives back what it held
+-- (private.ai_release_stale, rpc.sql); settled rows go after a week
+select cron.schedule(
+    'ai-requests-release',
+    '*/10 * * * *',
+    $$select private.ai_release_stale()$$
+);
+
 -- a released username is free for anyone after 90 days
 select cron.schedule(
     'released-usernames-prune',
@@ -3004,6 +3091,15 @@ grant select, delete on public.sync_devices to authenticated;
 grant insert (owner_id, workspace_id, device_id) on public.sync_devices to authenticated;
 grant update (last_pass_at) on public.sync_devices to authenticated;
 grant select, insert on public.billing_events to service_role;
+-- AI credits: clients read their own rows; writes only through the ai_*
+-- functions (security definer), which the service role calls
+revoke all on public.ai_wallets from public, anon, authenticated;
+grant select on public.ai_wallets to authenticated;
+grant select on public.ai_wallets to service_role;
+revoke all on public.ai_ledger from public, anon, authenticated;
+grant select on public.ai_ledger to authenticated;
+grant select on public.ai_ledger to service_role;
+revoke all on private.ai_requests from public, anon, authenticated;
 
 -- feedback: no client grants; RLS with no policies is the backstop if the
 -- project toggle exposes new tables to anon/authenticated. The backend
