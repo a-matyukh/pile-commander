@@ -3,24 +3,25 @@ import { explorer_language, type ExplorerLanguage } from '@/store/explorer/langu
 import { ru } from './ru'
 import { en } from './en'
 import { es } from './es'
+import { de } from './de'
 
 /**
  * All Explorer strings live in one dictionary per language. `t()` reads the
  * current language, so templates update when it changes.
  */
-const DICTIONARIES = { ru, en, es }
+const DICTIONARIES = { ru, en, es, de }
 
 export type Locale = keyof typeof DICTIONARIES
 
 export function resolve_locale(language: ExplorerLanguage, navigator_language: string): Locale {
 	if (language !== 'system') return language
 	const base = navigator_language.toLowerCase().split('-')[0]
-	return base === 'ru' || base === 'es' ? base : 'en'
+	return base === 'ru' || base === 'es' || base === 'de' ? base : 'en'
 }
 
-/** How the language writes dates, numbers and money: "ru-RU", "en-US", "es" */
+/** How the language writes dates, numbers and money: "ru-RU", "en-US", "es", "de-DE" */
 export function intl_locale(lang: Locale = locale.value): string {
-	return lang === 'ru' ? 'ru-RU' : lang === 'es' ? 'es' : 'en-US'
+	return lang === 'ru' ? 'ru-RU' : lang === 'es' ? 'es' : lang === 'de' ? 'de-DE' : 'en-US'
 }
 
 /** A text written per language (the changelog): English where this language
@@ -47,7 +48,7 @@ export function t(key: string, params?: Record<string, string | number>): string
 export function plural_form(n: number): 'one' | 'few' | 'many' {
 	const mod10 = n % 10
 	const mod100 = n % 100
-	// English and Spanish have two forms; Russian three
+	// English, Spanish and German have two forms; Russian three
 	if (locale.value !== 'ru') return n === 1 ? 'one' : 'many'
 	return mod10 === 1 && mod100 !== 11 ? 'one' : mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20) ? 'few' : 'many'
 }

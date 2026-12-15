@@ -16,6 +16,7 @@ import AiSettingsSection from '@/ui/ai/AiSettingsSection.vue'
 import { AGENT_LOGO } from '@/ui/ai/agentLogos'
 import Button from '@/ui/kit/Button.vue'
 import Segmented from '@/ui/kit/Segmented.vue'
+import Select from '@/ui/kit/Select.vue'
 import Switch from '@/ui/kit/Switch.vue'
 import TextField from '@/ui/kit/TextField.vue'
 import SettingRow from './SettingRow.vue'
@@ -145,14 +146,17 @@ function submit_hidden_path() {
 			<div class="sh">{{ t('settings.interface') }}</div>
 			<div class="card">
 				<SettingRow :title="t('settings.language')" :description="t('settings.language_d')">
-					<Segmented
+					<!-- A list, not a segmented control: the languages keep coming.
+					     Each language is named in itself -->
+					<Select
 						v-model="explorer_language"
-						class="seg-row"
+						:width="180"
 						:options="[
 							{ value: 'system', label: t('settings.language_system') },
-							{ value: 'ru', label: 'Русский' },
 							{ value: 'en', label: 'English' },
+							{ value: 'de', label: 'Deutsch' },
 							{ value: 'es', label: 'Español' },
+							{ value: 'ru', label: 'Русский' },
 						]"
 					/>
 				</SettingRow>
