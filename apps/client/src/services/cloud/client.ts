@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
 import { note_auth_event, note_landing_url } from './passwordRecovery'
 import { t } from '@/i18n'
-import { plain_failure } from '@/services/errorText'
+import { describe_failure } from '@/services/errorText'
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -101,11 +101,11 @@ export function is_offline_error(error: unknown): boolean {
 /** Offline failures become `offline_message`; anything else keeps its text. */
 export function cloud_failure_message(error: unknown, offline_message: string): string {
 	if (is_offline_error(error)) return offline_message
-	if (error instanceof Error && error.message) return plain_failure(error.message)
-	if (typeof error === 'string' && error) return plain_failure(error)
+	if (error instanceof Error && error.message) return describe_failure(error)
+	if (typeof error === 'string' && error) return describe_failure(error)
 	if (error && typeof error === 'object' && 'message' in error) {
 		const message = (error as { message: unknown }).message
-		if (typeof message === 'string' && message) return plain_failure(message)
+		if (typeof message === 'string' && message) return describe_failure(message)
 	}
 	return offline_message
 }
