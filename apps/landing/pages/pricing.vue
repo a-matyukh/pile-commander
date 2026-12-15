@@ -46,7 +46,8 @@ const everyPlan = computed(() => [
 ]);
 
 const locale = useLocale();
-/** A size as the page's language writes it: "100 МБ" in Russian */
+/** A size as the page's language writes it: "100 МБ" in Russian (Spanish
+ *  writes MB as English does) */
 const size = (value: string) =>
   locale.value === "ru" ? value.replace("MB", "МБ").replace("GB", "ГБ").replace("TB", "ТБ") : value;
 

@@ -10,8 +10,8 @@ useSeoMeta({
 })
 </script>
 
-<!-- The text itself is components/legal/TermsEn.vue and TermsRu.vue:
-     change both together -->
+<!-- The text itself is components/legal/TermsEn.vue, TermsRu.vue and
+     TermsEs.vue: change them together -->
 <template>
   <LegalArticle
     :title="t.legal.termsTitle"
@@ -19,6 +19,7 @@ useSeoMeta({
     binding
   >
     <LegalTermsRu v-if="locale === 'ru'" />
+    <LegalTermsEs v-else-if="locale === 'es'" />
     <LegalTermsEn v-else />
   </LegalArticle>
 </template>

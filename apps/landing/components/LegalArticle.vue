@@ -16,7 +16,7 @@ const props = defineProps<{
 const t = useT()
 const locale = useLocale()
 const updated = computed(() =>
-  new Date(`${props.updated}T12:00:00Z`).toLocaleDateString(locale.value === "ru" ? "ru-RU" : "en-GB", {
+  new Date(`${props.updated}T12:00:00Z`).toLocaleDateString(BCP47[locale.value], {
     day: "numeric",
     month: "long",
     year: "numeric",

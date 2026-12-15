@@ -10,8 +10,8 @@ useSeoMeta({
 })
 </script>
 
-<!-- The text itself is components/legal/PrivacyEn.vue and PrivacyRu.vue:
-     change both together -->
+<!-- The text itself is components/legal/PrivacyEn.vue, PrivacyRu.vue and
+     PrivacyEs.vue: change them together -->
 <template>
   <LegalArticle
     :title="t.legal.privacyTitle"
@@ -20,6 +20,7 @@ useSeoMeta({
     :note="t.legal.privacyNote"
   >
     <LegalPrivacyRu v-if="locale === 'ru'" />
+    <LegalPrivacyEs v-else-if="locale === 'es'" />
     <LegalPrivacyEn v-else />
   </LegalArticle>
 </template>

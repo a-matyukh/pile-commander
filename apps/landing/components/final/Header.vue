@@ -217,17 +217,18 @@ const external = { target: "_blank", rel: "noopener noreferrer" };
   }
 }
 
-/* Russian: the tagline is about a third longer, so beside the icon it
-   takes two lines, the name and "Файловый менеджер." over "Пространство
-   для творчества.", as tall as the icon: the same row as the English one */
+/* Other languages: the tagline is longer than the English one, so beside
+   the icon it takes two lines, the name and "File manager." over "Creative
+   space." in that language, as tall as the icon: the same row as the
+   English one */
 @media (min-width: 1240px) {
-  .tag:lang(ru) {
+  .tag:not(:lang(en)) {
     --lf-tag-size: clamp(1.375rem, 1.9vw, 1.6rem);
     margin-top: calc(1.75rem - var(--lf-tag-size) * 1.1);
     line-height: 1.1;
   }
 
-  .tag:lang(ru) .em {
+  .tag:not(:lang(en)) .em {
     display: block;
   }
 }
