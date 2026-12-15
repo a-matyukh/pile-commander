@@ -107,7 +107,7 @@ describe('AI credits on the cards', () => {
 	test('once Pile Commander AI is open, each paid card names its monthly credits first; Free does not', () => {
 		const cards = plan_cards(input({ ai_credits: true }))
 		const pro = cards.find(card => card.plan === 'pro')!
-		expect(pro.feats[0]).toBe('4,500 AI credits a month ≈ 560 AI actions')
+		expect(pro.feats[0]).toBe('4,500 AI credits a month ≈ 1,120 AI actions')
 		expect(cards.find(card => card.plan === 'free')!.feats.some(f => f.includes('AI credits'))).toBe(false)
 		expect(plan_cards(input()).find(card => card.plan === 'pro')!.feats.some(f => f.includes('AI credits'))).toBe(false)
 	})

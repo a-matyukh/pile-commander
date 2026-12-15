@@ -37,6 +37,8 @@ const ai_deps: AiDeps = {
 	ai: env.ai,
 	store: env.ai.measure ? measure_ai_store() : service ? supabase_ai_store(service) : null,
 	user_of: async (req) => {
+		// measuring on a local backend: no account, no wallet (never set AI_MEASURE on a server)
+		if (env.ai.measure) return "measure";
 		const token = bearer_token(req);
 		return (await require_user(user_client(env, token), token)).id;
 	},
@@ -194,6 +196,7 @@ const server = Bun.serve({
 });
 
 console.log(`Listening on http://localhost:${server.port}`);
+if (env.ai.measure) console.warn("[ai-measure] AI_MEASURE=on: /ai/v1 takes requests without an account and charges nothing. A local backend only");
 
 const gc = env.background_workers && service ? start_gc_worker(env, s3, service) : null;
 const deriv = env.background_workers && service ? start_derivative_worker(env, s3, service) : null;

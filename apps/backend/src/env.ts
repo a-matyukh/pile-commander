@@ -72,7 +72,7 @@ export type AiEnv = {
 	max_tokens: number;
 	/** AI_REASONING_EFFORT: sent to the provider; `none` answers without thinking first. Empty → not sent */
 	reasoning_effort: string | null;
-	/** AI_MEASURE=on: no wallet, every request goes through and its cost is printed (a local backend only) */
+	/** AI_MEASURE=on: no account and no wallet, every request goes through and its cost is printed (a local backend only, never a server) */
 	measure: boolean;
 };
 
@@ -89,7 +89,8 @@ export function ai_env(source: Record<string, string | undefined> = process.env)
 		price_in_per_m: number_or("AI_PRICE_IN_PER_M", 0.3),
 		price_out_per_m: number_or("AI_PRICE_OUT_PER_M", 1.2),
 		markup: number_or("AI_MARKUP", 5),
-		max_tokens: Math.floor(number_or("AI_MAX_TOKENS", 4000)),
+		// the longest answer measured on real folders was ~370 tokens (2026-12-16)
+		max_tokens: Math.floor(number_or("AI_MAX_TOKENS", 1500)),
 		reasoning_effort: effort === undefined ? "none" : effort.trim() || null,
 		measure: source.AI_MEASURE?.trim() === "on",
 	};

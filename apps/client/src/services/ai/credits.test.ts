@@ -14,8 +14,8 @@ describe('ai credits', () => {
 	})
 
 	test('credits become actions, rounded down', () => {
-		expect(actions_for(4500)).toBe(562)
-		expect(actions_for(7)).toBe(0)
+		expect(actions_for(4500)).toBe(1125)
+		expect(actions_for(3)).toBe(0)
 		expect(actions_for(-3)).toBe(0)
 	})
 

@@ -28,8 +28,8 @@ function session(): Storage | null {
 	}
 }
 
-function parse(base_url: string): URL {
-	const check = check_base_url(base_url, { web: true })
+function parse(base_url: string, web = true): URL {
+	const check = check_base_url(base_url, { web })
 	if (!check.ok) throw new AiError({ kind: 'invalid_url', status: null, message: check.message })
 	return check.url
 }
@@ -107,10 +107,14 @@ function fetch_error(error: unknown): unknown {
  * gives for the address: the provider key of this tab (web_transport), or
  * the session for Pile Commander AI (pileTransport.ts)
  */
-export function fetch_transport(key_of: (url: URL) => Promise<string | null>): Pick<AiTransport, 'list_models' | 'chat'> {
+export function fetch_transport(
+	key_of: (url: URL) => Promise<string | null>,
+	/** the browser's rule (https only) for a provider; our own backend may be http when it runs locally */
+	address: { web: boolean } = { web: true },
+): Pick<AiTransport, 'list_models' | 'chat'> {
 	return {
 	async list_models(base_url) {
-		const url = parse(base_url)
+		const url = parse(base_url, address.web)
 		const key = await key_of(url)
 		let response: Response
 		try {
@@ -135,7 +139,7 @@ export function fetch_transport(key_of: (url: URL) => Promise<string | null>): P
 	},
 
 	async chat(base_url: string, request: ChatRequest, options: StreamOptions = {}): Promise<ChatResult> {
-		const url = parse(base_url)
+		const url = parse(base_url, address.web)
 		const key = await key_of(url)
 		const { signal } = options
 		if (signal?.aborted) throw signal.reason

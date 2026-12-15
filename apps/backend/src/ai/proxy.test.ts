@@ -148,6 +148,32 @@ describe("POST /ai/v1/chat/completions", () => {
 		);
 	});
 
+	test("a wallet that cannot cover the longest answer gets a shorter one that fits", async () => {
+		const seen: Recorded = { reserves: [], settles: [], upstream: [] };
+		const base = deps().deps;
+		let calls = 0;
+		const d: AiDeps = {
+			...base,
+			store: {
+				async reserve(owner, request_id, credits) {
+					seen.reserves.push({ owner, request_id, credits });
+					calls += 1;
+					return calls === 1 ? { ok: false, reason: "insufficient", available: 4 } : { ok: true, access: "retail" };
+				},
+				async settle() {},
+			},
+			fetch: (async (url: string, init: RequestInit) => {
+				seen.upstream.push({ url, body: JSON.parse(String(init.body)), auth: null });
+				return Response.json({ choices: [{ message: { content: "ok" } }], usage: { prompt_tokens: 10, completion_tokens: 5 } });
+			}) as unknown as typeof fetch,
+		};
+		await handle_ai_chat(d, chat(HELLO));
+		const fitted = seen.upstream[0].body.max_tokens as number;
+		expect(fitted).toBeLessThan(AI.max_tokens);
+		expect(fitted).toBeGreaterThanOrEqual(256);
+		expect(seen.reserves[1].credits).toBeLessThanOrEqual(4);
+	});
+
 	test("an empty wallet is refused before anything is sent", async () => {
 		const { deps: d, seen } = deps({ reserve: { ok: false, reason: "insufficient", available: 3 } });
 		const err = await refused(handle_ai_chat(d, chat(HELLO)));

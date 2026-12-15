@@ -5,8 +5,13 @@
  * The app only reads the wallet and turns credits into "≈ N actions".
  */
 
-/** what a typical action costs at the retail price: ~3 000 tokens in, ~500 out */
-export const CREDITS_PER_ACTION = 8
+/**
+ * What an action costs at the retail price, rounded up: measured on real
+ * folders on 2026-12-16 a folder action (summary, sort, ideas) took 2–5
+ * credits, about 3 as a rule, and a name 1. A large folder with many images
+ * can take ~20; the "≈ N actions" a person sees errs on the safe side
+ */
+export const CREDITS_PER_ACTION = 4
 
 /** each paid plan's monthly allowance (private.ai_plan_credits) */
 export const PLAN_CREDITS: Record<string, number> = { pro: 4500, studio: 7000, max: 11500, ultra: 18000 }

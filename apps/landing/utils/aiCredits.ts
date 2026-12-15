@@ -11,4 +11,4 @@ export const AI_CREDITS_OPEN = false;
 export const AI_PLAN_CREDITS = { pro: 4500, studio: 7000, max: 11500, ultra: 18000 } as const;
 
 /** Credits a typical action costs (apps/client/src/services/ai/credits.ts) */
-export const CREDITS_PER_ACTION = 8;
+export const CREDITS_PER_ACTION = 4;

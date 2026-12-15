@@ -1221,7 +1221,7 @@ export const en: typeof ru = {
 		pile_no_key: 'Pile Commander AI needs no key.',
 	},
 	pile_ai: {
-		intro: 'AI actions run on our model, paid in credits. One action is about 8 credits; nothing changes without your OK.',
+		intro: 'AI actions run on our model, paid in credits. One action is about 3 credits; nothing changes without your OK.',
 		sign_in_title: 'Sign in to use Pile Commander AI',
 		sign_in_d: 'Credits belong to your account: the paid plans bring them every month, and packs top them up.',
 		sign_in: 'Sign in',

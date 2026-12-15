@@ -147,6 +147,15 @@ function parse_chat_body(value: unknown): ChatBody {
 	return { messages: messages as ChatMessage[], max_tokens, temperature, stream: body.stream === true };
 }
 
+/** The shortest answer worth asking for when the wallet cannot cover a longer one */
+export const MIN_ANSWER_TOKENS = 256;
+
+/** The longest answer `credits` pay for, at the retail price, after the input */
+export function answer_tokens_for(ai: AiEnv, tokens_in: number, credits: number): number {
+	const micros_left = (credits * MICROS_PER_CREDIT) / ai.markup - tokens_in * ai.price_in_per_m;
+	return Math.max(0, Math.floor(micros_left / ai.price_out_per_m));
+}
+
 /** An upper estimate of the input, before the provider counts it */
 export function estimate_input_tokens(messages: ChatMessage[]): number {
 	let chars = 0;
@@ -207,13 +216,23 @@ export async function handle_ai_chat(deps: AiDeps, req: Request): Promise<Respon
 		throw new ApiError(400, "invalid json");
 	}
 	const body = parse_chat_body(raw);
-	const max_tokens = Math.min(body.max_tokens ?? ai.max_tokens, ai.max_tokens);
+	let max_tokens = Math.min(body.max_tokens ?? ai.max_tokens, ai.max_tokens);
 	const input_estimate = estimate_input_tokens(body.messages);
 
-	const request_id = deps.new_id();
+	let request_id = deps.new_id();
 	// the most this can cost, at the retail price: a cost-price account gets the difference back
-	const hold = price_usage(ai, input_estimate, max_tokens, "retail").credits;
-	const reserved = await store.reserve(owner, request_id, hold);
+	let reserved = await store.reserve(owner, request_id, price_usage(ai, input_estimate, max_tokens, "retail").credits);
+	// Less in the wallet than the longest answer would cost: a shorter answer
+	// that fits the balance, rather than a refusal (most answers are a few
+	// hundred tokens). Below MIN_ANSWER_TOKENS it is refused
+	if (!reserved.ok && reserved.reason === "insufficient" && (reserved.available ?? 0) > 0) {
+		const fits = answer_tokens_for(ai, input_estimate, reserved.available ?? 0);
+		if (fits >= MIN_ANSWER_TOKENS) {
+			max_tokens = Math.min(max_tokens, fits);
+			request_id = deps.new_id();
+			reserved = await store.reserve(owner, request_id, price_usage(ai, input_estimate, max_tokens, "retail").credits);
+		}
+	}
 	if (!reserved.ok) throw refusal(reserved);
 	const access = reserved.access;
 

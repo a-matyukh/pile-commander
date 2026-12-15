@@ -18,7 +18,8 @@ async function session_token(): Promise<string | null> {
 }
 
 export const pile_transport: AiTransport = {
-	...fetch_transport(() => session_token()),
+	// our own backend, not a provider: http is fine when it runs on this computer
+	...fetch_transport(() => session_token(), { web: false }),
 
 	async has_key() {
 		return (await session_token()) !== null

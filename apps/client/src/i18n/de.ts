@@ -1225,7 +1225,7 @@ export const de: typeof ru = {
 		pile_no_key: 'Pile Commander AI braucht keinen Schlüssel.',
 	},
 	pile_ai: {
-		intro: 'KI-Aktionen laufen mit unserem Modell und werden mit Credits bezahlt. Eine Aktion kostet etwa 8 Credits; nichts ändert sich ohne deine Zustimmung.',
+		intro: 'KI-Aktionen laufen mit unserem Modell und werden mit Credits bezahlt. Eine Aktion kostet etwa 3 Credits; nichts ändert sich ohne deine Zustimmung.',
 		sign_in_title: 'Melde dich an, um Pile Commander AI zu nutzen',
 		sign_in_d: 'Credits gehören zu deinem Konto: Bezahltarife bringen sie jeden Monat, Pakete laden das Guthaben auf.',
 		sign_in: 'Anmelden',
