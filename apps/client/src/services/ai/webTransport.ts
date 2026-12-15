@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { check_base_url, key_origin, may_carry_key } from './locality'
 import { error_text, interpret_chunk, SseParser } from './sse'
 import {
@@ -126,7 +127,7 @@ export function fetch_transport(key_of: (url: URL) => Promise<string | null>): P
 			throw new AiError({
 				kind: 'bad_request',
 				status: null,
-				message: 'the address did not answer like an OpenAI-compatible API',
+				message: t('ai_errors.not_openai_answer'),
 			})
 		}
 		const ids = (value.data ?? []).map(model => model.id).filter((id): id is string => typeof id === 'string')
@@ -219,12 +220,12 @@ export const web_transport: AiTransport = {
 	async set_key(base_url, key) {
 		const url = parse(base_url)
 		const trimmed = key.trim()
-		if (!trimmed) throw new AiError({ kind: 'invalid_input', status: null, message: 'the key is empty' })
+		if (!trimmed) throw new AiError({ kind: 'invalid_input', status: null, message: t('ai_errors.key_empty') })
 		if (!may_carry_key(url)) {
-			throw new AiError({ kind: 'invalid_input', status: null, message: 'a key is only sent over https or to this computer' })
+			throw new AiError({ kind: 'invalid_input', status: null, message: t('ai_errors.key_plain') })
 		}
 		const storage = session()
-		if (!storage) throw new AiError({ kind: 'keyring', status: null, message: 'this browser blocks session storage' })
+		if (!storage) throw new AiError({ kind: 'keyring', status: null, message: t('ai_errors.session_storage') })
 		storage.setItem(KEY_PREFIX + key_origin(url), trimmed)
 	},
 

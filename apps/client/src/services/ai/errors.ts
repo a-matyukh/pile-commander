@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { AiError } from './types'
 import { ai_reach } from './locality'
 import { preset_for_url } from './presets'
@@ -63,7 +64,7 @@ export function is_abort_error(error: unknown): boolean {
 	return error instanceof DOMException && error.name === 'AbortError'
 }
 
-/** One sentence the settings panel and the previews can show as is. */
+/** One sentence the settings panel and the previews can show as is, in the interface language. */
 export function explain_ai_error(error: unknown, context: AiErrorContext): string {
 	if (!(error instanceof AiError)) {
 		return error instanceof Error ? error.message : String(error)
@@ -76,70 +77,50 @@ export function explain_ai_error(error: unknown, context: AiErrorContext): strin
 	} catch {
 		reach = null
 	}
-	const model = context.model ? `“${context.model}”` : 'this model'
+	const model = context.model
 
 	if (mentions_image_refusal(error.message)) {
-		return `${context.model ? `The model ${model}` : 'This model'} doesn't accept images. Pick a vision model, e.g. qwen2.5vl or gemma3.`
+		return model ? t('ai_errors.no_images_model', { model }) : t('ai_errors.no_images')
 	}
-
-	if (context.pile && error.kind === 'unauthorized') {
-		return 'Your session has ended. Sign in again to use Pile Commander AI.'
-	}
+	if (context.pile && error.kind === 'unauthorized') return t('ai_errors.session_ended')
 
 	switch (error.kind) {
 		case 'no_credits':
-			return /free_cap/.test(error.message)
-				? 'This month\'s free AI is used up. It comes back on the 1st.'
-				: 'Pile Commander AI is out of credits. Top up in Settings → AI.'
+			return /free_cap/.test(error.message) ? t('ai_errors.free_cap') : t('ai_errors.no_credits')
 		case 'connect':
-			if (preset === 'ollama') return 'Ollama isn\'t running. Start it with `ollama serve`.'
-			if (preset === 'lmstudio') return 'LM Studio\'s server isn\'t running. Start it in LM Studio → Developer → Start server.'
-			if (reach === 'local') return `Nothing is listening at ${host}. Start the model server.`
-			if (reach === 'network') {
-				return `Can't reach ${host}. Check that the server is on and accepts connections from the network (for Ollama: OLLAMA_HOST=0.0.0.0).`
-			}
-			return `Can't reach ${host}. Check the address and your connection.`
+			if (preset === 'ollama') return t('ai_errors.ollama_off')
+			if (preset === 'lmstudio') return t('ai_errors.lmstudio_off')
+			if (reach === 'local') return t('ai_errors.local_nothing', { host })
+			if (reach === 'network') return t('ai_errors.network_server', { host })
+			return t('ai_errors.cloud_unreachable', { host })
 		case 'certificate':
-			if (reach === 'network') {
-				return 'The server\'s certificate wasn\'t accepted. For an address on your local network, use http.'
-			}
-			return `The certificate of ${host} isn't trusted.`
+			return reach === 'network' ? t('ai_errors.cert_network') : t('ai_errors.cert_untrusted', { host })
 		case 'timeout':
-			return reach === 'cloud'
-				? `${host} didn't respond in time. Try again.`
-				: 'The model didn\'t respond in time. A large model can take a while to load; try again.'
+			return reach === 'cloud' ? t('ai_errors.timeout_cloud', { host }) : t('ai_errors.timeout_local')
 		case 'network':
-			if (context.web) {
-				return `Couldn't reach ${host}. Check your connection; the provider may not accept requests from a browser.`
-			}
-			return with_detail(`Couldn't reach ${host}.`, error.message)
+			if (context.web) return t('ai_errors.network_web', { host })
+			return with_detail(t('ai_errors.network', { host }), error.message)
 		case 'unauthorized':
-			return context.has_key === false
-				? 'This provider needs an API key.'
-				: 'The provider rejected the API key.'
+			return context.has_key === false ? t('ai_errors.need_key') : t('ai_errors.key_rejected')
 		case 'not_found':
-			if (context.operation === 'models') {
-				return 'No OpenAI-compatible API at this address. It usually ends with /v1.'
-			}
-			if (preset === 'ollama' && context.model) {
-				return `The model ${model} isn't installed. Run \`ollama pull ${context.model}\`.`
-			}
-			return with_detail(`The provider doesn't know the model ${model}.`, error.message)
+			if (context.operation === 'models') return t('ai_errors.not_openai')
+			if (preset === 'ollama' && model) return t('ai_errors.ollama_missing', { model })
+			return with_detail(model ? t('ai_errors.unknown_model', { model }) : t('ai_errors.unknown_model_any'), error.message)
 		case 'rate_limited':
-			return with_detail('Too many requests, or the account is out of credits. Try again later.', error.message)
+			return with_detail(t('ai_errors.rate_limited'), error.message)
 		case 'keyring':
-			return 'Couldn\'t use the key: this system has no password storage available.'
+			return t('ai_errors.keyring')
 		case 'keyring_denied':
-			return 'Pile Commander wasn\'t allowed to use the password storage. Try again and choose Allow when the system asks.'
+			return t('ai_errors.keyring_denied')
 		case 'address_denied':
-			return `Requests to ${host} weren't allowed. Try again and choose Allow when Pile Commander asks.`
+			return t('ai_errors.address_denied', { host })
 		case 'invalid_url':
 		case 'invalid_input':
 			return error.message
 		case 'bad_request':
 		case 'provider':
-			return error.message || 'The provider refused the request.'
+			return error.message || t('ai_errors.refused')
 		case 'http':
-			return with_detail(`The provider answered with an error${error.status ? ` ${error.status}` : ''}.`, error.message)
+			return with_detail(error.status ? t('ai_errors.http_status', { status: error.status }) : t('ai_errors.http'), error.message)
 	}
 }

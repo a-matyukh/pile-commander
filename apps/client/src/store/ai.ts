@@ -157,7 +157,9 @@ export const ai_connection = computed(() => ai_source.value === 'pile'
 	? { base_url: pile_ai_url, model: PILE_AI_MODEL, pile: true }
 	: { base_url: ai_settings.value.base_url, model: ai_settings.value.model, pile: false })
 
-export const ai_base_check = computed(() => check_base_url(ai_connection.value.base_url, { web: !is_desktop }))
+// our own backend is not a provider the browser could not reach (a local one is http)
+export const ai_base_check = computed(() =>
+	check_base_url(ai_connection.value.base_url, { web: !is_desktop && !ai_connection.value.pile }))
 
 /** AI actions can run: signed in for Pile Commander AI, a provider and a model otherwise */
 export const ai_ready = computed(() => ai_source.value === 'pile'

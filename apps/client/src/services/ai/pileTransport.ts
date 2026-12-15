@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { require_supabase } from '@/services/cloud/client'
 import { AiError, type AiTransport } from './types'
 import { fetch_transport } from './webTransport'
@@ -24,7 +25,7 @@ export const pile_transport: AiTransport = {
 	},
 
 	async set_key() {
-		throw new AiError({ kind: 'invalid_input', status: null, message: 'Pile Commander AI needs no key' })
+		throw new AiError({ kind: 'invalid_input', status: null, message: t('ai_errors.pile_no_key') })
 	},
 
 	async delete_key() {},
