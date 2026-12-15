@@ -1,3 +1,4 @@
+import { ai_env } from "./env";
 import { describe, expect, test } from "bun:test";
 import { ApiError } from "./auth";
 import type { DerivEnv, Env } from "./env";
@@ -58,6 +59,7 @@ function invite_env(overrides: Partial<Env> = {}): Env {
 		reconcile_cron: "0 4 * * *",
 		reconcile_grace_hours: 24,
 		polar: { access_token: null, webhook_secret: null, server: "sandbox", api_version: "2027-01", products: new Map() },
+		ai: ai_env({}),
 		send_email_hook_secret: null,
 		signup_hook_secret: null,
 		turnstile_secret_key: null,

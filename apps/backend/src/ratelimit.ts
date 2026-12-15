@@ -183,6 +183,10 @@ export const ROUTE_POLICIES: Record<string, RoutePolicy> = {
 	"POST /billing/checkout": { ip: { limit: 30, window_ms: HOUR }, user: { limit: 10, window_ms: HOUR } },
 	"POST /billing/portal": { ip: { limit: 60, window_ms: HOUR }, user: { limit: 20, window_ms: HOUR } },
 	"GET /billing/plans": { ip: { limit: 120, window_ms: MINUTE } },
+	// "Pile Commander AI": the wallet bounds what a request costs; this bounds
+	// how fast a stolen session or a loop could drain it
+	"POST /ai/v1/chat/completions": { ip: { limit: 120, window_ms: MINUTE }, user: { limit: 60, window_ms: MINUTE } },
+	"GET /ai/v1/models": { ip: { limit: 120, window_ms: MINUTE } },
 	// POST /auth/send-email is left out on purpose: Supabase Auth is its only
 	// caller, so every request shares one IP and an IP fence would turn a burst
 	// of real sign-ups into lost confirmation mails. The Standard Webhooks

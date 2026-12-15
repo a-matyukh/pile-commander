@@ -743,6 +743,38 @@ Results are ordinary renames and `.md` notes; nothing is written to the database
   own name. A move into another folder has no such exception: a file already
   there with that name is a different file.
 
+### Pile Commander AI (the backend proxy)
+
+"Pile Commander AI" is the one AI path that is a backend route:
+`POST /ai/v1/chat/completions` and `GET /ai/v1/models`
+(`apps/backend/src/ai/proxy.ts`). The app sends the person's session there
+instead of a key, and the backend pays the provider with the product's key
+from the account's AI wallet.
+
+- **The provider key lives only in the backend's environment**
+  (`AI_PROVIDER_KEY`). It is not in any client build, `.env` of a build,
+  `VITE_*` variable or the repository. A provider error is answered without
+  the provider's text, which may name the key or the account.
+- **How an account pays is the database's, not the request's.**
+  `billing_accounts.ai_access` (`retail`, `cost`, `free`) is read by
+  `public.ai_reserve` for the user of a verified token. Clients may read the
+  column and cannot write it (no grant, no policy); the AI wallet and journal
+  are read-only to their owner; every ai_* function is service role only.
+  `rls.test.sql` checks each of these. A build that points at our backend is
+  an ordinary account, with its balance, markup and limits.
+- **The proxy decides the model and the length.** `AI_MODEL` replaces the
+  client's model, `AI_MAX_TOKENS` caps the answer, and only the messages, the
+  length and the temperature reach the provider (no tools).
+- **Money is reserved before the request.** The most a request can cost is
+  held first and refused when the wallet holds less; the charge is what the
+  provider reported, never more than the hold. A `free` account is held to a
+  monthly cap (`ai_month_cap_credits`, 100 000 credits by default). A hold
+  the proxy never settles is given back after 30 minutes
+  (`ai-requests-release` cron).
+- **Rate limits:** 60 chat requests a minute per account, 120 per IP.
+- **The request body** of the chat route may be up to 8 MB (images as data
+  URLs); every other route keeps the 256 KB ceiling by its declared length.
+
 ### Web CSP and a custom provider address
 
 `apps/client/vercel.json` sends two policies. The enforcing
