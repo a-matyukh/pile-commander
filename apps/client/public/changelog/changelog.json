@@ -1,6 +1,23 @@
 {
   "entries": [
     {
+      "version": "3.1.0",
+      "date": "2026-12-15",
+      "title": { "ru": "Pile Commander AI", "en": "Pile Commander AI" },
+      "text": {
+        "ru": "Войдите в аккаунт — и ИИ в папке работает без ключа и настройки. Действия оплачиваются кредитами: платные тарифы дают их каждый месяц, пакеты от $5 пополняют баланс и не сгорают. Баланс и журнал — в Настройки → ИИ. В папке ничего не меняется, пока вы не подтвердите. Свой провайдер и свой агент (Claude, Cursor) остаются рядом.",
+        "en": "Sign in, and the folder’s AI works with no key and no setup. Actions are paid in credits: paid plans bring them every month, and packs from $5 top up the balance and never expire. The balance and the journal are in Settings → AI. Nothing in a folder changes until you confirm. Your own provider and your own agent (Claude, Cursor) stay beside it."
+      }
+    },
+    {
+      "version": "3.1.0",
+      "title": { "ru": "Испанский и немецкий", "en": "Spanish and German" },
+      "text": {
+        "ru": "Приложение говорит по-испански и по-немецки, рядом с русским и английским. «Как в системе» берёт язык системы, свой можно выбрать в Настройках. Сайт pile-commander.com открывается на языке браузера: русском, испанском, немецком или английском.",
+        "en": "The app speaks Spanish and German, alongside Russian and English. Same as system follows your system language, and you can pick one in Settings. pile-commander.com opens in your browser’s language: Russian, Spanish, German or English."
+      }
+    },
+    {
       "version": "3.0.1",
       "date": "2026-12-14",
       "title": { "ru": "Несколько элементов в Списке и Галерее", "en": "Several items at once in List and Gallery" },
