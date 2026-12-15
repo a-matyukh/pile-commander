@@ -163,6 +163,19 @@ lifted). `LOCAL_SYNC.md` holds the rules, the safety guarantees, the limits,
 the database changes and the manual check — read it before touching sync,
 the board's sidecars or the blob upload RPCs.
 
+## Pile Commander AI (the credits proxy)
+
+The app's own AI goes through `apps/backend/src/ai/proxy.ts` to the provider
+(Fireworks), paid in credits from a wallet in the database; the rules are in
+`SECURITY.md` ("Pile Commander AI"). Before switching the model (`AI_MODEL`),
+after changing an AI prompt, or when AI requests fail or hang, measure on real
+folders: a local backend with `AI_MEASURE=on` and the opt-in
+`apps/client/src/services/ai/measure.local.test.ts` (`MEASURE=1`). The steps,
+what to look for and the numbers so far are in the local skill
+`.claude/skills/ai-model-check/SKILL.md`. It ships behind `PILE_AI_LAUNCHED`
+(`apps/client/src/store/ai.ts`) and `AI_CREDITS_OPEN`
+(`apps/landing/utils/aiCredits.ts`): flip both on launch day.
+
 ## Landing search indexing
 
 `apps/landing` ships closed to search engines. `NUXT_PUBLIC_ALLOW_INDEXING`

@@ -12,6 +12,7 @@ import {
 	NAME_NOTE_CHAR_LIMIT,
 	sanitize_suggested_name,
 	type NameTarget,
+	name_answer,
 } from './naming'
 import type { AiTransport } from './types'
 
@@ -73,7 +74,7 @@ export async function ask_name(target: NameTarget, entry: NameEntry, options: As
 		{ signal: options.signal, temperature: 0.3, no_reasoning: true },
 		options.transport,
 	)
-	const name = sanitize_suggested_name(result.text, entry.name, entry.type, style)
+	const name = sanitize_suggested_name(name_answer(result.text), entry.name, entry.type, style)
 	if (name) return name
 	// A reasoning model can spend the whole length limit thinking and never answer.
 	if (result.truncated) throw new NameSkipped(TRUNCATED_NAME)
