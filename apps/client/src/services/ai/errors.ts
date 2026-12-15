@@ -42,6 +42,8 @@ export type AiErrorContext = {
 	operation: 'models' | 'chat'
 	has_key?: boolean
 	web?: boolean
+	/** the request went to Pile Commander AI, the product's own proxy */
+	pile?: boolean
 }
 
 function host_of(base_url: string): string {
@@ -80,7 +82,15 @@ export function explain_ai_error(error: unknown, context: AiErrorContext): strin
 		return `${context.model ? `The model ${model}` : 'This model'} doesn't accept images. Pick a vision model, e.g. qwen2.5vl or gemma3.`
 	}
 
+	if (context.pile && error.kind === 'unauthorized') {
+		return 'Your session has ended. Sign in again to use Pile Commander AI.'
+	}
+
 	switch (error.kind) {
+		case 'no_credits':
+			return /free_cap/.test(error.message)
+				? 'This month\'s free AI is used up. It comes back on the 1st.'
+				: 'Pile Commander AI is out of credits. Top up in Settings → AI.'
 		case 'connect':
 			if (preset === 'ollama') return 'Ollama isn\'t running. Start it with `ollama serve`.'
 			if (preset === 'lmstudio') return 'LM Studio\'s server isn\'t running. Start it in LM Studio → Developer → Start server.'

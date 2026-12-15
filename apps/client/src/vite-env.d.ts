@@ -10,6 +10,8 @@ interface ImportMetaEnv {
 	readonly VITE_LANDING_URL?: string
 	/** "true": paid plans show before launch day (a local build against the Polar sandbox) */
 	readonly VITE_PAYMENTS_OPEN?: string
+	/** `true`: Pile Commander AI shows in a local build before launch (store/ai.ts) */
+	readonly VITE_PILE_AI_OPEN?: string
 	/** Abuse / DMCA mailbox for Hub reports and appeals */
 }
 

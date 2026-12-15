@@ -130,6 +130,15 @@ export const ai_provider_ready = computed(() => ai_provider_check.value.ok && ai
  */
 export type AiSource = 'pile' | 'provider'
 
+/**
+ * Pile Commander AI stays hidden until launch day, when the backend has the
+ * provider key and the database its wallet: flip LAUNCHED. Until then the
+ * provider is the only source, and VITE_PILE_AI_OPEN=true shows it in a
+ * local build (pile-commander-product «Разработка/ИИ — кредиты»)
+ */
+const PILE_AI_LAUNCHED = false
+export const PILE_AI_OPEN: boolean = PILE_AI_LAUNCHED || import.meta.env.VITE_PILE_AI_OPEN === 'true'
+
 export const ai_source_choice = useStorage<AiSource | null>('pile_commander_ai_source', null)
 
 /** Set by the cloud store: Pile Commander AI needs an account */
@@ -138,8 +147,10 @@ export const ai_signed_in = ref(false)
 export const PILE_AI_MODEL = 'pile-commander'
 export const pile_ai_url = `${backend_url.replace(/\/+$/, '')}/ai/v1`
 
-export const ai_source = computed<AiSource>(() =>
-	ai_source_choice.value ?? (ai_signed_in.value && !ai_provider_ready.value ? 'pile' : 'provider'))
+export const ai_source = computed<AiSource>(() => {
+	if (!PILE_AI_OPEN) return 'provider'
+	return ai_source_choice.value ?? (ai_signed_in.value && !ai_provider_ready.value ? 'pile' : 'provider')
+})
 
 /** The address and model AI actions use now, and whether it is Pile Commander AI */
 export const ai_connection = computed(() => ai_source.value === 'pile'

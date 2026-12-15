@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import type { Position } from '@/domain/Widget'
 import type { WorkspaceStore } from '@/domain/Store'
 import { t } from '@/i18n'
@@ -8,7 +8,10 @@ import { summary_entries, summary_position } from '@/services/ai/summarize'
 import { to_folder_container } from '@/services/workspace/folderContainer'
 import { is_desktop } from '@/isDesktop'
 import { agent_access } from '@/store/agentAccess'
-import { ai_available, ai_provider_check, ai_ready } from '@/store/ai'
+import { credits_available } from '@/services/ai/credits'
+import { is_cloud_configured } from '@/services/cloud/client'
+import { ai_available, ai_connection, ai_provider_check, ai_ready, ai_signed_in, PILE_AI_OPEN } from '@/store/ai'
+import { ai_wallet, load_ai_wallet } from '@/store/aiWallet'
 import { open_bulk_rename } from '@/store/aiBulkRename'
 import { open_ideas } from '@/store/aiIdeas'
 import { open_sort } from '@/store/aiSort'
@@ -92,21 +95,51 @@ function open_settings() {
 	settings_tab.value = 'ai'
 	void explorer_navigation.open_page('settings')
 }
+
+function open_account() {
+	void explorer_navigation.open_page('account')
+}
+
+/**
+ * Why the actions are grey: not signed in (Pile Commander AI needs an
+ * account; without the cloud, only a provider is possible), no provider
+ * set up, or Pile Commander AI with nothing left to spend. `null`: usable
+ */
+const blocked = computed<'sign_in' | 'provider' | 'no_credits' | null>(() => {
+	if (!ai_ready.value) return PILE_AI_OPEN && !ai_signed_in.value && is_cloud_configured ? 'sign_in' : 'provider'
+	const wallet = ai_wallet.wallet
+	if (ai_connection.value.pile && wallet && ai_wallet.access !== 'free' && credits_available(wallet) <= 0) return 'no_credits'
+	return null
+})
+
+// the balance, so an empty wallet greys the actions before a request fails
+onMounted(() => {
+	if (ai_connection.value.pile && ai_signed_in.value) void load_ai_wallet()
+})
 </script>
 
 <template>
-	<template v-if="!ai_ready">
+	<template v-if="blocked">
 		<!-- What AI will do here, not yet usable: every action, greyed out -->
 		<MenuItem icon="tabler:file-description" :label="t('ai.folder.about_folder')" disabled />
 		<MenuItem icon="tabler:forms" :label="t('ai.folder.rename_by_content')" disabled />
 		<MenuItem icon="tabler:folders" :label="t('ai.folder.tidy')" disabled />
 		<MenuItem icon="tabler:bulb" :label="anchor ? t('board_menu.generate_ideas_here') : t('ai.folder.ideas')" disabled />
 		<MenuSeparator />
+		<template v-if="blocked === 'sign_in'">
+			<!-- the easy way first: an account, and Pile Commander AI works without setup -->
+			<p class="hint">{{ t('ai.pile_sign_in_hint') }}</p>
+			<MenuItem icon="tabler:user" :label="t('ai.sign_in')" @select="open_account" />
+		</template>
+		<template v-else-if="blocked === 'no_credits'">
+			<p class="hint">{{ t('ai.pile_empty_hint') }}</p>
+			<MenuItem icon="tabler:plus" :label="t('ai.top_up')" @select="open_settings" />
+		</template>
 		<!-- What is missing, exactly: often only the model -->
-		<p class="hint">{{ ai_provider_check.ok ? t('ai.setup_model_hint') : t('ai.setup_hint') }}</p>
+		<p v-else class="hint">{{ ai_provider_check.ok ? t('ai.setup_model_hint') : t('ai.setup_hint') }}</p>
 		<!-- The other way to AI, on the desktop: the person's own agent over MCP -->
-		<p v-if="is_desktop" class="hint">{{ agent_access ? t('ai.agent_on_hint') : t('ai.agent_hint') }}</p>
-		<MenuItem icon="tabler:settings" :label="t('ai.open_settings')" @select="open_settings" />
+		<p v-if="is_desktop && blocked !== 'no_credits'" class="hint">{{ agent_access ? t('ai.agent_on_hint') : t('ai.agent_hint') }}</p>
+		<MenuItem v-if="blocked !== 'no_credits'" icon="tabler:settings" :label="t('ai.open_settings')" @select="open_settings" />
 	</template>
 	<p v-else-if="!usable" class="hint">{{ t('ai.read_only') }}</p>
 	<template v-else>

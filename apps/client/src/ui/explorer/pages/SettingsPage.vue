@@ -11,7 +11,7 @@ import { show_hidden_files } from '@/store/showHiddenFiles'
 import { add_hidden_path, display_hidden_path, hidden_paths, remove_hidden_path } from '@/store/hiddenPaths'
 import { explorer_home } from '@/store/explorer/home'
 import { agent_access } from '@/store/agentAccess'
-import { ai_ready, ai_source, ai_source_choice } from '@/store/ai'
+import { ai_ready, ai_source, ai_source_choice, PILE_AI_OPEN } from '@/store/ai'
 import AiSettingsSection from '@/ui/ai/AiSettingsSection.vue'
 import PileAiSection from '@/ui/ai/PileAiSection.vue'
 import { AGENT_LOGO } from '@/ui/ai/agentLogos'
@@ -45,7 +45,7 @@ watch(ai_mode, (mode) => {
 	else if (mode === 'model') ai_source_choice.value = 'provider'
 })
 const ai_mode_options = computed(() => [
-	{ value: 'pile' as const, label: t('ai_settings.mode_pile'), icon: 'lucide:sparkles' },
+	...(PILE_AI_OPEN ? [{ value: 'pile' as const, label: t('ai_settings.mode_pile'), icon: 'lucide:sparkles' }] : []),
 	{ value: 'model' as const, label: t('ai_settings.mode_model'), icon: 'tabler:server-2' },
 	...(is_desktop
 		? [{ value: 'agent' as const, label: t('ai_settings.mode_agent'), icon: [AGENT_LOGO.claude, AGENT_LOGO.cursor] }]
@@ -267,7 +267,8 @@ function submit_hidden_path() {
 
 		</TabsContent>
 		<TabsContent value="ai" class="pane">
-			<div class="ai-mode">
+			<!-- one way only (the web before Pile Commander AI opens): no switch, the old heading -->
+			<div v-if="ai_mode_options.length > 1" class="ai-mode">
 				<Segmented v-model="ai_mode" class="ai-mode-seg" :options="ai_mode_options" />
 				<p class="ai-mode-d">{{ t(`ai_settings.mode_${ai_mode}_d`) }}</p>
 			</div>
@@ -275,6 +276,7 @@ function submit_hidden_path() {
 				<PileAiSection />
 			</div>
 			<template v-else-if="ai_mode === 'model'">
+				<div v-if="ai_mode_options.length === 1" class="sh">{{ t('ai_settings.group_providers') }}</div>
 				<div class="card">
 					<AiSettingsSection bare part="providers" />
 				</div>

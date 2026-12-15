@@ -67,9 +67,9 @@ export async function ai_chat(
 
 /** The sentence for a failed `ai_chat`; a 401 tells a missing key from a rejected one. */
 export async function explain_chat_error(error: unknown, transport: AiTransport = ai_transport()): Promise<string> {
-	const { base_url, model } = ai_connection.value
+	const { base_url, model, pile } = ai_connection.value
 	const has_key = error instanceof AiError && error.kind === 'unauthorized'
 		? await transport.has_key(base_url).catch(() => undefined)
 		: undefined
-	return explain_ai_error(error, { base_url, model, operation: 'chat', has_key, web: !is_desktop })
+	return explain_ai_error(error, { base_url, model, operation: 'chat', has_key, web: !is_desktop, pile })
 }
