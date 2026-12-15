@@ -9,14 +9,16 @@
 export type AliveStep = "notes" | "previews" | "covers" | "folder" | "shapes" | "layers" | "connections" | "pen";
 
 defineProps<{ step: AliveStep; drawing?: boolean }>();
+
+const t = useT();
 </script>
 
 <template>
   <div class="cv" :data-step="step" aria-hidden="true">
     <!-- A text block: the preview of Title.md -->
     <div class="w w-title" data-f="notes">
-      <p class="ttl">Coastal summer</p>
-      <p class="sub">Sun, salty air, fresh fruit</p>
+      <p class="ttl">{{ t.folder.title }}</p>
+      <p class="sub">{{ t.folder.subtitleShort }}</p>
     </div>
 
     <!-- Previews: a photo, a video and its player, a sound, a 3D model -->
@@ -54,27 +56,27 @@ defineProps<{ step: AliveStep; drawing?: boolean }>();
 
     <!-- Covers: a note with a colour, a folder with a picture, a folder with a colour -->
     <div class="w w-note" data-f="notes covers">
-      <p>Warm light, salty air. One object on the table.</p>
+      <p>{{ t.folder.mood }}</p>
       <span class="nf"><UIcon name="i-tabler-file-text" class="nfi" />md</span>
     </div>
 
     <div class="w w-pic" data-f="covers">
       <img src="/landing-alt2/raspberries.jpg" alt="">
-      <span class="cap">References</span>
+      <span class="cap">{{ t.folder.references }}</span>
     </div>
 
     <div class="w w-fold" data-f="covers">
       <span class="ftab" />
-      <span class="fbody"><UIcon name="i-tabler-palette" class="fgi" />Palette</span>
+      <span class="fbody"><UIcon name="i-tabler-palette" class="fgi" />{{ t.folder.palette }}</span>
     </div>
 
     <!-- A folder open in place: its things in a frame -->
     <div class="w w-prev" data-f="folder">
-      <span class="ph"><UIcon name="i-tabler-layout-grid" class="phi" />Inspiration</span>
+      <span class="ph"><UIcon name="i-tabler-layout-grid" class="phi" />{{ t.folder.inspiration }}</span>
       <span class="pg">
         <img src="/landing-alt2/lemon-tea.jpg" alt="">
         <img src="/landing-alt2/pink-blossom.jpg" alt="">
-        <span class="pnote">Fresh fruit, morning light</span>
+        <span class="pnote">{{ t.folder.inspirationNote }}</span>
       </span>
     </div>
 
@@ -93,7 +95,7 @@ defineProps<{ step: AliveStep; drawing?: boolean }>();
       <path d="M665 252 C 665 300, 700 318, 760 300" />
       <path d="M748 290 L762 300 L748 310" />
     </svg>
-    <span class="elabel" :class="{ lit: step === 'connections' }">colours</span>
+    <span class="elabel" :class="{ lit: step === 'connections' }">{{ t.folder.edgeLabel }}</span>
 
     <!-- The pen, over everything -->
     <svg class="ink" :class="{ drawing }" data-f="pen" viewBox="0 0 1000 400" preserveAspectRatio="none">

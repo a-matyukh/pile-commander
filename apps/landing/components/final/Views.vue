@@ -9,6 +9,7 @@ import type { Crumb } from "./AppWindow.vue";
 
 const crumbs: Crumb[] = [{ glyph: "home" }, { name: "Pictures" }];
 
+const t = useT();
 const view = ref<ViewId>("board");
 const meta = computed(() => viewMeta(view.value));
 /** Board and Canvas have layers: their header has one more button */
@@ -54,33 +55,33 @@ onMounted(() => {
       <header class="head">
         <span class="lf-marker" aria-hidden="true">1</span>
         <div class="trow">
-          <h2 id="views-title" class="title">Nine views</h2>
+          <h2 id="views-title" class="title">{{ t.views.title }}</h2>
           <button type="button" class="play" :aria-pressed="playing" @click="toggle">
             <UIcon :name="playing ? 'i-tabler-player-pause' : 'i-tabler-player-play'" class="pi" />
-            {{ playing ? "Pause" : "Play" }}
+            {{ playing ? t.tour.pause : t.tour.play }}
           </button>
-          <p class="hint"><UIcon name="i-tabler-pointer" class="pi" />Pick a view in the menu to try it</p>
+          <p class="hint"><UIcon name="i-tabler-pointer" class="pi" />{{ t.tour.pickView }}</p>
         </div>
         <!-- The space between the sentences stays on this line: Vue drops a
              line break between two tags, and the sentences would join -->
-        <p class="lede"><span class="sentence">One folder, nine ways to see it.</span> <span class="sentence">Each folder keeps its own view, and switching never moves a file.</span></p>
+        <p class="lede"><span class="sentence">{{ t.views.lede1 }}</span> <span class="sentence">{{ t.views.lede2 }}</span></p>
         <!-- The view on screen, right under the lede where the eye already is -->
         <p class="caption" aria-live="polite">
           <!-- The view as the menu shows it: its icon and its name, on a chip -->
           <span class="chip">
             <UIcon :name="meta.icon" class="ci" :style="{ color: meta.color ?? undefined }" />
-            <b class="cname">{{ meta.label }}</b>
+            <b class="cname">{{ t.views[view].label }}</b>
           </span>
-          <span>{{ meta.caption }}</span>
+          <span>{{ t.views[view].caption }}</span>
         </p>
       </header>
 
       <FinalAppWindow
         class="shot"
         :crumbs="crumbs"
-        title="Harbor moodboard"
-        :bookmarks="homeBookmarks(view)"
-        :tree="homeTree(view)"
+        :title="t.folder.name"
+        :bookmarks="homeBookmarks(t, view)"
+        :tree="homeTree(t, view)"
         :view-icon="meta.icon"
         :view-color="meta.color ?? '#5f5e5a'"
         :spatial="spatial"

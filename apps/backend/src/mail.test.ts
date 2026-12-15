@@ -280,10 +280,38 @@ describe("Russian invite mail", () => {
 		expect(invite.body).toContain('href="https://app.example/invite/ab"');
 	});
 
-	test("anything but ru mails in English", () => {
+	test("anything but ru, es and de mails in English", () => {
 		expect(mail_locale("ru")).toBe("ru");
+		expect(mail_locale("es")).toBe("es");
+		expect(mail_locale("de")).toBe("de");
 		expect(mail_locale(undefined)).toBe("en");
-		expect(mail_locale("de")).toBe("en");
+		expect(mail_locale("fr")).toBe("en");
+	});
+});
+
+describe("Spanish invite mail", () => {
+	test("both mails follow the inviter's interface language", () => {
+		const shared = workspace_shared_email_copy({
+			inviter: "Ada",
+			workspace_name: "Notas",
+			role: "editor",
+			url: "https://app.example",
+			locale: "es",
+		});
+		expect(shared.subject).toBe("Ada compartió contigo la carpeta «Notas»");
+		expect(shared.body).toContain("como editor");
+		expect(shared.body).toContain("Abrir la carpeta");
+
+		const invite = workspace_invite_email_copy({
+			inviter: "",
+			workspace_name: "",
+			role: "viewer",
+			url: "https://app.example/invite/ab",
+			locale: "es",
+		});
+		expect(invite.subject).toBe("Alguien te invitó a una carpeta");
+		expect(invite.body).toContain("como lector");
+		expect(invite.body).toContain('href="https://app.example/invite/ab"');
 	});
 });
 
@@ -438,5 +466,31 @@ describe("egress_paused_email_copy", () => {
 		const copy = egress_paused_email_copy({ period: "2026-11-01", budget_bytes: 1.5 * 1024 ** 3, app_url: null });
 		expect(copy.body).toContain("1.5 GB of files");
 		expect(copy.body).not.toContain("<a ");
+	});
+});
+
+describe("German invite mail", () => {
+	test("both mails follow the inviter's interface language", () => {
+		const shared = workspace_shared_email_copy({
+			inviter: "Ada",
+			workspace_name: "Notizen",
+			role: "editor",
+			url: "https://app.example",
+			locale: "de",
+		});
+		expect(shared.subject).toBe("Ada hat den Ordner „Notizen“ mit dir geteilt");
+		expect(shared.body).toContain("als Bearbeiter");
+		expect(shared.body).toContain("Ordner öffnen");
+
+		const invite = workspace_invite_email_copy({
+			inviter: "",
+			workspace_name: "",
+			role: "viewer",
+			url: "https://app.example/invite/ab",
+			locale: "de",
+		});
+		expect(invite.subject).toBe("Jemand hat dich in einen Ordner eingeladen");
+		expect(invite.body).toContain("als Betrachter");
+		expect(invite.body).toContain('href="https://app.example/invite/ab"');
 	});
 });

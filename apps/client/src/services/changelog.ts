@@ -25,10 +25,13 @@
  * `media` are optional; `src` is relative to the changelog folder; `.mp4` and
  * `.webm` play as a muted looping video, anything else shows as a picture.
  * A blank line in `text` starts a new paragraph. An entry with a broken shape
- * is skipped, not the whole file.
+ * is skipped, not the whole file. `ru` and `en` are required; `es` and `de`
+ * are optional, and those interfaces show `en` where theirs is missing.
  */
 
-export type Localized = { ru: string; en: string }
+/** English and Russian are written for every entry; Spanish and German may
+ *  be, and English stands in where they are not (localized() in i18n) */
+export type Localized = { ru: string; en: string; es?: string; de?: string }
 
 export type ChangelogMedia = {
 	/** Absolute URL, resolved against the changelog folder */
@@ -74,10 +77,13 @@ export function compare_versions(a: string, b: string): number {
 
 function localized(value: unknown): Localized | null {
 	if (!value || typeof value !== 'object') return null
-	const { ru, en } = value as Record<string, unknown>
+	const { ru, en, es, de } = value as Record<string, unknown>
 	if (typeof ru !== 'string' || typeof en !== 'string') return null
 	if (!ru.trim() || !en.trim()) return null
-	return { ru, en }
+	const out: Localized = { ru, en }
+	if (typeof es === 'string' && es.trim()) out.es = es
+	if (typeof de === 'string' && de.trim()) out.de = de
+	return out
 }
 
 const VIDEO = /\.(mp4|webm)(\?|#|$)/i

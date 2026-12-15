@@ -13,19 +13,21 @@ import type { Crumb } from "./AppWindow.vue";
 
 const crumbs: Crumb[] = [{ glyph: "home" }, { name: "Pictures" }];
 
-const steps: { id: AliveStep; label: string; icon: string; caption: string }[] = [
-  { id: "notes", label: "Notes", icon: "i-tabler-note", caption: "A note or a text block is just the preview of a .md or .txt file: write right in it on the canvas." },
-  { id: "previews", label: "Previews", icon: "i-tabler-photo", caption: "Photos, videos, sound and 3D models show what they are, and play right in the folder." },
-  { id: "covers", label: "Covers", icon: "i-tabler-palette", caption: "Give a folder or a file a colour or a picture, and it becomes its card." },
-  { id: "folder", label: "Folder preview", icon: "i-tabler-layout-grid", caption: "A folder can open in place: its things in a frame, right among yours." },
-  { id: "shapes", label: "Shapes", icon: "i-tabler-shape", caption: "Add a shape from +: it is an SVG file, and any editor opens it." },
-  { id: "layers", label: "Layers", icon: "i-tabler-stack-2", caption: "Every thing here is a plain file or folder, shapes too. Drag one above another to change the order." },
-  { id: "connections", label: "Connections", icon: "i-tabler-vector-spline", caption: "Connect two things with a line and a label, as on a mind map." },
-  { id: "pen", label: "Pen", icon: "i-tabler-pencil", caption: "Draw over anything on a canvas: circle a detail, point at it, write a word." },
+const t = useT();
+
+/** The tour's steps; their labels and captions are in i18n (files.steps) */
+const steps: { id: AliveStep; icon: string }[] = [
+  { id: "notes", icon: "i-tabler-note" },
+  { id: "previews", icon: "i-tabler-photo" },
+  { id: "covers", icon: "i-tabler-palette" },
+  { id: "folder", icon: "i-tabler-layout-grid" },
+  { id: "shapes", icon: "i-tabler-shape" },
+  { id: "layers", icon: "i-tabler-stack-2" },
+  { id: "connections", icon: "i-tabler-vector-spline" },
+  { id: "pen", icon: "i-tabler-pencil" },
 ];
 
 const step = ref<AliveStep>("notes");
-const meta = computed(() => steps.find(s => s.id === step.value)!);
 const playing = ref(true);
 
 /** Which header menu the step opens; the layers are pinned open anyway */
@@ -62,40 +64,40 @@ onMounted(() => {
 });
 
 /* The + menu (AddMenu.vue) on a canvas, and its shapes (add_menu.ts) */
-const addItems = [
-  { icon: "i-tabler-folder-plus", label: "Folder" },
-  { icon: "i-tabler-file-text", label: "Text file" },
-  { icon: "i-tabler-markdown", label: "Markdown file" },
-  { icon: "i-tabler-note", label: "Note" },
-  { icon: "i-tabler-text-size", label: "Text" },
-];
-const shapes = [
-  { icon: "i-tabler-square", label: "Rectangle" },
-  { icon: "i-tabler-circle", label: "Circle" },
-  { icon: "i-tabler-triangle", label: "Triangle" },
-  { icon: "i-tabler-diamond", label: "Diamond" },
-  { icon: "i-tabler-line", label: "Line" },
-  { icon: "i-tabler-arrow-narrow-right", label: "Arrow" },
-];
+const addItems = computed(() => [
+  { icon: "i-tabler-folder-plus", label: t.value.files.add.folder },
+  { icon: "i-tabler-file-text", label: t.value.files.add.textFile },
+  { icon: "i-tabler-markdown", label: t.value.files.add.markdownFile },
+  { icon: "i-tabler-note", label: t.value.files.add.note },
+  { icon: "i-tabler-text-size", label: t.value.files.add.text },
+]);
+const shapes = computed(() => [
+  { icon: "i-tabler-square", label: t.value.files.add.rect },
+  { icon: "i-tabler-circle", label: t.value.files.add.circle },
+  { icon: "i-tabler-triangle", label: t.value.files.add.triangle },
+  { icon: "i-tabler-diamond", label: t.value.files.add.diamond },
+  { icon: "i-tabler-line", label: t.value.files.add.line },
+  { icon: "i-tabler-arrow-narrow-right", label: t.value.files.add.arrow },
+]);
 
 /* The layers panel (LayersPanel.vue, LayersList.vue, LayerGlyph.vue): the
    folder's things, top first; a picture shows its thumbnail, anything else
    the icon List uses. Each row lights up on the steps it belongs to */
-const layers: { name: string; icon?: string; color?: string; thumb?: string; steps: AliveStep[] }[] = [
-  { name: "Title.md", icon: "i-tabler-file-text", steps: ["notes"] },
+const layers = computed<{ name: string; icon?: string; color?: string; thumb?: string; steps: AliveStep[] }[]>(() => [
+  { name: t.value.folder.titleFile, icon: "i-tabler-file-text", steps: ["notes"] },
   { name: "sea-horizon.jpg", thumb: "/landing-alt2/sea-horizon.jpg", steps: ["previews"] },
   { name: "waves.mp4", icon: "i-tabler-movie", steps: ["previews"] },
   { name: "gulls.mp3", icon: "i-tabler-music", steps: ["previews"] },
   { name: "sailboat.glb", icon: "i-tabler-box", steps: ["previews"] },
-  { name: "Mood.md", icon: "i-tabler-file-text", steps: ["notes", "covers"] },
-  { name: "References", icon: "i-tabler-folder", steps: ["covers"] },
-  { name: "Palette", icon: "i-tabler-palette", color: "#1d9e75", steps: ["covers"] },
-  { name: "Inspiration", icon: "i-tabler-layout-grid", color: "#d4537e", steps: ["folder"] },
-  { name: "Circle.svg", icon: "i-tabler-file", steps: ["shapes"] },
-  { name: "Triangle.svg", icon: "i-tabler-file", steps: ["shapes"] },
-  { name: "Diamond.svg", icon: "i-tabler-file", steps: ["shapes"] },
-  { name: "Arrow.svg", icon: "i-tabler-file", steps: ["shapes"] },
-];
+  { name: t.value.folder.moodFile, icon: "i-tabler-file-text", steps: ["notes", "covers"] },
+  { name: t.value.folder.references, icon: "i-tabler-folder", steps: ["covers"] },
+  { name: t.value.folder.palette, icon: "i-tabler-palette", color: "#1d9e75", steps: ["covers"] },
+  { name: t.value.folder.inspiration, icon: "i-tabler-layout-grid", color: "#d4537e", steps: ["folder"] },
+  { name: t.value.files.circleFile, icon: "i-tabler-file", steps: ["shapes"] },
+  { name: t.value.files.triangleFile, icon: "i-tabler-file", steps: ["shapes"] },
+  { name: t.value.files.diamondFile, icon: "i-tabler-file", steps: ["shapes"] },
+  { name: t.value.files.arrowFile, icon: "i-tabler-file", steps: ["shapes"] },
+]);
 </script>
 
 <template>
@@ -104,17 +106,17 @@ const layers: { name: string; icon?: string; color?: string; thumb?: string; ste
       <header class="head">
         <span class="lf-marker" aria-hidden="true">2</span>
         <div class="trow">
-          <h2 id="files-title" class="title">Files and folders come alive</h2>
+          <h2 id="files-title" class="title">{{ t.files.title }}</h2>
           <button type="button" class="play" :aria-pressed="playing" @click="toggle">
             <UIcon :name="playing ? 'i-tabler-player-pause' : 'i-tabler-player-play'" class="pi" />
-            {{ playing ? "Pause" : "Play" }}
+            {{ playing ? t.tour.pause : t.tour.play }}
           </button>
-          <p class="hint"><UIcon name="i-tabler-pointer" class="pi" />Pick one to see it</p>
+          <p class="hint"><UIcon name="i-tabler-pointer" class="pi" />{{ t.tour.pickOne }}</p>
         </div>
-        <p class="lede">Your own files and folders, on your disk or in the cloud, shown as what they are and not as icons.</p>
+        <p class="lede">{{ t.files.lede }}</p>
 
         <!-- The six steps; the one on screen is pressed -->
-        <div class="steps" role="group" aria-label="What files can do">
+        <div class="steps" role="group" :aria-label="t.files.stepsLabel">
           <button
             v-for="s in steps"
             :key="s.id"
@@ -123,18 +125,18 @@ const layers: { name: string; icon?: string; color?: string; thumb?: string; ste
             :aria-pressed="step === s.id"
             @click="pick(s.id)"
           >
-            <UIcon :name="s.icon" class="ci" />{{ s.label }}
+            <UIcon :name="s.icon" class="ci" />{{ t.files.steps[s.id].label }}
           </button>
         </div>
-        <p class="caption" aria-live="polite">{{ meta.caption }}</p>
+        <p class="caption" aria-live="polite">{{ t.files.steps[step].caption }}</p>
       </header>
 
       <FinalAppWindow
         class="shot"
         :crumbs="crumbs"
-        title="Harbor moodboard"
-        :bookmarks="homeBookmarks('canvas')"
-        :tree="homeTree('canvas')"
+        :title="t.folder.name"
+        :bookmarks="homeBookmarks(t, 'canvas')"
+        :tree="homeTree(t, 'canvas')"
         view-icon="i-tabler-artboard"
         view-color="#1D9E75"
         :markers="[2]"
@@ -146,9 +148,9 @@ const layers: { name: string; icon?: string; color?: string; thumb?: string; ste
           <div v-if="open === 'add'" class="pop add">
             <div class="am addm">
               <div v-for="i in addItems" :key="i.label" class="am-i"><UIcon :name="i.icon" class="am-ic" />{{ i.label }}</div>
-              <div class="am-i hl"><UIcon name="i-tabler-shape" class="am-ic" />Shape<UIcon name="i-tabler-chevron-right" class="am-ic am-end" /></div>
+              <div class="am-i hl"><UIcon name="i-tabler-shape" class="am-ic" />{{ t.files.add.shape }}<UIcon name="i-tabler-chevron-right" class="am-ic am-end" /></div>
               <div class="am-sep" />
-              <div class="am-i"><UIcon name="i-tabler-upload" class="am-ic" />Import files…</div>
+              <div class="am-i"><UIcon name="i-tabler-upload" class="am-ic" />{{ t.files.add.import }}</div>
             </div>
             <div class="am subm">
               <div v-for="(sh, i) in shapes" :key="sh.label" class="am-i" :class="{ hl: i === 1 }"><UIcon :name="sh.icon" class="am-ic" />{{ sh.label }}</div>
@@ -161,7 +163,7 @@ const layers: { name: string; icon?: string; color?: string; thumb?: string; ste
              the canvas is a file or a folder in it, shapes included -->
         <template #aside>
           <aside class="lp" :class="{ ring: step === 'layers' }">
-            <div class="lh"><span>Layers</span><span class="lu"><UIcon name="i-tabler-layout-sidebar-right-collapse" class="am-ic" />Show as a menu</span></div>
+            <div class="lh"><span>{{ t.files.layersTitle }}</span><span class="lu"><UIcon name="i-tabler-layout-sidebar-right-collapse" class="am-ic" />{{ t.files.layersUndock }}</span></div>
             <div class="lb">
               <div v-for="l in layers" :key="l.name" class="ly" :class="{ on: l.steps.includes(step) }">
                 <UIcon name="i-tabler-grip-vertical" class="gp" />

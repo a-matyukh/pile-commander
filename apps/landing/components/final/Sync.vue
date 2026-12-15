@@ -5,7 +5,7 @@
      the pricing page state them: the desktop app syncs, both ways, while it
      is open, with a free account; Cloud Free is 100 MB, files up to 25 MB. -->
 <script setup lang="ts">
-import { homeBookmarks, homeTree, type TreeRow } from "~/utils/finalFolder";
+import { cloudTree, homeBookmarks, homeTree } from "~/utils/finalFolder";
 import type { Crumb } from "./AppWindow.vue";
 
 type SyncStep = "sync" | "synced" | "both" | "copy" | "cloud";
@@ -13,24 +13,18 @@ type SyncStep = "sync" | "synced" | "both" | "copy" | "cloud";
 const localCrumbs: Crumb[] = [{ glyph: "home" }, { name: "Pictures" }];
 const cloudCrumbs: Crumb[] = [{ glyph: "cloud" }];
 
-/** The cloud source's tree: the person's cloud folders */
-const cloudTree = (selected: boolean): TreeRow[] => [
-  { name: "Family trip", icon: "i-tabler-template", color: "#534ab7", open: false },
-  { name: "Harbor moodboard", icon: "i-tabler-template", color: "#534ab7", open: false, selected },
-  { name: "Recipes", icon: "i-tabler-layout-cards", color: "#d85a30", open: false },
-  { name: "Trip to Lisbon", icon: "i-tabler-artboard", color: "#1d9e75", open: false },
-];
+const t = useT();
 
-const steps: { id: SyncStep; label: string; icon: string; caption: string }[] = [
-  { id: "sync", label: "Sync with the cloud", icon: "i-tabler-cloud-up", caption: "Press Sync on any folder on your computer, and it gets a copy in the cloud." },
-  { id: "synced", label: "Synced", icon: "i-tabler-cloud-check", caption: "Files, names, layout and drawings go both ways between the folder and its copy while the app is open." },
-  { id: "both", label: "Both ways", icon: "i-tabler-arrows-exchange", caption: "Change either side, and the other follows. If both change one file, you keep both versions." },
-  { id: "copy", label: "Cloud copy", icon: "i-tabler-cloud", caption: "Open the copy on another computer or in a browser: the same folder, board and all." },
-  { id: "cloud", label: "Cloud folders", icon: "i-tabler-folders", caption: "Or keep folders only in the cloud. Free: 100 MB, files up to 25 MB." },
+/** The tour's steps; their labels and captions are in i18n (sync.steps) */
+const steps: { id: SyncStep; icon: string }[] = [
+  { id: "sync", icon: "i-tabler-cloud-up" },
+  { id: "synced", icon: "i-tabler-cloud-check" },
+  { id: "both", icon: "i-tabler-arrows-exchange" },
+  { id: "copy", icon: "i-tabler-cloud" },
+  { id: "cloud", icon: "i-tabler-folders" },
 ];
 
 const step = ref<SyncStep>("sync");
-const meta = computed(() => steps.find(s => s.id === step.value)!);
 const playing = ref(true);
 
 function pick(id: SyncStep) {
@@ -136,13 +130,13 @@ const sideClass = (side: "left" | "right") => ({
 });
 
 /* The Cloud page's folders, as tiles with their covers */
-const cloudFolders = [
-  { name: "Family trip", color: "#c9c6f2", icon: "i-tabler-template", tint: "#534ab7" },
-  { name: "Harbor moodboard", cover: "/landing-alt2/sea-horizon.jpg" },
-  { name: "Recipes", color: "#f6d3c3", icon: "i-tabler-layout-cards", tint: "#d85a30" },
-  { name: "Trip to Lisbon", color: "#c8f5d3", icon: "i-tabler-artboard", tint: "#1d9e75" },
-  { name: "Lemon studio", cover: "/landing-alt2/lemon-tea.jpg" },
-];
+const cloudFolders = computed(() => [
+  { name: t.value.folder.familyTrip, color: "#c9c6f2", icon: "i-tabler-template", tint: "#534ab7" },
+  { name: t.value.folder.name, cover: "/landing-alt2/sea-horizon.jpg" },
+  { name: t.value.folder.recipes, color: "#f6d3c3", icon: "i-tabler-layout-cards", tint: "#d85a30" },
+  { name: t.value.folder.lisbon, color: "#c8f5d3", icon: "i-tabler-artboard", tint: "#1d9e75" },
+  { name: t.value.folder.lemonStudio, cover: "/landing-alt2/lemon-tea.jpg" },
+]);
 </script>
 
 <template>
@@ -151,18 +145,18 @@ const cloudFolders = [
       <header class="head">
         <span class="lf-marker" aria-hidden="true">4</span>
         <div class="trow">
-          <h2 id="sync-title" class="title">Sync &amp; cloud</h2>
+          <h2 id="sync-title" class="title">{{ t.sync.title }}</h2>
           <button type="button" class="play" :aria-pressed="playing" @click="toggle">
             <UIcon :name="playing ? 'i-tabler-player-pause' : 'i-tabler-player-play'" class="pi" />
-            {{ playing ? "Pause" : "Play" }}
+            {{ playing ? t.tour.pause : t.tour.play }}
           </button>
-          <p class="hint"><UIcon name="i-tabler-pointer" class="pi" />Pick one to see it</p>
+          <p class="hint"><UIcon name="i-tabler-pointer" class="pi" />{{ t.tour.pickOne }}</p>
         </div>
         <!-- The space between the sentences stays on this line: Vue drops a
              line break between two tags, and the sentences would join -->
-        <p class="lede"><span class="sentence">Any folder on your computer can have a copy in the cloud, kept in sync both ways.</span> <span class="sentence">Desktop app, with a free account.</span></p>
+        <p class="lede"><span class="sentence">{{ t.sync.lede1 }}</span> <span class="sentence">{{ t.sync.lede2 }}</span></p>
 
-        <div class="steps" role="group" aria-label="Sync and cloud folders">
+        <div class="steps" role="group" :aria-label="t.sync.stepsLabel">
           <button
             v-for="s in steps"
             :key="s.id"
@@ -171,10 +165,10 @@ const cloudFolders = [
             :aria-pressed="step === s.id"
             @click="pick(s.id)"
           >
-            <UIcon :name="s.icon" class="ci" />{{ s.label }}
+            <UIcon :name="s.icon" class="ci" />{{ t.sync.steps[s.id].label }}
           </button>
         </div>
-        <p class="caption" aria-live="polite">{{ meta.caption }}</p>
+        <p class="caption" aria-live="polite">{{ t.sync.steps[step].caption }}</p>
       </header>
 
       <!-- As tall on every step, so the page does not jump on Both ways -->
@@ -182,18 +176,18 @@ const cloudFolders = [
       <!-- Both ways: the folder on disk and its cloud copy, side by side -->
       <div v-if="step === 'both'" class="pair">
         <div class="side">
-          <p class="where"><span class="hm">~</span> On this computer</p>
+          <p class="where"><span class="hm">~</span> {{ t.sync.onComputer }}</p>
           <FinalAppWindow
             class="shot half"
             :class="sideClass('left')"
             :crumbs="localCrumbs"
-            title="Harbor moodboard"
-            :bookmarks="homeBookmarks('board')"
-            :tree="homeTree('board')"
+            :title="t.folder.name"
+            :bookmarks="homeBookmarks(t, 'board')"
+            :tree="homeTree(t, 'board')"
             :sync-busy="story.busy"
           >
             <FinalFolderViews view="board" />
-            <span class="newmark">New</span>
+            <span class="newmark">{{ t.sync.newMark }}</span>
           </FinalAppWindow>
         </div>
         <!-- The change on its way: an arrow toward the side it goes to -->
@@ -204,17 +198,17 @@ const cloudFolders = [
           />
         </span>
         <div class="side">
-          <p class="where"><UIcon name="i-tabler-cloud" class="wi" /> In the cloud</p>
+          <p class="where"><UIcon name="i-tabler-cloud" class="wi" /> {{ t.sync.inCloud }}</p>
           <FinalAppWindow
             class="shot half"
             :class="sideClass('right')"
             :crumbs="cloudCrumbs"
-            title="Harbor moodboard"
-            :tree="cloudTree(true)"
+            :title="t.folder.name"
+            :tree="cloudTree(t, true)"
             drive="cloud"
           >
             <FinalFolderViews view="board" />
-            <span class="newmark">New</span>
+            <span class="newmark">{{ t.sync.newMark }}</span>
           </FinalAppWindow>
         </div>
       </div>
@@ -223,9 +217,9 @@ const cloudFolders = [
         v-else
         class="shot"
         :crumbs="step === 'cloud' ? [] : step === 'copy' ? cloudCrumbs : localCrumbs"
-        :title="step === 'cloud' ? 'Cloud' : 'Harbor moodboard'"
-        :bookmarks="homeBookmarks('board')"
-        :tree="step === 'copy' || step === 'cloud' ? cloudTree(step === 'copy') : homeTree('board')"
+        :title="step === 'cloud' ? t.app.cloud : t.folder.name"
+        :bookmarks="homeBookmarks(t, 'board')"
+        :tree="step === 'copy' || step === 'cloud' ? cloudTree(t, step === 'copy') : homeTree(t, 'board')"
         :drive="step === 'copy' || step === 'cloud' ? 'cloud' : 'local'"
         :markers="step === 'cloud' ? [] : [4]"
         :actions="step !== 'cloud'"
@@ -234,7 +228,7 @@ const cloudFolders = [
       >
         <!-- The Cloud page: a button, then the cloud folders as tiles -->
         <div v-if="step === 'cloud'" class="cloudpage">
-          <span class="cbtn"><UIcon name="i-tabler-folder-plus" class="cbi" />New folder</span>
+          <span class="cbtn"><UIcon name="i-tabler-folder-plus" class="cbi" />{{ t.app.newFolder }}</span>
           <div class="tiles">
             <div v-for="f in cloudFolders" :key="f.name" class="tile">
               <div v-if="f.cover" class="tpic"><img :src="f.cover" alt=""><span class="tcap">{{ f.name }}</span></div>
@@ -250,20 +244,20 @@ const cloudFolders = [
         <template #over>
           <!-- The sync menu under its button: sync is followed by share and more -->
           <div v-if="step === 'sync'" class="am smenu">
-            <div class="am-h">Only on this computer</div>
-            <div class="am-i"><UIcon name="i-tabler-cloud-plus" class="am-ic" />Copy to cloud</div>
-            <div class="am-i hl"><UIcon name="i-tabler-cloud-up" class="am-ic" />Sync with the cloud</div>
+            <div class="am-h">{{ t.sync.menu.localOnly }}</div>
+            <div class="am-i"><UIcon name="i-tabler-cloud-plus" class="am-ic" />{{ t.sync.menu.copyToCloud }}</div>
+            <div class="am-i hl"><UIcon name="i-tabler-cloud-up" class="am-ic" />{{ t.sync.menu.syncWithCloud }}</div>
           </div>
           <div v-if="step === 'synced'" class="am smenu">
             <div class="sst">
-              <p class="stt">Synced</p>
-              <p class="smu">Last synced just now</p>
-              <p class="smu">Changes go both ways between this folder and its copy while the app is open.</p>
+              <p class="stt">{{ t.sync.menu.synced }}</p>
+              <p class="smu">{{ t.sync.menu.lastSynced }}</p>
+              <p class="smu">{{ t.sync.menu.bothWays }}</p>
             </div>
             <div class="am-sep" />
-            <div class="am-i"><UIcon name="i-tabler-refresh" class="am-ic" />Sync now</div>
-            <div class="am-i"><UIcon name="i-tabler-cloud" class="am-ic" />Open cloud copy</div>
-            <div class="am-i"><UIcon name="i-tabler-cloud-off" class="am-ic" />Stop syncing</div>
+            <div class="am-i"><UIcon name="i-tabler-refresh" class="am-ic" />{{ t.sync.menu.syncNow }}</div>
+            <div class="am-i"><UIcon name="i-tabler-cloud" class="am-ic" />{{ t.sync.menu.openCloudCopy }}</div>
+            <div class="am-i"><UIcon name="i-tabler-cloud-off" class="am-ic" />{{ t.sync.menu.stop }}</div>
           </div>
         </template>
       </FinalAppWindow>

@@ -6,32 +6,36 @@
      on its dots, 3D is the board lying as a table. Sizes are em of the
      window, so it scales like a screenshot. -->
 <script setup lang="ts">
-import { FOLDER_ITEMS, type ViewId } from "~/utils/finalFolder";
+import { folderItems, type ViewId } from "~/utils/finalFolder";
 
 defineProps<{ view: ViewId }>();
+
+const t = useT();
+const locale = useLocale();
+const items = computed(() => folderItems(t.value));
 
 const fileIcon = (kind: string) =>
   kind === "folder" ? "i-tabler-layout-grid" : kind === "image" ? "i-tabler-photo" : "i-tabler-file-text";
 
-const images = FOLDER_ITEMS.filter(i => i.kind === "image");
+const images = computed(() => items.value.filter(i => i.kind === "image"));
 </script>
 
 <template>
   <div class="fv" :data-view="view" aria-hidden="true">
     <!-- ── List ─────────────────────────────────────────── -->
     <div v-if="view === 'list'" class="list">
-      <div class="lh"><span>Name</span><span>Size</span></div>
-      <div v-for="item in FOLDER_ITEMS" :key="item.name" class="lr">
+      <div class="lh"><span>{{ t.app.name }}</span><span>{{ t.app.size }}</span></div>
+      <div v-for="item in items" :key="item.name" class="lr">
         <UIcon :name="fileIcon(item.kind)" class="li" :style="item.kind === 'folder' ? { color: '#d4537e' } : undefined" />
         <span class="ln">{{ item.name }}</span>
-        <span class="ls">{{ item.size }}</span>
+        <span class="ls">{{ fmtSize(item.size, locale) }}</span>
         <UIcon name="i-tabler-dots" class="ld" />
       </div>
     </div>
 
     <!-- ── Gallery ──────────────────────────────────────── -->
     <div v-else-if="view === 'grid'" class="gal">
-      <template v-for="item in FOLDER_ITEMS" :key="item.name">
+      <template v-for="item in items" :key="item.name">
         <div v-if="item.kind === 'folder'" class="gt gf">
           <span class="ftab" /><span class="fbody"><UIcon name="i-tabler-layout-grid" class="fgi" />{{ item.name }}</span>
         </div>
@@ -47,19 +51,19 @@ const images = FOLDER_ITEMS.filter(i => i.kind === "image");
     <div v-else-if="view === 'board' || view === 'canvas' || view === '3d'" class="spatial" :class="view">
       <div class="plane">
         <div class="bd">
-          <p class="b-title">Coastal summer</p>
-          <p class="b-sub">Brand refresh · sun, salty air, fresh fruit</p>
+          <p class="b-title">{{ t.folder.title }}</p>
+          <p class="b-sub">{{ t.folder.subtitle }}</p>
           <img src="/landing-alt2/sea-horizon.jpg" alt="" class="card c-sea" width="520" height="346">
           <img src="/landing-alt2/lemon-tea.jpg" alt="" class="card c-tea" width="416" height="520">
           <img src="/landing-alt2/pink-blossom.jpg" alt="" class="card c-blossom" width="416" height="520">
           <div class="card c-note">
-            <p>Warm light, salty air. One object on the table.</p>
-            <span>Mood.md</span>
+            <p>{{ t.folder.mood }}</p>
+            <span>{{ t.folder.moodFile }}</span>
           </div>
           <img src="/landing-alt2/raspberries.jpg" alt="" class="card c-rasp" width="520" height="520">
           <div class="card c-folder">
             <span class="ftab" />
-            <span class="fbody"><UIcon name="i-tabler-layout-grid" class="fgi" />References</span>
+            <span class="fbody"><UIcon name="i-tabler-layout-grid" class="fgi" />{{ t.folder.references }}</span>
           </div>
           <img src="/landing-alt2/jellyfish.jpg" alt="" class="card c-jelly" width="416" height="520">
           <!-- On a canvas things connect -->
@@ -99,8 +103,8 @@ const images = FOLDER_ITEMS.filter(i => i.kind === "image");
     <!-- ── Stack ────────────────────────────────────────── -->
     <div v-else-if="view === 'stack'" class="stack">
       <div class="st-title">
-        <p class="b-title static">Coastal summer</p>
-        <p class="b-sub static">Brand refresh · sun, salty air, fresh fruit</p>
+        <p class="b-title static">{{ t.folder.title }}</p>
+        <p class="b-sub static">{{ t.folder.subtitle }}</p>
       </div>
       <div class="st-item">
         <img src="/landing-alt2/sea-horizon.jpg" alt="">
@@ -117,15 +121,15 @@ const images = FOLDER_ITEMS.filter(i => i.kind === "image");
       </div>
       <div class="col">
         <img src="/landing-alt2/lemon-tea.jpg" alt="" class="mc tall">
-        <div class="mc note"><p>Warm light, salty air. One object on the table.</p><span>Mood.md</span></div>
+        <div class="mc note"><p>{{ t.folder.mood }}</p><span>{{ t.folder.moodFile }}</span></div>
       </div>
       <div class="col">
         <img src="/landing-alt2/raspberries.jpg" alt="" class="mc square">
-        <div class="mc mfolder"><span class="ftab" /><span class="fbody"><UIcon name="i-tabler-layout-grid" class="fgi" />References</span></div>
+        <div class="mc mfolder"><span class="ftab" /><span class="fbody"><UIcon name="i-tabler-layout-grid" class="fgi" />{{ t.folder.references }}</span></div>
       </div>
       <div class="col">
         <img src="/landing-alt2/pink-blossom.jpg" alt="" class="mc tall">
-        <div class="mc mtitle"><p class="mt-h">Coastal summer</p><p class="mt-s">Brand refresh · sun, salty air, fresh fruit</p></div>
+        <div class="mc mtitle"><p class="mt-h">{{ t.folder.title }}</p><p class="mt-s">{{ t.folder.subtitle }}</p></div>
       </div>
     </div>
 
@@ -136,9 +140,9 @@ const images = FOLDER_ITEMS.filter(i => i.kind === "image");
       <img src="/landing-alt2/raspberries.jpg" alt="" class="dc" style="grid-column: 9 / span 4; grid-row: 1 / span 2">
       <img src="/landing-alt2/jellyfish.jpg" alt="" class="dc" style="grid-column: 1 / span 3; grid-row: 3 / span 2">
       <img src="/landing-alt2/pink-blossom.jpg" alt="" class="dc" style="grid-column: 4 / span 3; grid-row: 3 / span 2">
-      <div class="dc dnote" style="grid-column: 7 / span 3; grid-row: 3 / span 1"><p>Warm light, salty air. One object on the table.</p><span>Mood.md</span></div>
-      <div class="dc dfolder" style="grid-column: 10 / span 3; grid-row: 3 / span 1"><UIcon name="i-tabler-layout-grid" class="fgi" />References</div>
-      <div class="dc dtitle" style="grid-column: 7 / span 6; grid-row: 4 / span 1"><p class="mt-h">Coastal summer</p></div>
+      <div class="dc dnote" style="grid-column: 7 / span 3; grid-row: 3 / span 1"><p>{{ t.folder.mood }}</p><span>{{ t.folder.moodFile }}</span></div>
+      <div class="dc dfolder" style="grid-column: 10 / span 3; grid-row: 3 / span 1"><UIcon name="i-tabler-layout-grid" class="fgi" />{{ t.folder.references }}</div>
+      <div class="dc dtitle" style="grid-column: 7 / span 6; grid-row: 4 / span 1"><p class="mt-h">{{ t.folder.title }}</p></div>
     </div>
 
     <!-- ── Slides: one at a time ────────────────────────── -->

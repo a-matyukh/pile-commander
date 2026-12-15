@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Icon } from '@iconify/vue'
-import { locale, t } from '@/i18n'
+import { intl_locale, t } from '@/i18n'
 import { PAYMENTS_OPEN, is_paid_plan, plan_name } from '@/services/billing'
 import { CLOUD_UNAVAILABLE, cloud_status_message } from '@/services/cloud/client'
 import billing, { check_plan, manage_subscription, open_plans } from '@/store/billing'
@@ -44,7 +44,7 @@ const plan = computed(() => {
 	if (!PAYMENTS_OPEN || !account) return null
 	const paid = is_paid_plan(account.plan)
 	const day = (iso: string | null) => iso
-		? new Intl.DateTimeFormat(locale.value === 'ru' ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric' })
+		? new Intl.DateTimeFormat(intl_locale(), { day: 'numeric', month: 'long', year: 'numeric' })
 			.format(new Date(iso))
 		: null
 	const date = day(account.period_end)

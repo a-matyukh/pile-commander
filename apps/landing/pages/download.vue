@@ -6,14 +6,15 @@ type Platform = "mac" | "windows" | "linux";
 
 const { clientUrl, demoUrl, desktopReleaseUrl } = useAppLinks();
 const { os, macArch } = useVisitorPlatform();
+const t = useT();
+const d = computed(() => t.value.downloadPage);
 const { data: release } = await useFetch("/api/desktop-release", { key: "desktop-release" });
 
 useSeoMeta({
-  title: "Download",
-  description:
-    "Download Pile Commander for macOS, Windows or Linux. The desktop app works directly on the folders on your disk and updates itself.",
-  ogTitle: "Download — Pile Commander",
-  ogDescription: "The desktop app for macOS, Windows and Linux.",
+  title: () => d.value.metaTitle,
+  description: () => d.value.metaDescription,
+  ogTitle: () => d.value.ogTitle,
+  ogDescription: () => d.value.ogDescription,
   ogImage: "/app-icon.png",
   twitterCard: "summary",
 });
@@ -46,8 +47,8 @@ const choice = computed<{ primary: Download | null; others: Download[] }>(() => 
 
   let ordered: Download[];
   if (platform.value === "mac") {
-    const arm: [string, DesktopAsset | null] = ["Mac with Apple silicon", a.macArm];
-    const intel: [string, DesktopAsset | null] = ["Mac with Intel", a.macIntel];
+    const arm: [string, DesktopAsset | null] = [d.value.macArm, a.macArm];
+    const intel: [string, DesktopAsset | null] = [d.value.macIntel, a.macIntel];
     ordered = macArch.value === "intel" ? list(intel, arm) : list(arm, intel);
   } else if (platform.value === "windows") {
     ordered = list(["Windows", a.windows]);
@@ -60,7 +61,7 @@ const choice = computed<{ primary: Download | null; others: Download[] }>(() => 
 const releasePageUrl = computed(() => desktopReleaseUrl || release.value?.releaseUrl || "");
 
 function megabytes(bytes: number) {
-  return `${(bytes / 1_000_000).toFixed(0)} MB`;
+  return `${(bytes / 1_000_000).toFixed(0)} ${d.value.mb}`;
 }
 
 const appImageCommand = computed(
@@ -116,13 +117,10 @@ onBeforeUnmount(() => window.clearInterval(timer));
 
       <div class="col">
         <div v-if="!isDesktop" class="lf-card web">
-          <p class="wt">
-            The desktop app runs on macOS, Windows and Linux. On this device,
-            use Pile Commander in the browser.
-          </p>
+          <p class="wt">{{ d.mobile }}</p>
           <div class="row">
-            <a :href="clientUrl" target="_blank" rel="noopener noreferrer" class="lf-btn lf-btn-primary">Open web app</a>
-            <a :href="demoUrl" target="_blank" rel="noopener noreferrer" class="lf-btn lf-btn-secondary">Try a web demo</a>
+            <a :href="clientUrl" target="_blank" rel="noopener noreferrer" class="lf-btn lf-btn-primary">{{ d.webApp }}</a>
+            <a :href="demoUrl" target="_blank" rel="noopener noreferrer" class="lf-btn lf-btn-secondary">{{ d.demo }}</a>
           </div>
         </div>
 
@@ -132,10 +130,10 @@ onBeforeUnmount(() => window.clearInterval(timer));
             <FinalShapes :together="together" />
           </div>
 
-          <h1 class="gt">Pile Commander <span class="for">for {{ platformName }}</span></h1>
+          <h1 class="gt">Pile Commander <span class="for">{{ fmt(d.forOs, { os: platformName }) }}</span></h1>
 
           <!-- The app's segmented control: the system to download for -->
-          <div class="seg" role="tablist" aria-label="Operating system">
+          <div class="seg" role="tablist" :aria-label="d.osLabel">
             <button
               v-for="p in platforms"
               :key="p.id"
@@ -161,7 +159,7 @@ onBeforeUnmount(() => window.clearInterval(timer));
                 @blur="hold = false"
               >
                 <UIcon name="i-lucide-download" class="size-[1.15em]" />
-                Download for {{ choice.primary.label }}
+                {{ fmt(d.downloadFor, { target: choice.primary.label }) }}
               </a>
               <p class="file">
                 {{ choice.primary.asset.name }} · {{ megabytes(choice.primary.asset.size) }}
@@ -175,7 +173,7 @@ onBeforeUnmount(() => window.clearInterval(timer));
                   class="lf-btn lf-btn-secondary"
                 >
                   <UIcon name="i-lucide-download" class="size-[1.1em]" />
-                  {{ platform === "mac" ? `For ${other.label}` : other.label }}
+                  {{ platform === "mac" ? fmt(d.forOther, { target: other.label }) : other.label }}
                 </a>
               </div>
             </template>
@@ -183,55 +181,53 @@ onBeforeUnmount(() => window.clearInterval(timer));
             <template v-else>
               <a :href="releasePageUrl" target="_blank" rel="noopener noreferrer" class="lf-btn lf-btn-primary big">
                 <UIcon name="i-lucide-external-link" class="size-[1.15em]" />
-                Open the release page
+                {{ d.releasePage }}
               </a>
-              <p class="file">Pick the file for your system there.</p>
+              <p class="file">{{ d.pickThere }}</p>
             </template>
           </div>
 
           <ul class="perks">
-            <li><UIcon name="i-lucide-badge-check" class="pk" />Free</li>
-            <li><UIcon name="i-lucide-user-x" class="pk" />No account</li>
-            <li><UIcon name="i-lucide-folder-open" class="pk" />Your real folders</li>
-            <li><UIcon name="i-lucide-refresh-cw" class="pk" />Updates itself</li>
+            <li><UIcon name="i-lucide-badge-check" class="pk" />{{ d.perks.free }}</li>
+            <li><UIcon name="i-lucide-user-x" class="pk" />{{ d.perks.noAccount }}</li>
+            <li><UIcon name="i-lucide-folder-open" class="pk" />{{ d.perks.folders }}</li>
+            <li><UIcon name="i-lucide-refresh-cw" class="pk" />{{ d.perks.updates }}</li>
           </ul>
 
           <p v-if="choice.primary && releasePageUrl" class="more">
-            Need another file?
-            <a :href="releasePageUrl" target="_blank" rel="noopener noreferrer" class="lf-link">All files on the release page</a>
+            {{ d.another }}
+            <a :href="releasePageUrl" target="_blank" rel="noopener noreferrer" class="lf-link">{{ d.allFiles }}</a>
           </p>
         </article>
 
         <section class="lf-card after">
-          <h2 class="h2">After you install</h2>
+          <h2 class="h2">{{ d.afterTitle }}</h2>
 
           <div v-if="platform === 'windows'" class="tx">
             <p>
-              Windows SmartScreen says the publisher is unknown: choose
-              <strong>More info</strong>, then <strong>Run anyway</strong>.
+              <template v-for="(part, i) in d.smartScreen.split(/\{more\}|\{run\}/)" :key="i"><strong v-if="i === 1">{{ d.moreInfo }}</strong><strong v-else-if="i === 2">{{ d.runAnyway }}</strong>{{ part }}</template>
             </p>
           </div>
 
           <div v-else-if="platform === 'linux'" class="tx">
             <p>
-              A downloaded <code>.AppImage</code> is not executable until you make
-              it so:
+              <template v-for="(part, i) in d.appImage.split('{file}')" :key="i"><code v-if="i > 0">.AppImage</code>{{ part }}</template>
             </p>
             <div class="cmd">
               <code class="cmdc">{{ appImageCommand }}</code>
               <button
                 type="button"
                 class="copy"
-                :aria-label="copied === appImageCommand ? 'Copied' : 'Copy command'"
+                :aria-label="copied === appImageCommand ? d.copied : d.copy"
                 @click="copy(appImageCommand)"
               >
                 <UIcon :name="copied === appImageCommand ? 'i-lucide-check' : 'i-lucide-copy'" class="size-4" />
               </button>
             </div>
-            <p><code>.deb</code> and <code>.rpm</code> install as usual.</p>
+            <p><template v-for="(part, i) in d.debRpm.split(/\{deb\}|\{rpm\}/)" :key="i"><code v-if="i === 1">.deb</code><code v-else-if="i === 2">.rpm</code>{{ part }}</template></p>
           </div>
 
-          <p class="upd">The desktop app updates itself when a new release comes out.</p>
+          <p class="upd">{{ d.updates }}</p>
         </section>
       </div>
     </div>

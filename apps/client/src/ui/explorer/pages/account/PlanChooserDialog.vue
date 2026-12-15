@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Icon } from '@iconify/vue'
-import { locale, t } from '@/i18n'
+import { intl_locale, t } from '@/i18n'
 import { is_paid_plan } from '@/services/billing'
 import { plan_cards, type PlanCard } from '@/services/planCards'
 import billing, { choose_plan, close_plans, load_plans, manage_subscription } from '@/store/billing'
@@ -22,7 +22,7 @@ const cards = computed(() => plan_cards({
 	prices: billing.prices ?? [],
 	interval: billing.interval,
 	account: cloud.billing,
-	intl_locale: locale.value === 'ru' ? 'ru-RU' : 'en-US',
+	intl_locale: intl_locale(),
 }))
 
 const grid = computed(() => cards.value.filter(card => card.plan !== 'ultra'))

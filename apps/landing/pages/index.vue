@@ -18,14 +18,14 @@
 <script setup lang="ts">
 definePageMeta({ layout: "final", blocks: true });
 
+const t = useT();
+
 useHead({ titleTemplate: null });
 useSeoMeta({
-  title: "Pile Commander. File manager. Creative space.",
-  description:
-    "A file manager for your home folder and the cloud, where files and folders are not boring.",
-  ogTitle: "Pile Commander. File manager. Creative space.",
-  ogDescription:
-    "A file manager for your home folder and the cloud, where files and folders are not boring.",
+  title: () => t.value.meta.title,
+  description: () => t.value.meta.description,
+  ogTitle: () => t.value.meta.title,
+  ogDescription: () => t.value.meta.description,
   ogImage: "/app-icon.png",
   twitterCard: "summary",
 });

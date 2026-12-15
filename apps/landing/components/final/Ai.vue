@@ -15,25 +15,28 @@ type AiStep = "summarize" | "rename" | "sort" | "ideas" | "model" | "agent";
 
 const crumbs: Crumb[] = [{ glyph: "home" }, { name: "Pictures" }];
 
-const steps: { id: AiStep; label: string; icon: string; caption: string }[] = [
-  { id: "summarize", label: "Summarize this folder", icon: "i-tabler-file-description", caption: "What the folder holds, in a few lines. Keep it as a note next to it, or discard it." },
-  { id: "rename", label: "Rename files by content", icon: "i-tabler-forms", caption: "Names from what is inside: photos by what they show, notes by what they say. Uncheck what to keep." },
-  { id: "sort", label: "Sort into folders", icon: "i-tabler-folders", caption: "A plan of folders with checkboxes. Nothing moves until you click Sort." },
-  { id: "ideas", label: "Generate ideas", icon: "i-tabler-bulb", caption: "New ideas as cards right on the board. The ones you add become ordinary notes." },
-  { id: "model", label: "Your model", icon: "i-lucide-plug", caption: "Any OpenAI-compatible provider with your key, or Ollama and LM Studio on your computer, which sends nothing out." },
-  { id: "agent", label: "Your agent", icon: "i-lucide-terminal", caption: "Claude or Cursor works on your folders through the app's MCP server, and each plan opens in the app for your OK. Desktop app, macOS and Linux." },
+const t = useT();
+
+/** The tour's steps; their labels and captions are in i18n (ai.steps) */
+const steps: { id: AiStep; icon: string }[] = [
+  { id: "summarize", icon: "i-tabler-file-description" },
+  { id: "rename", icon: "i-tabler-forms" },
+  { id: "sort", icon: "i-tabler-folders" },
+  { id: "ideas", icon: "i-tabler-bulb" },
+  { id: "model", icon: "i-lucide-plug" },
+  { id: "agent", icon: "i-lucide-terminal" },
 ];
 
-/** The ✨ menu (AiItems.vue), in the app's order */
-const menu = [
-  { id: "summarize", icon: "i-tabler-file-description", label: "Summarize this folder" },
-  { id: "rename", icon: "i-tabler-forms", label: "Rename files by content" },
-  { id: "sort", icon: "i-tabler-folders", label: "Sort into folders" },
-  { id: "ideas", icon: "i-tabler-bulb", label: "Generate ideas" },
+/** The ✨ menu (AiItems.vue), in the app's order; its items are named as
+ *  the steps */
+const menu: { id: AiStep; icon: string }[] = [
+  { id: "summarize", icon: "i-tabler-file-description" },
+  { id: "rename", icon: "i-tabler-forms" },
+  { id: "sort", icon: "i-tabler-folders" },
+  { id: "ideas", icon: "i-tabler-bulb" },
 ];
 
 const step = ref<AiStep>("summarize");
-const meta = computed(() => steps.find(s => s.id === step.value)!);
 const playing = ref(true);
 
 /** An action first shows the menu with its item, then what it opens */
@@ -88,11 +91,12 @@ const dialog = computed(() => {
 });
 
 /* Generate ideas: the app's idea cards (IdeaGhosts.vue), checked or not */
-const ideas = [
-  { title: "Salt and citrus", text: "Lemon slices on a wet stone, sea light.", on: true, x: 4, y: 62 },
-  { title: "Blue hour", text: "The horizon after sunset, one warm note.", on: true, x: 21.5, y: 62 },
-  { title: "Fruit market", text: "Raspberries in paper cones, hands only.", on: false, x: 39, y: 62 },
+const ideaPlaces = [
+  { on: true, x: 4, y: 62 },
+  { on: true, x: 21.5, y: 62 },
+  { on: false, x: 39, y: 62 },
 ];
+const ideas = computed(() => ideaPlaces.map((p, i) => ({ ...p, ...t.value.ai.ideas[i]! })));
 </script>
 
 <template>
@@ -101,18 +105,18 @@ const ideas = [
       <header class="head">
         <span class="lf-marker" aria-hidden="true">3</span>
         <div class="trow">
-          <h2 id="ai-title" class="title">AI</h2>
+          <h2 id="ai-title" class="title">{{ t.ai.title }}</h2>
           <button type="button" class="play" :aria-pressed="playing" @click="toggle">
             <UIcon :name="playing ? 'i-tabler-player-pause' : 'i-tabler-player-play'" class="pi" />
-            {{ playing ? "Pause" : "Play" }}
+            {{ playing ? t.tour.pause : t.tour.play }}
           </button>
-          <p class="hint"><UIcon name="i-tabler-pointer" class="pi" />Pick one to see it</p>
+          <p class="hint"><UIcon name="i-tabler-pointer" class="pi" />{{ t.tour.pickOne }}</p>
         </div>
         <!-- The space between the sentences stays on this line: Vue drops a
              line break between two tags, and the sentences would join -->
-        <p class="lede"><span class="sentence">Four actions in every folder, on your own model or your agent.</span> <span class="sentence">You see the result first, and nothing changes until you confirm.</span></p>
+        <p class="lede"><span class="sentence">{{ t.ai.lede1 }}</span> <span class="sentence">{{ t.ai.lede2 }}</span></p>
 
-        <div class="steps" role="group" aria-label="What AI does in a folder">
+        <div class="steps" role="group" :aria-label="t.ai.stepsLabel">
           <button
             v-for="s in steps"
             :key="s.id"
@@ -121,35 +125,35 @@ const ideas = [
             :aria-pressed="step === s.id"
             @click="pick(s.id)"
           >
-            <UIcon :name="s.icon" class="ci" />{{ s.label }}
+            <UIcon :name="s.icon" class="ci" />{{ t.ai.steps[s.id].label }}
           </button>
         </div>
-        <p class="caption" aria-live="polite">{{ meta.caption }}</p>
+        <p class="caption" aria-live="polite">{{ t.ai.steps[step].caption }}</p>
       </header>
 
       <div class="stage">
         <FinalAppWindow
           class="shot"
           :crumbs="step === 'model' ? [] : crumbs"
-          :title="step === 'model' ? 'Settings' : 'Harbor moodboard'"
-          :bookmarks="homeBookmarks('board')"
-          :tree="homeTree('board')"
+          :title="step === 'model' ? t.app.settings : t.folder.name"
+          :bookmarks="homeBookmarks(t, 'board')"
+          :tree="homeTree(t, 'board')"
           :markers="step === 'model' ? [] : [3]"
           :actions="step !== 'model'"
           :open="menuOpen ? 'ai' : null"
         >
           <!-- Settings → AI (AiSettingsSection.vue) with a model on this computer -->
           <div v-if="step === 'model'" class="settings">
-            <p class="sh">AI</p>
-            <div class="sr"><span class="k">Provider</span><span class="v select">Ollama<UIcon name="i-tabler-chevron-down" class="vi" /></span></div>
-            <div class="sr"><span class="k">Address</span><span class="v field">http://localhost:11434/v1</span></div>
-            <div class="sr"><span class="k">API key</span><span class="v field muted">Optional</span></div>
+            <p class="sh">{{ t.ai.settings.section }}</p>
+            <div class="sr"><span class="k">{{ t.ai.settings.provider }}</span><span class="v select">Ollama<UIcon name="i-tabler-chevron-down" class="vi" /></span></div>
+            <div class="sr"><span class="k">{{ t.ai.settings.address }}</span><span class="v field">http://localhost:11434/v1</span></div>
+            <div class="sr"><span class="k">{{ t.ai.settings.key }}</span><span class="v field muted">{{ t.ai.settings.optional }}</span></div>
             <div class="sr">
-              <span class="k">Connection</span>
-              <span class="v test"><span class="tbtn">Test connection</span><span class="ok"><UIcon name="i-tabler-circle-check" class="vi" />Connected: 4 models available</span></span>
+              <span class="k">{{ t.ai.settings.connection }}</span>
+              <span class="v test"><span class="tbtn">{{ t.ai.settings.test }}</span><span class="ok"><UIcon name="i-tabler-circle-check" class="vi" />{{ t.ai.settings.ok }}</span></span>
             </div>
-            <div class="sr"><span class="k">Model</span><span class="v field">gemma3</span></div>
-            <p class="providers">Or OpenAI, OpenRouter, DeepSeek, Fireworks, LM Studio, any OpenAI-compatible server.</p>
+            <div class="sr"><span class="k">{{ t.ai.settings.model }}</span><span class="v field">gemma3</span></div>
+            <p class="providers">{{ t.ai.settings.providers }}</p>
           </div>
 
           <div v-else class="board-wrap">
@@ -169,10 +173,10 @@ const ideas = [
                 <p class="gx">{{ idea.text }}</p>
               </div>
               <div class="ibar">
-                <span class="ifield"><UIcon name="i-lucide-sparkles" class="ifi" />Shots for the coastal campaign</span>
-                <span class="ib outline"><UIcon name="i-lucide-sparkles" class="ifi" />More</span>
-                <span class="ib ghost-btn">Cancel</span>
-                <span class="ib primary">Add 2</span>
+                <span class="ifield"><UIcon name="i-lucide-sparkles" class="ifi" />{{ t.ai.ideasPrompt }}</span>
+                <span class="ib outline"><UIcon name="i-lucide-sparkles" class="ifi" />{{ t.ai.more }}</span>
+                <span class="ib ghost-btn">{{ t.ai.cancel }}</span>
+                <span class="ib primary">{{ t.ai.add2 }}</span>
               </div>
             </template>
           </div>
@@ -181,7 +185,7 @@ const ideas = [
             <!-- The ✨ menu under its button: AI is followed by sync, share and more -->
             <div v-if="menuOpen" class="am aim">
               <div v-for="m in menu" :key="m.id" class="am-i" :class="{ hl: m.id === step }">
-                <UIcon :name="m.icon" class="am-ic" />{{ m.label }}
+                <UIcon :name="m.icon" class="am-ic" />{{ t.ai.steps[m.id].label }}
               </div>
             </div>
           </template>
@@ -195,9 +199,9 @@ const ideas = [
         <div v-if="step === 'agent'" class="term" aria-hidden="true">
           <div class="tbar"><span class="dot" /><span class="dot" /><span class="dot" /><span class="tname">Claude Code</span></div>
           <div class="tbody">
-            <p><span class="pr">&gt;</span> Sort my Harbor moodboard folder into folders</p>
+            <p><span class="pr">&gt;</span> {{ t.ai.agentPrompt }}</p>
             <p class="tool"><span class="bul">●</span> pile-commander · <b>propose_move</b></p>
-            <p class="said">I've proposed three folders. The plan is open in Pile Commander for you to check.</p>
+            <p class="said">{{ t.ai.agentSaid }}</p>
           </div>
         </div>
       </div>

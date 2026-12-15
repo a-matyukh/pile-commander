@@ -10,8 +10,7 @@ import { homeBookmarks, homeTree } from "~/utils/finalFolder";
 import type { Crumb } from "./AppWindow.vue";
 
 const crumbs: Crumb[] = [{ glyph: "home" }, { name: "Pictures" }];
-const bookmarks = homeBookmarks("board");
-const tree = homeTree("board");
+const t = useT();
 </script>
 
 <template>
@@ -20,12 +19,12 @@ const tree = homeTree("board");
       <FinalAppWindow
         class="shot"
         :crumbs="crumbs"
-        title="Harbor moodboard"
-        :bookmarks="bookmarks"
-        :tree="tree"
+        :title="t.folder.name"
+        :bookmarks="homeBookmarks(t, 'board')"
+        :tree="homeTree(t, 'board')"
         markers
         fill
-        label="The Pile Commander window: the folder ~/Pictures/Harbor moodboard laid out as a board, with photos, a note and a folder."
+        :label="t.folder.windowLabel"
       >
         <FinalFolderViews view="board" />
       </FinalAppWindow>

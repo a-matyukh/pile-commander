@@ -8,14 +8,19 @@
 const githubUrl = "https://github.com/a-matyukh/pile-commander";
 const external = { target: "_blank", rel: "noopener noreferrer" };
 
-const folders = [
-  { name: "apps/client", text: "The app: the web app and, with Tauri, the desktop one" },
-  { name: "apps/backend", text: "The server: accounts, uploads, thumbnails" },
-  { name: "apps/landing", text: "This page" },
-  { name: "apps/mcp", text: "Lets an AI agent work with your folders through the app" },
-  { name: "packages/file-manager", text: "Folders and files, the database schema and its rules" },
-  { name: "packages/tauri-plugin-xattrs", text: "Reads and writes the files' own attributes" },
-];
+const t = useT();
+
+const folders = computed(() => {
+  const f = t.value.code.folders;
+  return [
+    { name: "apps/client", text: f.client },
+    { name: "apps/backend", text: f.backend },
+    { name: "apps/landing", text: f.landing },
+    { name: "apps/mcp", text: f.mcp },
+    { name: "packages/file-manager", text: f.fileManager },
+    { name: "packages/tauri-plugin-xattrs", text: f.xattrs },
+  ];
+});
 
 const stack = ["Vue 3.5", "Tauri 2", "TypeScript", "Bun", "Supabase: Postgres + RLS", "Backblaze B2"];
 
@@ -26,8 +31,8 @@ const stack = ["Vue 3.5", "Tauri 2", "TypeScript", "Bun", "Supabase: Postgres + 
     <div class="lf-wrap">
       <header class="head">
         <span class="lf-marker" aria-hidden="true">8</span>
-        <h2 id="code-title" class="title">Source available</h2>
-        <p class="lede">The code is open to read: see how Pile Commander works and what it does with your files, all in one public repository.</p>
+        <h2 id="code-title" class="title">{{ t.code.title }}</h2>
+        <p class="lede">{{ t.code.lede }}</p>
       </header>
 
       <!-- The repository: its name, stack and link beside its folders -->
@@ -36,12 +41,12 @@ const stack = ["Vue 3.5", "Tauri 2", "TypeScript", "Bun", "Supabase: Postgres + 
           <span class="rh">
             <UIcon name="i-tabler-brand-github" class="rgi" />
             <span class="rn">a-matyukh/pile-commander</span>
-            <span class="rp">Public</span>
+            <span class="rp">{{ t.code.public }}</span>
           </span>
           <span class="rs">
             <span v-for="s in stack" :key="s" class="st">{{ s }}</span>
           </span>
-          <span class="rgo">View the code on GitHub<UIcon name="i-tabler-arrow-up-right" class="rga" /></span>
+          <span class="rgo">{{ t.code.view }}<UIcon name="i-tabler-arrow-up-right" class="rga" /></span>
         </span>
         <ul class="rf">
           <li v-for="f in folders" :key="f.name">

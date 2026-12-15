@@ -8,7 +8,8 @@
  *  pages it is a line, and the page's title is the h1 */
 const props = defineProps<{ main?: boolean }>();
 const { demoUrl } = useAppLinks();
-const { os, downloadLabel } = useDownloadCta();
+const { os, downloadLabel } = useDownloadCta({ localized: true });
+const t = useT();
 
 const githubUrl = "https://github.com/a-matyukh/pile-commander";
 const external = { target: "_blank", rel: "noopener noreferrer" };
@@ -25,19 +26,21 @@ const external = { target: "_blank", rel: "noopener noreferrer" };
       </NuxtLink>
 
       <!-- The landing: the name and what it is, in one rhythm -->
-      <h1 v-if="props.main" class="lf-h1 tag"><span class="pc">Pile Commander.</span> File manager. <span class="em">Creative space.</span></h1>
+      <h1 v-if="props.main" class="lf-h1 tag"><span class="pc"><FinalNameGloss>Pile Commander.</FinalNameGloss></span> {{ t.tagline.fileManager }} <span class="em">{{ t.tagline.creative }}</span></h1>
+      <!-- Not in English: what the name means, above the tagline -->
+      <FinalNameGlossCard v-if="props.main" class="gloss" />
 
-      <nav class="nav" aria-label="Primary">
-        <NuxtLink to="/pricing" class="nav-link">Pricing</NuxtLink>
-        <a :href="githubUrl" v-bind="external" class="lf-btn lf-btn-sm lf-btn-outline repo" aria-label="Pile Commander on GitHub: a-matyukh/pile-commander">
+      <nav class="nav" :aria-label="t.header.primary">
+        <NuxtLink to="/pricing" class="nav-link">{{ t.header.pricing }}</NuxtLink>
+        <a :href="githubUrl" v-bind="external" class="lf-btn lf-btn-sm lf-btn-outline repo" :aria-label="t.header.github">
           <UIcon name="i-tabler-brand-github" class="size-[1.15em]" />
           <span class="repo-name">a-matyukh/pile-commander</span>
         </a>
         <a v-if="os === 'mobile'" :href="demoUrl" v-bind="external" class="lf-btn lf-btn-sm lf-btn-primary">
-          Try in the browser
+          {{ t.header.tryBrowser }}
         </a>
         <template v-else>
-          <a :href="demoUrl" v-bind="external" class="lf-btn lf-btn-sm lf-btn-secondary">Try in the browser</a>
+          <a :href="demoUrl" v-bind="external" class="lf-btn lf-btn-sm lf-btn-secondary">{{ t.header.tryBrowser }}</a>
           <NuxtLink to="/download" class="lf-btn lf-btn-sm lf-btn-primary">
             <UIcon name="i-lucide-download" class="size-[1.1em]" />
             {{ downloadLabel }}
@@ -51,8 +54,10 @@ const external = { target: "_blank", rel: "noopener noreferrer" };
 <style scoped>
 .bar-in {
   display: grid;
+  position: relative;
   grid-template-areas:
     "brand nav"
+    "gloss gloss"
     "tag tag";
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
@@ -114,6 +119,8 @@ const external = { target: "_blank", rel: "noopener noreferrer" };
 }
 
 .tag {
+  /* The box of the name's translator card (NameGloss.vue) */
+  position: relative;
   grid-area: tag;
   margin-top: 1rem;
   font-size: clamp(2rem, 7vw, 2.75rem);
@@ -122,6 +129,38 @@ const external = { target: "_blank", rel: "noopener noreferrer" };
 
 .em {
   color: var(--lf-accent);
+}
+
+/* The name's translator card (NameGlossCard.vue). Narrow: a row of its own
+   above the tagline, there only while it is open */
+.gloss {
+  grid-area: gloss;
+  justify-self: center;
+  position: relative;
+  margin-top: 1rem;
+  --gloss-arrow: calc(50% - 5px);
+}
+
+.gloss:not(.open) {
+  display: none;
+}
+
+/* Wide: one line in the strip between the OS bar and the tagline, its
+   arrow on the name; the header keeps its height */
+@media (min-width: 1240px) {
+  .gloss,
+  .gloss:not(.open) {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 0;
+    display: inline-flex;
+    flex-wrap: nowrap;
+    max-width: none;
+    margin-top: 0;
+    white-space: nowrap;
+    grid-area: tag;
+    --gloss-arrow: 6.2rem;
+  }
 }
 
 /* The name in the page's blue, as «Creative space.» */
@@ -175,6 +214,22 @@ const external = { target: "_blank", rel: "noopener noreferrer" };
 
   .repo {
     padding: 0 0.625rem;
+  }
+}
+
+/* Other languages: the tagline is longer than the English one, so beside
+   the icon it takes two lines, the name and "File manager." over "Creative
+   space." in that language, as tall as the icon: the same row as the
+   English one */
+@media (min-width: 1240px) {
+  .tag:not(:lang(en)) {
+    --lf-tag-size: clamp(1.375rem, 1.9vw, 1.6rem);
+    margin-top: calc(1.75rem - var(--lf-tag-size) * 1.1);
+    line-height: 1.1;
+  }
+
+  .tag:not(:lang(en)) .em {
+    display: block;
   }
 }
 
