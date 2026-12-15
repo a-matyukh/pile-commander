@@ -1,4 +1,5 @@
 import type { EntryWithXattrs, FolderWithChildrenXattrs } from '@pile-commander/file-manager'
+import { t } from '@/i18n'
 import type { WorkspaceTree } from '@/domain/WorkspaceTree'
 import { show_hidden_files } from '@/store/showHiddenFiles'
 import { path_separator, rename_ids_in_array } from './paths'
@@ -47,7 +48,7 @@ export function note_hidden_name(state: WorkspaceState, name: string): void {
 	if (!is_hidden_entry_name(name)) return
 	// One notice per burst: a later hidden name in the same batch keeps the first.
 	if (state.hidden_notice) return
-	state.hidden_notice = `${name} is hidden. Turn on Show hidden files in Settings.`
+	state.hidden_notice = t('app_errors.hidden_one', { name })
 }
 
 /** One notice for a whole import. A single hidden name uses the same wording as a rename. */
@@ -61,7 +62,7 @@ export function note_hidden_names(state: WorkspaceState, names: readonly string[
 	if (!('hidden_notice' in state)) return
 	if (show_hidden_files.value) return
 	if (state.hidden_notice) return
-	state.hidden_notice = `${hidden.length} files are hidden. Turn on Show hidden files in Settings.`
+	state.hidden_notice = t('app_errors.hidden_many', { n: hidden.length })
 }
 
 /** Finds the child entry for `id` in any cached folder. */

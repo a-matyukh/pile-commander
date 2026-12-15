@@ -227,7 +227,7 @@ export function create_explorer_drives(deps: ExplorerDriveDeps): ExplorerDrives 
 			deps.local_file_manager(),
 			{ root_folder_id: root_id, shallow_root: true },
 		)
-		if (!workspace) throw new Error(`Failed to open “${name}”`)
+		if (!workspace) throw new Error(t('app_errors.drive_open_failed', { name }))
 		return workspace
 	}
 
@@ -244,7 +244,7 @@ export function create_explorer_drives(deps: ExplorerDriveDeps): ExplorerDrives 
 				fm,
 				{ root_folder_id: root_id },
 			)
-			if (!workspace) throw new Error('Failed to open browser storage')
+			if (!workspace) throw new Error(t('app_errors.browser_storage_failed'))
 			return workspace
 		}
 		if (drive_id === 'cloud') {

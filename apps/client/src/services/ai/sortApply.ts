@@ -1,4 +1,6 @@
 import type { WorkspaceStore } from '@/domain/Store'
+import { t } from '@/i18n'
+import { describe_failure } from '@/services/errorText'
 import type { Position } from '@/domain/Widget'
 import { board_position, relative_to_origin, TILE } from '@/services/board/layout'
 import { resolve_unique_filename } from '@/services/naming/uniqueName'
@@ -44,7 +46,7 @@ type SortWrites = Pick<WorkspaceStore,
 	| 'ensure_preview_folder'>
 
 function message_of(error: unknown): string {
-	return error instanceof Error ? error.message : String(error)
+	return describe_failure(error)
 }
 
 /** The top-left corner of what is placed, so every item keeps a place inside. */
@@ -89,7 +91,7 @@ export async function apply_sort_plan(
 			origins[index] = corner(group.entry_ids.map(spot_of).filter((spot): spot is Position => !!spot))
 			try {
 				const id = await workspace.create_folder(folder_id, origins[index] ?? undefined, { view: container?.view, tx })
-				if (!id) throw new Error('The folder could not be created')
+				if (!id) throw new Error(t('app_errors.folder_not_created'))
 				targets[index] = id
 			} catch (error) {
 				outcome.folders[index] = { error: message_of(error) }
@@ -116,8 +118,8 @@ export async function apply_sort_plan(
 		for (const [index, group] of groups.entries()) {
 			const target = targets[index]
 			if (!target) {
-				const error = 'error' in outcome.folders[index]! ? (outcome.folders[index] as { error: string }).error : 'No folder'
-				for (const entry_id of group.entry_ids) outcome.moved.set(entry_id, { error: error || 'No folder' })
+				const error = 'error' in outcome.folders[index]! ? (outcome.folders[index] as { error: string }).error : t('app_errors.no_folder')
+				for (const entry_id of group.entry_ids) outcome.moved.set(entry_id, { error: error || t('app_errors.no_folder') })
 				continue
 			}
 			if (group.existing_id) await workspace.ensure_preview_folder(target)
@@ -127,7 +129,7 @@ export async function apply_sort_plan(
 				const spot = spot_of(entry_id)
 				try {
 					const moved = await workspace.move(entry_id, target, start + at, folder_id, undefined, { tx })
-					if (!moved) throw new Error('Not moved')
+					if (!moved) throw new Error(t('app_errors.not_moved'))
 					if (origin && spot) {
 						await workspace.change_position(moved, relative_to_origin(spot, origin, { x: TILE.pad, y: TILE.pad }), { tx })
 					}

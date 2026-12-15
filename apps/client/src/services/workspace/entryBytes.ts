@@ -1,4 +1,5 @@
 import type { FileManager } from '@pile-commander/file-manager'
+import { t } from '@/i18n'
 import { mime_from_name } from '@pile-commander/file-manager'
 import { get_media_kind, get_mime_type } from '@/services/board/media'
 import { storage_fetch } from '@/services/cloud/storageFetch'
@@ -31,7 +32,7 @@ export async function read_entry_blob(
 	const media = await fm.get_media_src(id, { mimeType: mime, original: options.original })
 	if (media.variant && media.variant !== 'original') {
 		media.revoke?.()
-		throw new Error(`${name}: only a preview is available, the original is for workspace members`)
+		throw new Error(t('app_errors.preview_only', { name }))
 	}
 	try {
 		const response = await storage_fetch(media.url)

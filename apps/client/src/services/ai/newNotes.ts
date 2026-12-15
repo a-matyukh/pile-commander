@@ -1,4 +1,5 @@
 import type { WorkspaceStore } from '@/domain/Store'
+import { describe_failure } from '@/services/errorText'
 import type { FolderContainerWidgetChild, Position, Size } from '@/domain/Widget'
 import { board_size } from '@/services/board/layout'
 import { resolve_unique_filename } from '@/services/naming/uniqueName'
@@ -155,5 +156,5 @@ async function name_note(workspace: NoteWrites, folder_id: string, note_id: stri
 }
 
 function message_of(error: unknown): string {
-	return error instanceof Error ? error.message : String(error)
+	return describe_failure(error)
 }

@@ -205,7 +205,7 @@ async function apply() {
 			decisions,
 			async (kept) => {
 				const written = await apply_sort_plan(ws, folder_id, plan_of(kept), tx)
-				return { folders: written.folders.map(folder => ('id' in folder ? folder : { error: folder.error || 'No folder' })), moved: written.moved }
+				return { folders: written.folders.map(folder => ('id' in folder ? folder : { error: folder.error || t('app_errors.no_folder') })), moved: written.moved }
 			},
 		), { describe: done => sorted_text(done.filter(row => row.outcome === 'moved').length) })
 	}
