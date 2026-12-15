@@ -391,6 +391,32 @@ begin
         execute 'set local role authenticated';
     end;
 
+    -- the AI funnel: own steps, insert-only
+    insert into public.ai_funnel_events (owner_id, step) values (c_owner, 'screen_opened');
+    insert into __results values ('ai_funnel_events: owner records own steps',
+        (select count(*) from public.ai_funnel_events where owner_id = c_owner and step = 'screen_opened') = 1, null);
+    begin
+        insert into public.ai_funnel_events (owner_id, step) values (c_other, 'top_up_clicked');
+        insert into __results values ('ai_funnel_events: cannot record for another account', false, 'accepted');
+    exception when others then
+        insert into __results values ('ai_funnel_events: cannot record for another account', sqlstate = '42501', sqlerrm);
+        execute 'set local role authenticated';
+    end;
+    begin
+        update public.ai_funnel_events set step = 'top_up_clicked' where owner_id = c_owner;
+        insert into __results values ('ai_funnel_events: insert-only', false, 'accepted');
+    exception when insufficient_privilege then
+        insert into __results values ('ai_funnel_events: insert-only', true, null);
+        execute 'set local role authenticated';
+    end;
+    begin
+        insert into public.ai_funnel_events (owner_id, step, created_at) values (c_owner, 'screen_opened', now() - interval '1 year');
+        insert into __results values ('ai_funnel_events: the time is the server''s', false, 'accepted');
+    exception when insufficient_privilege then
+        insert into __results values ('ai_funnel_events: the time is the server''s', true, null);
+        execute 'set local role authenticated';
+    end;
+
     -- sync_devices: own rows, stamped in server time, one per copy of the app
     perform public.touch_sync_device(v_ws, 'rls-device-a');
     perform public.touch_sync_device(v_ws, 'rls-device-a');

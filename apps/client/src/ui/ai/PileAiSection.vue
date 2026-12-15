@@ -5,7 +5,7 @@ import { intl_locale, t } from '@/i18n'
 import { actions_for, credits_available, ledger_change, PLAN_CREDITS, plan_credits_now, type AiLedgerRow } from '@/services/ai/credits'
 import { format_money } from '@/services/billing'
 import { ai_signed_in } from '@/store/ai'
-import { ai_wallet, buy_ai_pack, load_ai_wallet } from '@/store/aiWallet'
+import { ai_wallet, buy_ai_pack, load_ai_wallet, record_ai_step } from '@/store/aiWallet'
 import cloud_store from '@/store/cloud'
 import { explorer_navigation } from '@/store/explorer/navigation'
 import Button from '@/ui/kit/Button.vue'
@@ -49,6 +49,7 @@ function refresh() {
 }
 
 onMounted(() => {
+	if (ai_signed_in.value) record_ai_step('screen_opened')
 	refresh()
 	window.addEventListener('focus', refresh)
 })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import type { Position } from '@/domain/Widget'
 import type { WorkspaceStore } from '@/domain/Store'
 import { t } from '@/i18n'
@@ -11,7 +11,7 @@ import { agent_access } from '@/store/agentAccess'
 import { credits_available } from '@/services/ai/credits'
 import { is_cloud_configured } from '@/services/cloud/client'
 import { ai_available, ai_connection, ai_provider_check, ai_ready, ai_signed_in, PILE_AI_OPEN } from '@/store/ai'
-import { ai_wallet, load_ai_wallet } from '@/store/aiWallet'
+import { ai_wallet, load_ai_wallet, record_ai_step } from '@/store/aiWallet'
 import { open_bulk_rename } from '@/store/aiBulkRename'
 import { open_ideas } from '@/store/aiIdeas'
 import { open_sort } from '@/store/aiSort'
@@ -111,6 +111,11 @@ const blocked = computed<'sign_in' | 'provider' | 'no_credits' | null>(() => {
 	if (ai_connection.value.pile && wallet && ai_wallet.access !== 'free' && credits_available(wallet) <= 0) return 'no_credits'
 	return null
 })
+
+// the funnel: an empty wallet seen in the menu
+watch(blocked, (reason) => {
+	if (reason === 'no_credits') record_ai_step('empty_menu_shown')
+}, { immediate: true })
 
 // the balance, so an empty wallet greys the actions before a request fails
 onMounted(() => {

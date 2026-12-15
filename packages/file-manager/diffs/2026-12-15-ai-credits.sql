@@ -1,7 +1,7 @@
--- AI credits, steps 1 and 3: the database (pile-commander-product «Разработка/ИИ
+-- AI credits, steps 1, 3 and 7: the database (pile-commander-product «Разработка/ИИ
 -- — кредиты»). How an account pays for "Pile Commander AI" (ai_access, set
 -- by hand), a wallet with the plan's monthly allowance and bought packs, the
--- journal, the requests a proxy has open, the functions the backend calls as
+-- journal, the requests a proxy has open, the funnel to buying credits, the functions the backend calls as
 -- the service role, and the month's allowance for paid plans: at once when
 -- apply_billing_state makes a plan paid, and for everyone on the 1st.
 -- Clients only read their own wallet and journal.
@@ -80,17 +80,37 @@ create table private.ai_requests (
 );
 
 create index ai_requests_owner_idx on private.ai_requests (owner_id);
+
+-- ai_funnel_events: the way to buying credits — the Pile Commander AI screen
+-- opened, the ✨ menu showing "out of credits", "Top up" pressed. A purchase
+-- needs no event: it is the pack_grant in ai_ledger. Insert-only for the
+-- owner, like bridge_events
+create table public.ai_funnel_events (
+    id uuid primary key default gen_random_uuid(),
+    owner_id uuid not null references auth.users (id) on delete cascade,
+    step text not null check (step in ('screen_opened', 'empty_menu_shown', 'top_up_clicked')),
+    created_at timestamptz not null default now()
+);
+
+create index ai_funnel_events_owner_created_idx on public.ai_funnel_events (owner_id, created_at desc);
 create index ai_requests_open_idx on private.ai_requests (created_at) where status = 'open';
 
 alter table public.ai_wallets enable row level security;
 alter table public.ai_ledger enable row level security;
 alter table private.ai_requests enable row level security;
+alter table public.ai_funnel_events enable row level security;
 
 create policy ai_wallets_select on public.ai_wallets
     for select using (owner_id = (select auth.uid()));
 
 create policy ai_ledger_select on public.ai_ledger
     for select using (owner_id = (select auth.uid()));
+
+create policy ai_funnel_events_select on public.ai_funnel_events
+    for select using (owner_id = (select auth.uid()));
+
+create policy ai_funnel_events_insert on public.ai_funnel_events
+    for insert with check (owner_id = (select auth.uid()));
 
 revoke all on public.ai_wallets from public, anon, authenticated;
 grant select on public.ai_wallets to authenticated;
@@ -99,6 +119,13 @@ revoke all on public.ai_ledger from public, anon, authenticated;
 grant select on public.ai_ledger to authenticated;
 grant select on public.ai_ledger to service_role;
 revoke all on private.ai_requests from public, anon, authenticated;
+revoke all on public.ai_funnel_events from public, anon, authenticated;
+grant select on public.ai_funnel_events to authenticated;
+grant insert (owner_id, step) on public.ai_funnel_events to authenticated;
+
+create trigger ai_funnel_events_cap
+    before insert on public.ai_funnel_events
+    for each row execute function private.owner_rows_cap('5000', '200');
 
 -- rpc.sql: new
 -- ============================================================================

@@ -25,6 +25,34 @@ export const ai_wallet = reactive({
 
 const LEDGER_ROWS = 20
 
+/**
+ * The way to buying credits (ai_funnel_events): the screen opened, the ✨
+ * menu saying "out of credits", "Top up" pressed. A purchase is the ledger's
+ * pack_grant. A view counts once per half hour, so a person who keeps the
+ * settings open is not counted twice; a failed write is dropped
+ */
+export type AiFunnelStep = 'screen_opened' | 'empty_menu_shown' | 'top_up_clicked'
+
+const STEP_QUIET_MS = 30 * 60 * 1000
+const last_step_at = new Map<AiFunnelStep, number>()
+
+export function record_ai_step(step: AiFunnelStep, now = Date.now()): void {
+	const last = last_step_at.get(step)
+	if (step !== 'top_up_clicked' && last !== undefined && now - last < STEP_QUIET_MS) return
+	last_step_at.set(step, now)
+	void (async () => {
+		try {
+			const client = require_supabase()
+			const { data } = await client.auth.getSession()
+			const owner_id = data.session?.user.id
+			if (!owner_id) return
+			await client.from('ai_funnel_events').insert({ owner_id, step })
+		} catch {
+			// the funnel is a measure, never a reason for an error
+		}
+	})()
+}
+
 export async function load_ai_wallet(): Promise<void> {
 	if (ai_wallet.loading) return
 	ai_wallet.loading = true
@@ -59,6 +87,7 @@ export async function buy_ai_pack(): Promise<void> {
 	if (ai_wallet.buying) return
 	ai_wallet.buying = true
 	ai_wallet.buy_failed = false
+	record_ai_step('top_up_clicked')
 	try {
 		await go_to_polar(await request_pack_checkout())
 	} catch (error) {
