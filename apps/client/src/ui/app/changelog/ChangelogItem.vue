@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { usePreferredReducedMotion } from '@vueuse/core'
-import { locale } from '@/i18n'
+import { localized } from '@/i18n'
 import { paragraphs, type ChangelogEntry } from '@/services/changelog'
 import { explorer_settings, motion_3d_enabled } from '@/store/explorer/settings'
 
@@ -12,8 +12,8 @@ const reduced = usePreferredReducedMotion()
 /** Videos play by themselves only when the app's motion is on; otherwise they wait for a click */
 const autoplay = computed(() => motion_3d_enabled(explorer_settings.motion_3d, reduced.value === 'reduce'))
 
-const title = computed(() => props.entry.title[locale.value])
-const text = computed(() => (props.entry.text ? paragraphs(props.entry.text[locale.value]) : []))
+const title = computed(() => localized(props.entry.title))
+const text = computed(() => (props.entry.text ? paragraphs(localized(props.entry.text)) : []))
 </script>
 
 <template>
@@ -25,7 +25,7 @@ const text = computed(() => (props.entry.text ? paragraphs(props.entry.text[loca
 				v-if="m.kind === 'video'"
 				class="media"
 				:src="m.src"
-				:aria-label="m.alt?.[locale]"
+				:aria-label="m.alt ? localized(m.alt) : undefined"
 				:autoplay="autoplay"
 				:controls="!autoplay"
 				muted
@@ -33,7 +33,7 @@ const text = computed(() => (props.entry.text ? paragraphs(props.entry.text[loca
 				playsinline
 				preload="metadata"
 			/>
-			<img v-else class="media" :src="m.src" :alt="m.alt?.[locale] ?? ''" loading="lazy" decoding="async">
+			<img v-else class="media" :src="m.src" :alt="m.alt ? localized(m.alt) : ''" loading="lazy" decoding="async">
 		</template>
 	</article>
 </template>

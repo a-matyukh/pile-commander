@@ -106,7 +106,7 @@ function wording(door: BridgeDoor): 'share' | 'publish' | 'device' | 'sync' {
 function plural_form(n: number): 'one' | 'few' | 'many' {
 	const mod10 = n % 10
 	const mod100 = n % 100
-	if (locale.value === 'en') return n === 1 ? 'one' : 'many'
+	if (locale.value !== 'ru') return n === 1 ? 'one' : 'many'
 	return mod10 === 1 && mod100 !== 11 ? 'one' : mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20) ? 'few' : 'many'
 }
 

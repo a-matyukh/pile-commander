@@ -2,18 +2,31 @@ import { computed } from 'vue'
 import { explorer_language, type ExplorerLanguage } from '@/store/explorer/language'
 import { ru } from './ru'
 import { en } from './en'
+import { es } from './es'
 
 /**
  * All Explorer strings live in one dictionary per language. `t()` reads the
  * current language, so templates update when it changes.
  */
-const DICTIONARIES = { ru, en }
+const DICTIONARIES = { ru, en, es }
 
 export type Locale = keyof typeof DICTIONARIES
 
 export function resolve_locale(language: ExplorerLanguage, navigator_language: string): Locale {
-	if (language === 'ru' || language === 'en') return language
-	return navigator_language.toLowerCase().startsWith('ru') ? 'ru' : 'en'
+	if (language !== 'system') return language
+	const base = navigator_language.toLowerCase().split('-')[0]
+	return base === 'ru' || base === 'es' ? base : 'en'
+}
+
+/** How the language writes dates, numbers and money: "ru-RU", "en-US", "es" */
+export function intl_locale(lang: Locale = locale.value): string {
+	return lang === 'ru' ? 'ru-RU' : lang === 'es' ? 'es' : 'en-US'
+}
+
+/** A text written per language (the changelog): English where this language
+ *  has none */
+export function localized(text: Partial<Record<Locale, string>> & { en: string }): string {
+	return text[locale.value] ?? text.en
 }
 
 export const locale = computed<Locale>(() => resolve_locale(explorer_language.value, navigator.language))
@@ -34,7 +47,8 @@ export function t(key: string, params?: Record<string, string | number>): string
 export function plural_form(n: number): 'one' | 'few' | 'many' {
 	const mod10 = n % 10
 	const mod100 = n % 100
-	if (locale.value === 'en') return n === 1 ? 'one' : 'many'
+	// English and Spanish have two forms; Russian three
+	if (locale.value !== 'ru') return n === 1 ? 'one' : 'many'
 	return mod10 === 1 && mod100 !== 11 ? 'one' : mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20) ? 'few' : 'many'
 }
 

@@ -2,7 +2,7 @@
 import { computed, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import { usePreferredReducedMotion } from '@vueuse/core'
-import { locale, t } from '@/i18n'
+import { localized, t } from '@/i18n'
 import updater, {
 	check_for_updates,
 	install_update,
@@ -53,7 +53,7 @@ const upcoming = computed(() => {
 })
 
 /** At most three titles; the rest is in "What's new" */
-const headlines = computed(() => upcoming.value.slice(0, 3).map(e => e.title[locale.value]))
+const headlines = computed(() => upcoming.value.slice(0, 3).map(e => localized(e.title)))
 const more = computed(() => Math.max(0, upcoming.value.length - headlines.value.length))
 
 watch(() => updater.status, (status) => {

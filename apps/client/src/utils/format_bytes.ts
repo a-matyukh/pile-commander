@@ -1,8 +1,9 @@
-import { locale } from '@/i18n'
+import { intl_locale, locale } from '@/i18n'
 
 const UNITS = {
 	en: ['B', 'KB', 'MB', 'GB', 'TB'],
 	ru: ['Б', 'КБ', 'МБ', 'ГБ', 'ТБ'],
+	es: ['B', 'KB', 'MB', 'GB', 'TB'],
 } as const
 
 /** `trim`: no ".0" on whole amounts — a plan's room reads "50 GB", "1 TB" */
@@ -17,7 +18,7 @@ export function format_bytes(bytes: number, options?: { trim?: boolean }): strin
 	}
 	const rounded = unit_index === 0
 		? String(Math.round(value))
-		: new Intl.NumberFormat(lang === 'ru' ? 'ru-RU' : 'en-US', {
+		: new Intl.NumberFormat(intl_locale(lang), {
 			minimumFractionDigits: options?.trim ? 0 : 1,
 			maximumFractionDigits: 1,
 		}).format(value)

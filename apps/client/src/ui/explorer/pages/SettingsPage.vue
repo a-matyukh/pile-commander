@@ -152,6 +152,7 @@ function submit_hidden_path() {
 							{ value: 'system', label: t('settings.language_system') },
 							{ value: 'ru', label: 'Русский' },
 							{ value: 'en', label: 'English' },
+							{ value: 'es', label: 'Español' },
 						]"
 					/>
 				</SettingRow>
