@@ -21,7 +21,28 @@ export type PolarEnv = {
 	api_version: string;
 	/** product id → our plan and billing interval */
 	products: Map<string, { plan: PaidPlan; interval: BillingInterval }>;
+	/**
+	 * AI credit packs: one-time products and the credits each brings,
+	 * POLAR_AI_PACKS="prod_a:5000,prod_b:15000,prod_c:30000" (1 000 credits a
+	 * dollar). Empty: no packs on sale
+	 */
+	ai_packs: { product_id: string; credits: number }[];
+	/**
+	 * POLAR_PRODUCT_AI_CUSTOM: a one-time "pay what you want" product, for a
+	 * top-up of any amount; it brings AI_CREDITS_PER_DOLLAR (1 000) for every
+	 * dollar paid before tax. Null: not on sale
+	 */
+	ai_custom: { product_id: string; credits_per_cent: number } | null;
 };
+
+/** "prod_a:5000,prod_b:15000" → packs; malformed entries are dropped */
+export function parse_ai_packs(raw: string | undefined): { product_id: string; credits: number }[] {
+	return (raw ?? "").split(",").flatMap((entry) => {
+		const [id, credits] = entry.trim().split(":");
+		const n = Number(credits);
+		return id?.trim() && Number.isInteger(n) && n > 0 ? [{ product_id: id.trim(), credits: n }] : [];
+	});
+}
 
 export function polar_env(source: Record<string, string | undefined> = process.env): PolarEnv {
 	const products = new Map<string, { plan: PaidPlan; interval: BillingInterval }>();
@@ -31,12 +52,66 @@ export function polar_env(source: Record<string, string | undefined> = process.e
 			if (id) products.set(id, { plan, interval });
 		}
 	}
+	const custom_id = source.POLAR_PRODUCT_AI_CUSTOM?.trim() || null;
+	const per_dollar = Number(source.AI_CREDITS_PER_DOLLAR?.trim());
+	const credits_per_cent = (Number.isFinite(per_dollar) && per_dollar > 0 ? per_dollar : 1000) / 100;
 	return {
 		access_token: source.POLAR_ACCESS_TOKEN?.trim() || null,
 		webhook_secret: source.POLAR_WEBHOOK_SECRET?.trim() || null,
 		server: source.POLAR_SERVER?.trim() === "sandbox" ? "sandbox" : "production",
 		api_version: source.POLAR_API_VERSION?.trim() || "2027-01",
 		products,
+		ai_packs: parse_ai_packs(source.POLAR_AI_PACKS),
+		ai_custom: custom_id ? { product_id: custom_id, credits_per_cent } : null,
+	};
+}
+
+/**
+ * "Pile Commander AI" (ai/proxy.ts): the provider the proxy forwards to with
+ * the product's key, the one model it allows, what that model costs and the
+ * markup. The key lives only here, in the backend's environment: never in a
+ * client build. Unset key → /ai/v1 answers 503
+ */
+export type AiEnv = {
+	/** AI_PROVIDER_KEY: the product's key at the provider (Fireworks) */
+	provider_key: string | null;
+	/** AI_PROVIDER_URL: an OpenAI-compatible base, without the trailing slash */
+	provider_url: string;
+	/** AI_MODEL: the provider's model id; the client's own choice is ignored */
+	model: string;
+	/** AI_PRICE_IN_PER_M / AI_PRICE_OUT_PER_M: the provider's price, USD per million tokens */
+	price_in_per_m: number;
+	price_out_per_m: number;
+	/** AI_MARKUP: what a `retail` account pays over the provider's price */
+	markup: number;
+	/** AI_MAX_TOKENS: the longest answer a request may ask for */
+	max_tokens: number;
+	/** AI_REASONING_EFFORT: sent to the provider; `none` answers without thinking first. Empty → not sent */
+	reasoning_effort: string | null;
+	/** AI_MEASURE=on: no account and no wallet, every request goes through and its cost is printed (a local backend only, never a server) */
+	measure: boolean;
+};
+
+export function ai_env(source: Record<string, string | undefined> = process.env): AiEnv {
+	const number_or = (name: string, fallback: number) => {
+		const value = Number(source[name]?.trim());
+		return Number.isFinite(value) && value > 0 ? value : fallback;
+	};
+	const effort = source.AI_REASONING_EFFORT;
+	return {
+		provider_key: source.AI_PROVIDER_KEY?.trim() || null,
+		provider_url: (source.AI_PROVIDER_URL?.trim() || "https://api.fireworks.ai/inference/v1").replace(/\/+$/, ""),
+		// 1017, not the cheaper 1214: on 2026-12-16 Fireworks answered 1214 (a
+		// preview) in 30 s or not at all, 1017 in under a second
+		model: source.AI_MODEL?.trim() || "accounts/fireworks/models/deepseek-v4p1-flash-1017",
+		// DeepSeek V4.1 Flash 1017 on Fireworks, standard
+		price_in_per_m: number_or("AI_PRICE_IN_PER_M", 0.3),
+		price_out_per_m: number_or("AI_PRICE_OUT_PER_M", 1.2),
+		markup: number_or("AI_MARKUP", 5),
+		// the longest answer measured on real folders was ~370 tokens (2026-12-16)
+		max_tokens: Math.floor(number_or("AI_MAX_TOKENS", 1500)),
+		reasoning_effort: effort === undefined ? "none" : effort.trim() || null,
+		measure: source.AI_MEASURE?.trim() === "on",
 	};
 }
 
@@ -174,6 +249,8 @@ export type Env = {
 	reconcile_grace_hours: number;
 	/** the Polar adapter (billing/): checkout, portal, webhook, prices */
 	polar: PolarEnv;
+	/** "Pile Commander AI": the provider, model, prices and markup (ai/proxy.ts) */
+	ai: AiEnv;
 	/** Standard Webhooks secret for POST /auth/send-email (`v1,whsec_…`); unset → 503 */
 	send_email_hook_secret: string | null;
 	/** Standard Webhooks secret of the "Before User Created" hook (POST /auth/before-user-created) */
@@ -313,6 +390,7 @@ export function load_env(): Env {
 		reconcile_cron: process.env.RECONCILE_CRON?.trim() || "17 * * * *",
 		reconcile_grace_hours: positive_int_or("RECONCILE_GRACE_HOURS", 24),
 		polar: polar_env(),
+		ai: ai_env(),
 		send_email_hook_secret: process.env.SEND_EMAIL_HOOK_SECRET?.trim() || null,
 		signup_hook_secret: process.env.SIGNUP_HOOK_SECRET?.trim() || null,
 		turnstile_secret_key: process.env.TURNSTILE_SECRET_KEY?.trim() || null,

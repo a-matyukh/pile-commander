@@ -48,9 +48,11 @@ const STYLE_RULES: Record<NameStyle, string> = {
 function system_prompt(style: NameStyle): string {
 	return [
 		'You name files and folders in a visual file manager.',
-		`Reply with the name only: 2 to 6 words, ${STYLE_RULES[style]}.`,
-		// small models drift to English unless told plainly
-		'Write the name in the same language as the content: Russian content gets a Russian name.',
+		// naming the language first keeps the name in it: without that line a
+		// model now and then answered an English note with a Russian name
+		// (measured 2026-12-16); `name_answer` drops the line again
+		'Reply in two lines. First line: "Language: " and the language the content itself is written in.',
+		`Second line: the name only, 2 to 6 words, ${STYLE_RULES[style]}, in that language; never translate it.`,
 		'No file extension, no quotes, no explanation.',
 	].join(' ')
 }
@@ -137,6 +139,13 @@ export function apply_name_style(name: string, style: NameStyle): string {
 		return spaced.charAt(0).toLocaleUpperCase() + spaced.slice(1)
 	}
 	return spaced
+}
+
+/** A name answer without its "Language: …" line; an answer of one line is left as it is */
+export function name_answer(raw: string): string {
+	const lines = strip_think(raw).split('\n')
+	const kept = lines.filter(line => !/^\s*(\*\*)?\s*(language|язык|idioma|sprache)\s*(\*\*)?\s*[:：]/i.test(line))
+	return kept.some(line => line.trim()) ? kept.join('\n') : raw
 }
 
 /**

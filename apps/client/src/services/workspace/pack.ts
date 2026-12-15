@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
+import { t } from '@/i18n'
 import { basename, join } from '@tauri-apps/api/path'
 import { makeZip } from 'client-zip'
 import {
@@ -49,7 +50,7 @@ export async function import_workspace_from_pile(
 			manifest = parsePileAttrsManifest(JSON.parse(attrs_raw))
 		} catch (error) {
 			const why = error instanceof Error ? error.message : String(error)
-			throw new Error(`The archive’s layout file (${PILE_DIR_NAME}/${PILE_ATTRS_FILE}) cannot be read, nothing was imported: ${why}`)
+			throw new Error(t('app_errors.layout_unreadable', { file: `${PILE_DIR_NAME}/${PILE_ATTRS_FILE}`, why }))
 		}
 
 		// Drop only the manifest. Cover and background files live in the same
@@ -230,7 +231,7 @@ export function pile_zip_entries(
 	const entries: PileZipEntry[] = tree.folders.map(segments => ({ name: `${root}/${segments.join('/')}/` }))
 	for (const file of tree.files) {
 		const blob = blobs.get(file.id)
-		if (!blob) throw new Error(`${file.name}: not downloaded`)
+		if (!blob) throw new Error(t('app_errors.not_downloaded', { name: file.name }))
 		entries.push({ name: `${root}/${file.segments.join('/')}`, input: blob })
 	}
 	entries.push({ name: `${root}/${PILE_DIR_NAME}/${PILE_ATTRS_FILE}`, input: attrs_json })

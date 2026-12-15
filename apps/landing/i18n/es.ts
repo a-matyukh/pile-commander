@@ -435,6 +435,7 @@ export const es: Messages = {
     hubFree: "Publica hasta 3 carpetas en el Hub",
     hubUnlimited: "Publica en el Hub sin límite",
     everythingInPro: "Todo lo de Pro",
+    aiCredits: "{credits} créditos de IA al mes ≈ {actions} acciones de IA",
     taglines: {
       pro: "Tus carpetas de cada día",
       studio: "Trabajo con muchas imágenes",

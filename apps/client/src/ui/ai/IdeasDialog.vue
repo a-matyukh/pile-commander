@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { count_notes, t } from '@/i18n'
 import { model_label } from '@/services/ai/presets'
-import { ai_base_check, ai_settings } from '@/store/ai'
+import { ai_base_check, ai_connection } from '@/store/ai'
 import { ideas_session } from '@/store/aiIdeas'
 import { Icon } from '@iconify/vue'
 import Button from '@/ui/kit/Button.vue'
@@ -80,7 +80,7 @@ function on_open_change(value: boolean) {
 			<div v-if="ideas_from_model" class="aid-status">
 				<AiReachBadge v-if="ai_base_check.ok" :reach="ai_base_check.reach" />
 				<span v-if="ideas_flow.phase === 'reading'">{{ t('ideas.reading', { done: ideas_flow.read, total: ideas_session.entries.length }) }}</span>
-				<span v-else-if="ideas_flow.phase === 'writing'">{{ t('ideas.asking', { model: model_label(ai_settings.model) }) }}</span>
+				<span v-else-if="ideas_flow.phase === 'writing'">{{ t('ideas.asking', { model: model_label(ai_connection.model) }) }}</span>
 				<span v-if="ideas_flow.coverage">{{ ideas_flow.coverage }}</span>
 			</div>
 

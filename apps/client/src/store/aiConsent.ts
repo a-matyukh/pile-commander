@@ -1,7 +1,7 @@
 import { reactive } from 'vue'
 import cloud from '@/store/cloud'
 import { sync_link_of } from '@/store/localSync'
-import { ai_base_check, ai_consents } from '@/store/ai'
+import { ai_base_check, ai_connection, ai_consents } from '@/store/ai'
 import { consents_needed, grant_consents, shared_workspace_id, type AiConsentNeed } from '@/services/ai/consent'
 import { key_origin } from '@/services/ai/locality'
 
@@ -57,7 +57,8 @@ export async function ensure_ai_consent(
 	answer_ai_consent(false)
 	const granted = await new Promise<boolean>((resolve) => {
 		ai_consent_request.needs = needs
-		ai_consent_request.host = check.url.host
+		// Pile Commander AI goes to our backend and on to its provider: name the product, not a host
+		ai_consent_request.host = ai_connection.value.pile ? 'Pile Commander AI' : check.url.host
 		ai_consent_request.resolve = resolve
 		ai_consent_request.open = true
 	})

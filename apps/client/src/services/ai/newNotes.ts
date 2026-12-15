@@ -1,4 +1,6 @@
 import type { WorkspaceStore } from '@/domain/Store'
+import { t } from '@/i18n'
+import { describe_failure } from '@/services/errorText'
 import type { FolderContainerWidgetChild, Position, Size } from '@/domain/Widget'
 import { board_size } from '@/services/board/layout'
 import { resolve_unique_filename } from '@/services/naming/uniqueName'
@@ -111,7 +113,7 @@ export async function add_new_notes(
 	for (const [index, note] of notes.entries()) {
 		try {
 			const id = await workspace.create_note(folder_id, note.position ?? undefined, { tx })
-			if (!id) outcomes[index] = { error: 'The note could not be created' }
+			if (!id) outcomes[index] = { error: t('app_errors.note_not_created') }
 			else if (note.size) await workspace.change_size(id, note.size, { tx })
 			ids.push(id || null)
 		} catch (error) {
@@ -155,5 +157,5 @@ async function name_note(workspace: NoteWrites, folder_id: string, note_id: stri
 }
 
 function message_of(error: unknown): string {
-	return error instanceof Error ? error.message : String(error)
+	return describe_failure(error)
 }

@@ -391,6 +391,32 @@ begin
         execute 'set local role authenticated';
     end;
 
+    -- the AI funnel: own steps, insert-only
+    insert into public.ai_funnel_events (owner_id, step) values (c_owner, 'screen_opened');
+    insert into __results values ('ai_funnel_events: owner records own steps',
+        (select count(*) from public.ai_funnel_events where owner_id = c_owner and step = 'screen_opened') = 1, null);
+    begin
+        insert into public.ai_funnel_events (owner_id, step) values (c_other, 'top_up_clicked');
+        insert into __results values ('ai_funnel_events: cannot record for another account', false, 'accepted');
+    exception when others then
+        insert into __results values ('ai_funnel_events: cannot record for another account', sqlstate = '42501', sqlerrm);
+        execute 'set local role authenticated';
+    end;
+    begin
+        update public.ai_funnel_events set step = 'top_up_clicked' where owner_id = c_owner;
+        insert into __results values ('ai_funnel_events: insert-only', false, 'accepted');
+    exception when insufficient_privilege then
+        insert into __results values ('ai_funnel_events: insert-only', true, null);
+        execute 'set local role authenticated';
+    end;
+    begin
+        insert into public.ai_funnel_events (owner_id, step, created_at) values (c_owner, 'screen_opened', now() - interval '1 year');
+        insert into __results values ('ai_funnel_events: the time is the server''s', false, 'accepted');
+    exception when insufficient_privilege then
+        insert into __results values ('ai_funnel_events: the time is the server''s', true, null);
+        execute 'set local role authenticated';
+    end;
+
     -- sync_devices: own rows, stamped in server time, one per copy of the app
     perform public.touch_sync_device(v_ws, 'rls-device-a');
     perform public.touch_sync_device(v_ws, 'rls-device-a');
@@ -1108,6 +1134,163 @@ begin
         v_state = 'no_account'
         and (select count(*) from public.billing_events where event_id = 'polar:rls-evt-gone') = 1,
         v_state);
+
+    -- AI credits: the plan's allowance and a bought pack, a request that
+    -- reserves first and settles what it cost, the free access with its cap
+    insert into __results values ('service: a plan that becomes paid brings the month''s AI credits, once per plan',
+        (select count(*) = 1 from public.ai_ledger
+          where owner_id = c_buyer and kind = 'plan_grant' and credits = 11500 and ref like '%:max')
+        and (select count(*) = 1 from public.ai_ledger
+          where owner_id = c_buyer and kind = 'plan_grant' and credits = 4500 and ref like '%:pro')
+        and (select plan_credits_until = date_trunc('month', now(), 'UTC') + interval '1 month'
+               from public.ai_wallets where owner_id = c_buyer),
+        null);
+    v_state := public.ai_grant_plan(c_buyer, 'pro', now() + interval '30 days', 'polar:sub_rls_ai:p1');
+    insert into __results values ('service: ai_grant_plan gives Pro its monthly allowance',
+        v_state = 'granted'
+        and (select plan_credits = 4500 and pack_credits = 0 and plan_credits_until > now()
+               from public.ai_wallets where owner_id = c_buyer),
+        v_state);
+    v_state := public.ai_grant_plan(c_buyer, 'pro', now() + interval '30 days', 'polar:sub_rls_ai:p1');
+    insert into __results values ('service: the same plan period is granted once',
+        v_state = 'duplicate'
+        and (select plan_credits = 4500 from public.ai_wallets where owner_id = c_buyer), v_state);
+
+    v_state := public.ai_grant_pack(c_buyer, 5000, 'polar:order_rls_ai_1');
+    insert into __results values ('service: ai_grant_pack adds a pack, once per order',
+        v_state = 'granted'
+        and public.ai_grant_pack(c_buyer, 5000, 'polar:order_rls_ai_1') = 'duplicate'
+        and (select pack_credits = 5000 from public.ai_wallets where owner_id = c_buyer), v_state);
+
+    v_json := public.ai_reserve(c_buyer, 'a1a1a1a1-0000-4000-8000-000000000001', 1000);
+    insert into __results values ('service: ai_reserve takes from the plan first',
+        (v_json->>'ok')::boolean and v_json->>'access' = 'retail'
+        and (select plan_credits = 3500 and pack_credits = 5000 from public.ai_wallets where owner_id = c_buyer),
+        v_json::text);
+
+    v_json := public.ai_settle('a1a1a1a1-0000-4000-8000-000000000001', 300, 'deepseek', 3000, 500, 1500);
+    insert into __results values ('service: ai_settle charges what it cost and gives the rest back',
+        (v_json->>'charged')::bigint = 300
+        and (select plan_credits = 4200 and pack_credits = 5000 from public.ai_wallets where owner_id = c_buyer)
+        and (select count(*) = 1 and sum(credits) = 300 and sum(plan_delta) = -300
+               from public.ai_ledger where request_id = 'a1a1a1a1-0000-4000-8000-000000000001'),
+        v_json::text);
+
+    v_json := public.ai_settle('a1a1a1a1-0000-4000-8000-000000000001', 300, 'deepseek', 3000, 500, 1500);
+    insert into __results values ('service: a request settles once',
+        v_json->>'status' = 'settled'
+        and (select count(*) = 1 from public.ai_ledger where request_id = 'a1a1a1a1-0000-4000-8000-000000000001')
+        and (select plan_credits = 4200 from public.ai_wallets where owner_id = c_buyer),
+        v_json::text);
+
+    v_json := public.ai_reserve(c_buyer, 'a1a1a1a1-0000-4000-8000-000000000002', 100000);
+    insert into __results values ('service: ai_reserve refuses more than the wallet holds',
+        not (v_json->>'ok')::boolean and v_json->>'reason' = 'insufficient'
+        and (v_json->>'available')::bigint = 9200
+        and (select plan_credits = 4200 and pack_credits = 5000 from public.ai_wallets where owner_id = c_buyer),
+        v_json::text);
+
+    v_json := public.ai_reserve(c_buyer, 'a1a1a1a1-0000-4000-8000-000000000003', 6000);
+    v_json := public.ai_settle('a1a1a1a1-0000-4000-8000-000000000003', 50000, 'deepseek', 1, 1, 1);
+    insert into __results values ('service: a charge spills from the plan into the pack and never exceeds what was held',
+        (v_json->>'charged')::bigint = 6000
+        and (select plan_credits = 0 and pack_credits = 3200 from public.ai_wallets where owner_id = c_buyer)
+        and (select plan_delta = -4200 and pack_delta = -1800 from public.ai_ledger
+              where request_id = 'a1a1a1a1-0000-4000-8000-000000000003'),
+        v_json::text);
+
+    v_json := public.ai_reserve(c_buyer, 'a1a1a1a1-0000-4000-8000-000000000004', 200);
+    execute 'reset role';
+    update private.ai_requests set created_at = now() - interval '1 hour'
+     where request_id = 'a1a1a1a1-0000-4000-8000-000000000004';
+    v_n := private.ai_release_stale();
+    insert into __results values ('cron: ai_release_stale gives back what a lost request held',
+        v_n >= 1
+        and (select status = 'released' from private.ai_requests where request_id = 'a1a1a1a1-0000-4000-8000-000000000004')
+        and (select pack_credits = 3200 from public.ai_wallets where owner_id = c_buyer),
+        v_n::text);
+    -- an allowance that ran out is worth nothing
+    update public.ai_wallets set plan_credits = 500, plan_credits_until = now() - interval '1 day'
+     where owner_id = c_buyer;
+    execute 'set local role service_role';
+    v_json := public.ai_reserve(c_buyer, 'a1a1a1a1-0000-4000-8000-000000000005', 3300);
+    insert into __results values ('service: an expired plan allowance is not spent',
+        not (v_json->>'ok')::boolean and (v_json->>'available')::bigint = 3200, v_json::text);
+
+    v_state := public.ai_refund_pack(c_buyer, 5000, 'polar:refund_rls_ai_1');
+    insert into __results values ('service: a refunded pack takes back what is left of it, never below zero',
+        v_state = 'refunded'
+        and public.ai_refund_pack(c_buyer, 5000, 'polar:refund_rls_ai_1') = 'duplicate'
+        and (select pack_credits = 0 from public.ai_wallets where owner_id = c_buyer)
+        and (select pack_delta = -3200 from public.ai_ledger where kind = 'pack_refund' and ref = 'polar:refund_rls_ai_1'),
+        v_state);
+
+    v_state := public.ai_set_access(c_buyer, 'free', 1000);
+    v_json := public.ai_reserve(c_buyer, 'a1a1a1a1-0000-4000-8000-000000000006', 800);
+    perform public.ai_settle('a1a1a1a1-0000-4000-8000-000000000006', 800, 'deepseek', 10, 10, 10);
+    insert into __results values ('service: a free account takes nothing and is only journaled',
+        v_state = 'set' and (v_json->>'ok')::boolean and v_json->>'access' = 'free'
+        and (select pack_credits = 0 from public.ai_wallets where owner_id = c_buyer)
+        and (select kind = 'free_use' and credits = 800 and plan_delta = 0 and pack_delta = 0
+               from public.ai_ledger where request_id = 'a1a1a1a1-0000-4000-8000-000000000006'),
+        v_json::text);
+    v_json := public.ai_reserve(c_buyer, 'a1a1a1a1-0000-4000-8000-000000000007', 300);
+    insert into __results values ('service: a free account stops at its monthly cap',
+        not (v_json->>'ok')::boolean and v_json->>'reason' = 'free_cap', v_json::text);
+
+    begin
+        perform public.ai_set_access(c_buyer, 'gift', null);
+        insert into __results values ('service: ai_set_access refuses an unknown access', false, 'accepted');
+    exception when check_violation then
+        insert into __results values ('service: ai_set_access refuses an unknown access', true, null);
+        execute 'set local role service_role';
+    end;
+
+    -- the buyer reads their own wallet and journal, and can change neither
+    -- them nor how they pay
+    perform set_config('request.jwt.claims', json_build_object('sub', c_buyer, 'role', 'authenticated')::text, true);
+    execute 'set local role authenticated';
+    insert into __results values ('client: an account reads its own AI wallet and journal',
+        (select count(*) = 1 from public.ai_wallets)
+        and (select count(*) > 0 from public.ai_ledger)
+        and not exists (select 1 from public.ai_ledger where owner_id <> c_buyer)
+        and (select ai_access = 'free' from public.billing_accounts where owner_id = c_buyer), null);
+    begin
+        update public.billing_accounts set ai_access = 'free' where owner_id = c_buyer;
+        insert into __results values ('client: an account cannot change how it pays for AI', false, 'updated');
+    exception when insufficient_privilege then
+        insert into __results values ('client: an account cannot change how it pays for AI', true, null);
+        execute 'set local role authenticated';
+    end;
+    begin
+        update public.ai_wallets set pack_credits = 1000000 where owner_id = c_buyer;
+        insert into __results values ('client: an account cannot top up its own wallet', false, 'updated');
+    exception when insufficient_privilege then
+        insert into __results values ('client: an account cannot top up its own wallet', true, null);
+        execute 'set local role authenticated';
+    end;
+    begin
+        insert into public.ai_ledger (owner_id, kind, pack_delta, credits) values (c_buyer, 'adjust', 1000000, 0);
+        insert into __results values ('client: an account cannot write its AI journal', false, 'inserted');
+    exception when insufficient_privilege then
+        insert into __results values ('client: an account cannot write its AI journal', true, null);
+        execute 'set local role authenticated';
+    end;
+    begin
+        perform public.ai_grant_pack(c_buyer, 1000000, 'self-gift');
+        insert into __results values ('client: an account cannot grant itself credits', false, 'granted');
+    exception when insufficient_privilege then
+        insert into __results values ('client: an account cannot grant itself credits', true, null);
+        execute 'set local role authenticated';
+    end;
+    begin
+        perform 1 from private.ai_requests;
+        insert into __results values ('client: open AI requests stay private', false, 'read');
+    exception when insufficient_privilege then
+        insert into __results values ('client: open AI requests stay private', true, null);
+        execute 'set local role authenticated';
+    end;
+    execute 'set local role service_role';
 
     insert into public.feedback (email, category, message, attachments)
     values (
@@ -3018,7 +3201,14 @@ begin
             ('public.list_trashed_workspaces()', false, true),
             ('private.list_trashed_workspaces()', false, true),
             ('public.workspace_state(uuid)', false, true),
-            ('private.workspace_state(uuid)', false, true)
+            ('private.workspace_state(uuid)', false, true),
+            ('public.ai_reserve(uuid, uuid, bigint)', false, false),
+            ('public.ai_settle(uuid, bigint, text, integer, integer, bigint)', false, false),
+            ('public.ai_grant_pack(uuid, bigint, text)', false, false),
+            ('public.ai_refund_pack(uuid, bigint, text)', false, false),
+            ('public.ai_grant_plan(uuid, text, timestamp with time zone, text)', false, false),
+            ('public.ai_set_access(uuid, text, bigint)', false, false),
+            ('private.ai_release_stale()', false, false)
           ) as g(signature, anon_may, authenticated_may)
     loop
         if to_regprocedure(v_grant.signature) is null then

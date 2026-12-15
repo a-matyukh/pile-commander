@@ -83,5 +83,6 @@ export function preset_for_url(base_url: string, options: { web?: boolean } = {}
  * what is sent.
  */
 export function model_label(id: string): string {
+	if (id === 'pile-commander') return 'Pile Commander AI'
 	return id.replace(/^accounts\/[^/]+\/models\//, '')
 }

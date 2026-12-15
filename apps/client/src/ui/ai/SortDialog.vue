@@ -13,7 +13,7 @@ import { basename_of } from '@/services/mcp/path'
 import { close_proposal } from '@/services/mcp/proposal'
 import { confirm_move, type MoveDecision } from '@/services/mcp/propose_move'
 import type { MoveRowResult } from '@/services/mcp/types'
-import { ai_base_check, ai_settings, vision_support } from '@/store/ai'
+import { ai_base_check, ai_connection, ai_settings, vision_support } from '@/store/ai'
 import { ensure_ai_consent } from '@/store/aiConsent'
 import { close_sort, sort_session, type SortGroup } from '@/store/aiSort'
 import { record_action } from '@/store/history'
@@ -56,7 +56,7 @@ const left = computed(() => {
 const dialog_title = computed(() => from_model.value
 	? t('ai_sort.title', { name: sort_session.board_name })
 	: (sort_session.client_name || t('ai_sort.agent')))
-const dialog_description = computed(() => from_model.value ? model_label(ai_settings.value.model) : sort_session.reason)
+const dialog_description = computed(() => from_model.value ? model_label(ai_connection.value.model) : sort_session.reason)
 
 function group_checked(group: SortGroup): boolean | 'indeterminate' {
 	const ready = group.rows.filter(row => row.status === 'ready')
@@ -106,7 +106,7 @@ async function ask_model() {
 	read.value = 0
 	phase.value = 'reading'
 	try {
-		const { base_url, model } = ai_settings.value
+		const { base_url, model } = ai_connection.value
 		const sources = await collect_summary_sources(ws, sort_session.entries, {
 			images_refused: vision_support(base_url, model) === false,
 			signal: own.signal,
@@ -128,7 +128,8 @@ async function ask_model() {
 		}
 		if (!is_current() || own.signal.aborted) return
 		phase.value = 'asking'
-		const result = await ai_chat(build_sort_messages(sources, sort_session.board_name), { signal: own.signal })
+		// a plan in strict JSON, in the content's language: little randomness (measured 2026-12-16)
+		const result = await ai_chat(build_sort_messages(sources, sort_session.board_name), { signal: own.signal, temperature: 0.3 })
 		if (!is_current()) return
 		const plan = parse_sort_plan(result.text, sort_session.entries, ai_settings.value.name_style)
 		const by_id = new Map(sort_session.entries.map(entry => [entry.id, entry]))
@@ -205,7 +206,7 @@ async function apply() {
 			decisions,
 			async (kept) => {
 				const written = await apply_sort_plan(ws, folder_id, plan_of(kept), tx)
-				return { folders: written.folders.map(folder => ('id' in folder ? folder : { error: folder.error || 'No folder' })), moved: written.moved }
+				return { folders: written.folders.map(folder => ('id' in folder ? folder : { error: folder.error || t('app_errors.no_folder') })), moved: written.moved }
 			},
 		), { describe: done => sorted_text(done.filter(row => row.outcome === 'moved').length) })
 	}
@@ -261,7 +262,7 @@ watch(() => sort_session.run, () => {
 				<span v-if="phase === 'reading'">{{ t('ai_sort.reading', { done: read, total: sort_session.entries.length }) }}</span>
 				<template v-else-if="phase === 'asking'">
 					<Icon icon="tabler:loader-2" class="aid-spin" />
-					<span>{{ t('ai_sort.asking', { model: model_label(ai_settings.model) }) }}</span>
+					<span>{{ t('ai_sort.asking', { model: model_label(ai_connection.model) }) }}</span>
 				</template>
 				<span v-if="coverage">{{ coverage }}</span>
 			</div>

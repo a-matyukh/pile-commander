@@ -435,6 +435,7 @@ export const de: Messages = {
     hubFree: "Bis zu 3 Ordner im Hub veröffentlichen",
     hubUnlimited: "Unbegrenzt im Hub veröffentlichen",
     everythingInPro: "Alles aus Pro",
+    aiCredits: "{credits} KI-Credits im Monat ≈ {actions} KI-Aktionen",
     taglines: {
       pro: "Deine Ordner für jeden Tag",
       studio: "Arbeit mit vielen Bildern",

@@ -1,5 +1,6 @@
 <!-- The body of /privacy in Spanish: the same policy as PrivacyEn.vue -->
 <script setup lang="ts">
+const ai_credits = AI_CREDITS_OPEN
 const { operatorName, operatorLocation, abuseEmail } = useSiteLegal()
 </script>
 
@@ -73,6 +74,9 @@ const { operatorName, operatorLocation, abuseEmail } = useSiteLegal()
       el correo, la categoría (error, idea u otro), el mensaje y las capturas de
       pantalla que adjuntes (hasta cinco), para poder leerla y responderte.
     </li>
+    <li v-if="ai_credits">
+      <strong>Pile Commander AI</strong> — tu saldo de créditos y un historial de asignaciones, compras y cargos: para cada solicitud de IA, el modelo, el número de tokens y el coste. No guardamos lo que envió la solicitud ni la respuesta.
+    </li>
   </ul>
 
   <h2>Dónde se guarda</h2>
@@ -107,6 +111,9 @@ const { operatorName, operatorLocation, abuseEmail } = useSiteLegal()
       sesión, el sistema de inicio de sesión envía allí los primeros cinco
       caracteres de su hash SHA-1 para rechazar contraseñas filtradas
       conocidas. La contraseña en sí no se envía.
+    </li>
+    <li v-if="ai_credits">
+      Fireworks AI — ejecuta el modelo de Pile Commander AI (Estados Unidos). Cuando lo usas, lo que necesita una acción —nombres de archivos y carpetas, texto de notas e imágenes reducidas a 512 px— pasa por nuestro servidor a Fireworks para obtener la respuesta. Si en su lugar configuras tu propio proveedor de IA, la app le envía lo mismo directamente. Retención cero: ni nosotros ni Fireworks guardamos las solicitudes ni las respuestas; no se escriben en registros ni en disco. Para responder más rápido, Fireworks puede mantener en memoria una caché con hash del comienzo de una solicitud hasta 24 horas, solo para nuestra cuenta.
     </li>
   </ul>
   <p>
@@ -177,6 +184,9 @@ const { operatorName, operatorLocation, abuseEmail } = useSiteLegal()
       ni de contacto y se conserva tras borrar la cuenta, para la contabilidad y
       los reembolsos. Polar conserva sus registros de pago el tiempo que exigen
       las leyes fiscales y contables.
+    </li>
+    <li v-if="ai_credits">
+      Pile Commander AI: el saldo y el historial se guardan mientras exista la cuenta.
     </li>
   </ul>
 

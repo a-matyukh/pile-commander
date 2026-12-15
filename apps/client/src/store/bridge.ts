@@ -1,4 +1,5 @@
 import { reactive, watch } from 'vue'
+import { describe_failure } from '@/services/errorText'
 import { useStorage } from '@vueuse/core'
 import type { FolderRef } from '@/domain/Drive'
 import { t } from '@/i18n'
@@ -191,7 +192,7 @@ function source_file_manager(source: BridgeSource): FileManager {
 }
 
 function message_of(error: unknown): string {
-	return error instanceof Error ? error.message : String(error)
+	return describe_failure(error)
 }
 
 /** One funnel step with the size picture of the workspace (bridge_events). */

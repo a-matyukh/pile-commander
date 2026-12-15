@@ -41,12 +41,12 @@ export async function encode_pile_image(bytes: Uint8Array, mime: string): Promis
 		canvas.width = width
 		canvas.height = height
 		const context = canvas.getContext('2d')
-		if (!context) throw new Error('Could not draw the picture')
+		if (!context) throw new Error(t('app_errors.picture_failed'))
 		context.drawImage(bitmap, 0, 0, width, height)
 		const encoded = await new Promise<Blob | null>(resolve => {
 			canvas.toBlob(resolve, 'image/webp', 0.85)
 		})
-		if (!encoded) throw new Error('Could not encode the picture')
+		if (!encoded) throw new Error(t('app_errors.picture_failed'))
 		return new Uint8Array(await encoded.arrayBuffer())
 	} finally {
 		bitmap.close()

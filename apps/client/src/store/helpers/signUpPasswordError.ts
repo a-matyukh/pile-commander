@@ -1,13 +1,31 @@
+import { t } from '@/i18n'
+
 /** Matches Auth `password_min_length`. Sign-in does not enforce this. */
 export const SIGN_UP_PASSWORD_MIN = 8
 
-/** Shown under the sign-up password field, before and instead of a request. */
-export const SIGN_UP_PASSWORD_HINT = 'At least 8 characters.'
+/** Auth's error codes the app has its own sentence for (the server's text is English only) */
+const AUTH_CODES: Record<string, string> = {
+	invalid_credentials: 'auth_errors.invalid_credentials',
+	email_not_confirmed: 'auth_errors.email_not_confirmed',
+	user_already_exists: 'auth_errors.user_exists',
+	email_exists: 'auth_errors.user_exists',
+	over_request_rate_limit: 'auth_errors.rate_limit',
+	over_email_send_rate_limit: 'auth_errors.rate_limit',
+	over_sms_send_rate_limit: 'auth_errors.rate_limit',
+	same_password: 'auth_errors.same_password',
+	email_address_invalid: 'auth_errors.invalid_email',
+	signup_disabled: 'auth_errors.signup_disabled',
+}
 
-const LENGTH_MESSAGE = 'Use at least 8 characters.'
-const PWNED_MESSAGE = 'This password has appeared in a data breach. Choose a different one.'
-/** The sign-up hook refused the Turnstile check (apps/backend/src/signup.ts) */
-const CAPTCHA_MESSAGE = 'The check that you are not a robot did not pass. Try again.'
+/**
+ * What a person reads for an Auth failure: the app's sentence for a code it
+ * knows, otherwise the server's own message (or `fallback`)
+ */
+export function auth_error_message(error: unknown, fallback?: string): string {
+	const code = error && typeof error === 'object' ? (error as { code?: unknown }).code : undefined
+	if (typeof code === 'string' && AUTH_CODES[code]) return t(AUTH_CODES[code]!)
+	return error_message(error) ?? fallback ?? ''
+}
 
 /**
  * Signup copy for a weak password. Length and breach checks are the only
@@ -15,18 +33,18 @@ const CAPTCHA_MESSAGE = 'The check that you are not a robot did not pass. Try ag
  */
 export function sign_up_error_message(
 	error: unknown,
-	fallback = 'Could not create the account',
+	fallback = t('cloud_errors.sign_up_failed'),
 ): string {
 	const reasons = weak_password_reasons(error)
 	if (reasons) {
 		const parts: string[] = []
-		if (reasons.includes('length')) parts.push(LENGTH_MESSAGE)
-		if (reasons.includes('pwned')) parts.push(PWNED_MESSAGE)
+		if (reasons.includes('length')) parts.push(t('cloud_errors.password_short'))
+		if (reasons.includes('pwned')) parts.push(t('cloud_errors.password_pwned'))
 		if (parts.length > 0) return parts.join(' ')
 	}
 	const message = error_message(error)
-	if (message && /captcha_(required|failed)/.test(message)) return CAPTCHA_MESSAGE
-	return message ?? fallback
+	if (message && /captcha_(required|failed)/.test(message)) return t('cloud_errors.captcha')
+	return auth_error_message(error, fallback)
 }
 
 function error_message(error: unknown): string | null {

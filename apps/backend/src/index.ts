@@ -1,6 +1,7 @@
 import { load_env } from "./env";
 import { create_s3 } from "./s3";
-import { ApiError, service_client } from "./auth";
+import { ApiError, bearer_token, require_user, service_client, user_client } from "./auth";
+import { handle_ai_chat, handle_ai_models, measure_ai_store, supabase_ai_store, type AiDeps } from "./ai/proxy";
 import {
 	handle_download_presign,
 	handle_finalize,
@@ -30,6 +31,20 @@ const env = load_env();
 const s3 = create_s3(env);
 const service = env.supabase_service_role_key ? service_client(env) : null;
 const limiter = new RateLimiter();
+// "Pile Commander AI": the provider's key stays here; the wallet is the
+// database's (ai/proxy.ts)
+const ai_deps: AiDeps = {
+	ai: env.ai,
+	store: env.ai.measure ? measure_ai_store() : service ? supabase_ai_store(service) : null,
+	user_of: async (req) => {
+		// measuring on a local backend: no account, no wallet (never set AI_MEASURE on a server)
+		if (env.ai.measure) return "measure";
+		const token = bearer_token(req);
+		return (await require_user(user_client(env, token), token)).id;
+	},
+	fetch,
+	new_id: () => crypto.randomUUID(),
+};
 // public-link egress meter; without the service role nothing is counted
 const meter = service ? create_egress_meter(env, service) : null;
 // Download as .pile ledger: originals charged to the account that downloads
@@ -61,12 +76,17 @@ function with_cors(response: Response, cors: Record<string, string> = CORS_HEADE
 }
 
 // Every request body on this API is a small JSON object (keys, ids, names);
-// the default 128 MB ceiling only invites memory abuse
+// the default 128 MB ceiling only invites memory abuse. A chat request for
+// the AI proxy carries images (512 px JPEG as data URLs), so the server takes
+// up to AI_REQUEST_BODY_BYTES and every other route is held to the small
+// ceiling by its declared length
 const MAX_REQUEST_BODY_BYTES = 256 * 1024;
+const AI_REQUEST_BODY_BYTES = 8 * 1024 * 1024;
+const AI_CHAT_ROUTE = "POST /ai/v1/chat/completions";
 
 const server = Bun.serve({
 	port: env.port,
-	maxRequestBodySize: MAX_REQUEST_BODY_BYTES,
+	maxRequestBodySize: AI_REQUEST_BODY_BYTES,
 	async fetch(req, srv) {
 		const url = new URL(req.url);
 		// The public feedback form answers only the site and the desktop app
@@ -89,6 +109,11 @@ const server = Bun.serve({
 		// Bun's default idle timeout. 240 s stays under Bun's 255 s ceiling and
 		// above the copy's own 230 s, so the client gets an answer, not a drop
 		if (route === "POST /finalize" || route === "POST /hub-preview/finalize") srv.timeout(req, 240);
+		// a streamed answer can take a while: the provider's own limit decides
+		if (route === AI_CHAT_ROUTE) srv.timeout(req, 240);
+		if (route !== AI_CHAT_ROUTE && Number(req.headers.get("Content-Length") ?? 0) > MAX_REQUEST_BODY_BYTES) {
+			return respond(Response.json({ error: "request too large" }, { status: 413 }));
+		}
 		const socket_address = srv.requestIP(req)?.address ?? null;
 		// resolved once: the fences below and the egress visitor share must
 		// agree on who the client is (see client_ip / TRUSTED_PROXY_HOPS)
@@ -147,6 +172,10 @@ const server = Bun.serve({
 					return respond(await handle_workspace_invite(env, req, service));
 				case "POST /feedback":
 					return respond(await handle_feedback(env, req));
+				case "GET /ai/v1/models":
+					return respond(await handle_ai_models(ai_deps, req));
+				case AI_CHAT_ROUTE:
+					return respond(await handle_ai_chat(ai_deps, req));
 				default:
 					return respond(Response.json({ error: "not found" }, { status: 404 }));
 			}
@@ -167,6 +196,7 @@ const server = Bun.serve({
 });
 
 console.log(`Listening on http://localhost:${server.port}`);
+if (env.ai.measure) console.warn("[ai-measure] AI_MEASURE=on: /ai/v1 takes requests without an account and charges nothing. A local backend only");
 
 const gc = env.background_workers && service ? start_gc_worker(env, s3, service) : null;
 const deriv = env.background_workers && service ? start_derivative_worker(env, s3, service) : null;

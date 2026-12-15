@@ -1,3 +1,4 @@
+import { ai_env } from "./env";
 import { createHmac } from "node:crypto";
 import { describe, expect, test } from "bun:test";
 import { ApiError } from "./auth";
@@ -70,7 +71,8 @@ function mail_env(overrides: Partial<Env> = {}): Env {
 		gc_min_age_hours: 24,
 		reconcile_cron: "0 4 * * *",
 		reconcile_grace_hours: 24,
-		polar: { access_token: null, webhook_secret: null, server: "sandbox", api_version: "2027-01", products: new Map() },
+		polar: { access_token: null, webhook_secret: null, server: "sandbox", api_version: "2027-01", products: new Map(), ai_packs: [], ai_custom: null },
+		ai: ai_env({}),
 		send_email_hook_secret: HOOK_SECRET,
 		signup_hook_secret: null,
 		turnstile_secret_key: null,

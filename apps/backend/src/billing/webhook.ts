@@ -8,7 +8,53 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 /** What a webhook may change for a customer; every other type is acknowledged and left alone */
 export function handled_event(type: string): boolean {
-	return type.startsWith("subscription.") || type === "order.refunded" || type === "customer.deleted";
+	return (
+		type.startsWith("subscription.")
+		|| type === "order.paid"
+		|| type === "order.refunded"
+		|| type === "customer.deleted"
+	);
+}
+
+/**
+ * The AI credits an order brings, or null when it is not for AI credits: a
+ * pack's own number, or for a top-up of any amount, the credits of what was
+ * paid before tax (`net_amount`, cents)
+ */
+export function order_credits(env: Env, data: Record<string, unknown>): number | null {
+	const product = order_product(data);
+	if (!product) return null;
+	const pack = env.polar.ai_packs.find((p) => p.product_id === product);
+	if (pack) return pack.credits;
+	if (env.polar.ai_custom?.product_id === product) {
+		const net = typeof data.net_amount === "number" ? data.net_amount : 0;
+		return Math.floor(net * env.polar.ai_custom.credits_per_cent);
+	}
+	return null;
+}
+
+/** The product an order is for: `product_id`, or the `product` object */
+export function order_product(data: Record<string, unknown>): string | null {
+	if (typeof data.product_id === "string") return data.product_id;
+	const product = data.product;
+	if (product && typeof product === "object" && typeof (product as Record<string, unknown>).id === "string") {
+		return (product as Record<string, unknown>).id as string;
+	}
+	return null;
+}
+
+/**
+ * What a refund of a pack takes back: the refunded share of its credits
+ * (a partial refund takes back part), all of them when Polar does not say.
+ * Taken once per order: a later refund of the same order takes nothing more
+ */
+export function refunded_credits(data: Record<string, unknown>, credits: number): number {
+	const total = data.total_amount;
+	const refunded = data.refunded_amount;
+	if (typeof total === "number" && total > 0 && typeof refunded === "number" && refunded >= 0) {
+		return Math.min(credits, Math.ceil((credits * refunded) / total));
+	}
+	return credits;
 }
 
 /** Our user id, which checkout sets as Polar's external customer id */
@@ -41,10 +87,14 @@ export type ApplyArgs = {
 	event: Record<string, unknown>;
 };
 
-/** The two database calls of the webhook, so the tests can stand in for them */
+/** The database calls of the webhook, so the tests can stand in for them */
 export type BillingStore = {
 	seen(event_id: string): Promise<boolean>;
 	apply(args: ApplyArgs): Promise<string>;
+	/** public.ai_grant_pack: idempotent by the order */
+	grant_pack(owner: string, credits: number, ref: string): Promise<string>;
+	/** public.ai_refund_pack: idempotent by the order's refund */
+	refund_pack(owner: string, credits: number, ref: string): Promise<string>;
 };
 
 export function supabase_billing_store(env: Env): BillingStore {
@@ -75,6 +125,16 @@ export function supabase_billing_store(env: Env): BillingStore {
 				p_next_plan_at: state.next_plan_at,
 			});
 			if (error) throw internal_error("billing state apply", error);
+			return String(data);
+		},
+		async grant_pack(owner, credits, ref) {
+			const { data, error } = await db.rpc("ai_grant_pack", { p_owner: owner, p_credits: credits, p_ref: ref });
+			if (error) throw internal_error("ai pack grant", error);
+			return String(data);
+		},
+		async refund_pack(owner, credits, ref) {
+			const { data, error } = await db.rpc("ai_refund_pack", { p_owner: owner, p_credits: credits, p_ref: ref });
+			if (error) throw internal_error("ai pack refund", error);
 			return String(data);
 		},
 	};
@@ -144,6 +204,28 @@ export async function handle_polar_webhook(env: Env, req: Request, deps: Webhook
 
 	const event_id = `polar:${webhook_id}`;
 	const store = deps.store ?? supabase_billing_store(env);
+
+	// AI credits are one-time orders, not a subscription: paid and refunded
+	// on their own, by the order's id, so a repeat changes nothing
+	const credits_bought = type.startsWith("order.") ? order_credits(env, data) : null;
+	if (credits_bought !== null && typeof data.id === "string") {
+		if (type === "order.paid") {
+			if (credits_bought <= 0) {
+				console.error(`billing webhook: AI credits order ${data.id} names no amount; nothing granted`);
+				return Response.json({ ok: true, ignored: "no amount" }, { status: 202 });
+			}
+			const result = await store.grant_pack(owner, credits_bought, `polar:order:${data.id}`);
+			return Response.json({ ok: true, result, ai_pack: true });
+		}
+		const credits = refunded_credits(data, credits_bought);
+		const result = credits > 0
+			? await store.refund_pack(owner, credits, `polar:refund:${data.id}`)
+			: "nothing";
+		return Response.json({ ok: true, result, ai_pack: true });
+	}
+	// a paid subscription order says nothing the subscription events do not
+	if (type === "order.paid") return Response.json({ ok: true, ignored: type }, { status: 202 });
+
 	if (await store.seen(event_id)) return Response.json({ ok: true, duplicate: true });
 
 	// the read time, taken before the read: whatever Polar answers is at least this fresh

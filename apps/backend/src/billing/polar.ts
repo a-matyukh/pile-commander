@@ -21,6 +21,10 @@ export type PolarPrice = {
 	price_amount?: number;
 	price_currency?: string;
 	is_archived?: boolean;
+	/** "pay what you want" (amount_type custom), in cents */
+	minimum_amount?: number | null;
+	maximum_amount?: number | null;
+	preset_amount?: number | null;
 };
 
 export type PolarProduct = {

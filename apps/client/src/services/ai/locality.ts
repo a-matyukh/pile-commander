@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 /**
  * Where a provider address points, judged from the text alone. The same
  * rules as `reach` in src-tauri/src/ai.rs: Rust enforces them on desktop,
@@ -82,30 +83,28 @@ export function check_base_url(raw: string, options: { web: boolean }): BaseUrlC
 	try {
 		url = new URL(raw.trim())
 	} catch {
-		return { ok: false, message: 'Enter a full address, e.g. https://openrouter.ai/api/v1' }
+		return { ok: false, message: t('ai_errors.address_full') }
 	}
 	const reach = ai_reach(url)
 	if (url.protocol === 'http:') {
 		if (options.web) {
-			return { ok: false, message: 'The browser can only reach https providers. Local models need the desktop app.' }
+			return { ok: false, message: t('ai_errors.address_https_web') }
 		}
 		if (reach === 'cloud') {
 			const is_ip = ip_reach(url.hostname.replace(/^\[|\]$/g, '')) !== null
 			return {
 				ok: false,
-				message: is_ip
-					? 'Plain http works only on this computer or your local network. Use https.'
-					: 'Plain http works only on this computer or your local network: use the server\'s IP address, a .local name, or https.',
+				message: is_ip ? t('ai_errors.address_http_ip') : t('ai_errors.address_http_name'),
 			}
 		}
 	} else if (url.protocol !== 'https:') {
-		return { ok: false, message: 'The address must start with https://' }
+		return { ok: false, message: t('ai_errors.address_scheme') }
 	}
 	if (url.username || url.password) {
-		return { ok: false, message: 'The address must not contain a login or password.' }
+		return { ok: false, message: t('ai_errors.address_login') }
 	}
 	if (url.search || url.hash) {
-		return { ok: false, message: 'The address must not contain ? or #.' }
+		return { ok: false, message: t('ai_errors.address_query') }
 	}
 	return { ok: true, url, reach }
 }

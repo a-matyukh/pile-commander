@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import { count_items, t } from '@/i18n'
-import { ai_base_check, ai_settings } from '@/store/ai'
+import { ai_base_check, ai_connection } from '@/store/ai'
 import { model_label } from '@/services/ai/presets'
 import { ensure_ai_consent } from '@/store/aiConsent'
 import { bulk_rename_request, close_bulk_rename } from '@/store/aiBulkRename'
@@ -40,7 +40,7 @@ const dialog_title = computed(() => is_proposal.value
 	: t('bulk_rename.title'))
 const dialog_description = computed(() => is_proposal.value
 	? bulk_rename_request.reason
-	: t('bulk_rename.description', { items: count_items(rows.value.length), model: model_label(ai_settings.value.model) }))
+	: t('bulk_rename.description', { items: count_items(rows.value.length), model: model_label(ai_connection.value.model) }))
 
 const planned = computed(() => planned_names(rows.value, sibling_names()))
 const to_rename = computed(() => rows.value.filter((row) => {

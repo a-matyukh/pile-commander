@@ -1,5 +1,6 @@
 <!-- The body of /privacy in English (pages/privacy.vue) -->
 <script setup lang="ts">
+const ai_credits = AI_CREDITS_OPEN
 const { operatorName, operatorLocation, abuseEmail } = useSiteLegal()
 </script>
 
@@ -71,6 +72,9 @@ const { operatorName, operatorLocation, abuseEmail } = useSiteLegal()
       the category (bug, idea, or other), the message, and any screenshots
       you attach (up to five), so we can read it and write back.
     </li>
+    <li v-if="ai_credits">
+      <strong>Pile Commander AI</strong> — your credit balance and a journal of grants, purchases, and charges: for each AI request, the model, the number of tokens, and the cost. We do not keep what a request sent or the answer.
+    </li>
   </ul>
 
   <h2>Where it is stored</h2>
@@ -103,6 +107,9 @@ const { operatorName, operatorLocation, abuseEmail } = useSiteLegal()
       Have I Been Pwned — when a password is set or used to sign in, the
       sign-in system sends the first five characters of its SHA-1 hash there
       to reject known leaked passwords. The password itself is not sent.
+    </li>
+    <li v-if="ai_credits">
+      Fireworks AI — runs the model behind Pile Commander AI (United States). When you use it, what an action needs — file and folder names, note text, and images reduced to 512 px — goes through our server to Fireworks to produce the answer. If you set up your own AI provider instead, the app sends the same to that provider directly. Zero data retention: neither we nor Fireworks store the requests or the answers — they are not written to logs or disk. To answer faster, Fireworks may hold a hashed cache of a request’s beginning in memory for up to 24 hours, used only for our account.
     </li>
   </ul>
   <p>
@@ -169,6 +176,9 @@ const { operatorName, operatorLocation, abuseEmail } = useSiteLegal()
       The billing event log holds no card or contact details and stays after
       the account is deleted, for accounting and refunds. Polar keeps its
       payment records as long as tax and accounting law requires.
+    </li>
+    <li v-if="ai_credits">
+      Pile Commander AI: the balance and the journal live as long as the account.
     </li>
   </ul>
 

@@ -186,6 +186,39 @@ export async function fetch_plan_prices(fetcher: typeof fetch = fetch): Promise<
 	return parse_prices(body.plans)
 }
 
+/** The Pile Commander AI credit pack as Polar sells it (cents); null when it is not on sale */
+export type PackPrice = { credits: number; amount: number; currency: string }
+
+export function parse_pack(value: unknown): PackPrice | null {
+	if (!value || typeof value !== 'object') return null
+	const row = value as Partial<PackPrice>
+	if (typeof row.credits !== 'number' || row.credits <= 0) return null
+	if (typeof row.amount !== 'number' || !Number.isFinite(row.amount) || row.amount < 0) return null
+	return { credits: row.credits, amount: row.amount, currency: typeof row.currency === 'string' && row.currency ? row.currency : 'usd' }
+}
+
+/** A top-up of any amount ("pay what you want" at Polar), cents; null when it is not on sale */
+export type CustomTopUp = { min_amount: number; credits_per_cent: number; currency: string }
+
+export function parse_custom(value: unknown): CustomTopUp | null {
+	if (!value || typeof value !== 'object') return null
+	const row = value as Partial<CustomTopUp>
+	if (typeof row.credits_per_cent !== 'number' || row.credits_per_cent <= 0) return null
+	const min = typeof row.min_amount === 'number' && row.min_amount > 0 ? row.min_amount : 0
+	return { min_amount: min, credits_per_cent: row.credits_per_cent, currency: typeof row.currency === 'string' && row.currency ? row.currency : 'usd' }
+}
+
+/** The packs on sale (smallest first) and the top-up of any amount */
+export async function fetch_ai_offers(fetcher: typeof fetch = fetch): Promise<{ packs: PackPrice[]; custom: CustomTopUp | null }> {
+	const response = await fetcher(`${backend_url}/billing/plans`)
+	if (!response.ok) throw new Error(`billing plans: ${response.status}`)
+	const body = (await response.json()) as { ai_packs?: unknown; ai_custom?: unknown }
+	const packs = Array.isArray(body.ai_packs)
+		? body.ai_packs.map(parse_pack).filter((pack): pack is PackPrice => pack !== null).sort((a, b) => a.credits - b.credits)
+		: []
+	return { packs, custom: parse_custom(body.ai_custom) }
+}
+
 async function access_token(): Promise<string> {
 	const { data } = await require_supabase().auth.getSession()
 	const token = data.session?.access_token
@@ -217,6 +250,15 @@ export async function request_checkout(
 	if (typeof body.portal_url === 'string') return { kind: 'portal', url: body.portal_url }
 	if (typeof body.url === 'string') return { kind: 'checkout', url: body.url }
 	throw new Error('billing checkout: no address')
+}
+
+/** Polar's checkout for a pack (named by its credits) or a top-up of any amount: anyone signed in, paying or not */
+export async function request_pack_checkout(pack: number | 'custom'): Promise<string> {
+	const response = await post('/billing/checkout', { kind: 'ai_pack', pack })
+	if (!response.ok) throw new Error(`billing checkout: ${response.status}`)
+	const body = (await response.json()) as { url?: unknown }
+	if (typeof body.url !== 'string') throw new Error('billing checkout: no address')
+	return body.url
 }
 
 /** Polar's customer portal for the signed-in person; null when they never bought anything */

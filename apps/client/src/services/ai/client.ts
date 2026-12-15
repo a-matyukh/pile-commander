@@ -1,11 +1,18 @@
 import { is_desktop } from '@/isDesktop'
-import { ai_settings, reasoning_off_refused, record_reasoning_off_refused, record_vision } from '@/store/ai'
+import { ai_connection, reasoning_off_refused, record_reasoning_off_refused, record_vision } from '@/store/ai'
 import { desktop_transport } from './desktopTransport'
 import { explain_ai_error, is_no_vision_error, is_reasoning_off_refusal } from './errors'
 import { AiError, type AiMessage, type AiTransport, type ChatRequest, type ChatResult, type StreamOptions } from './types'
+import { pile_transport } from './pileTransport'
 import { web_transport } from './webTransport'
 
+/** The person's own provider, whatever the current source: the settings' Providers form */
+export function provider_transport(): AiTransport {
+	return is_desktop ? desktop_transport : web_transport
+}
+
 export function ai_transport(): AiTransport {
+	if (ai_connection.value.pile) return pile_transport
 	return is_desktop ? desktop_transport : web_transport
 }
 
@@ -36,7 +43,7 @@ export async function ai_chat(
 	options: AiChatOptions = {},
 	transport: AiTransport = ai_transport(),
 ): Promise<ChatResult> {
-	const { base_url, model } = ai_settings.value
+	const { base_url, model } = ai_connection.value
 	const { max_tokens, temperature, no_reasoning, ...stream } = options
 	const images = has_images(messages)
 	const request: ChatRequest = { model: model.trim(), messages, max_tokens, temperature }
@@ -60,9 +67,9 @@ export async function ai_chat(
 
 /** The sentence for a failed `ai_chat`; a 401 tells a missing key from a rejected one. */
 export async function explain_chat_error(error: unknown, transport: AiTransport = ai_transport()): Promise<string> {
-	const { base_url, model } = ai_settings.value
+	const { base_url, model, pile } = ai_connection.value
 	const has_key = error instanceof AiError && error.kind === 'unauthorized'
 		? await transport.has_key(base_url).catch(() => undefined)
 		: undefined
-	return explain_ai_error(error, { base_url, model, operation: 'chat', has_key, web: !is_desktop })
+	return explain_ai_error(error, { base_url, model, operation: 'chat', has_key, web: !is_desktop, pile })
 }

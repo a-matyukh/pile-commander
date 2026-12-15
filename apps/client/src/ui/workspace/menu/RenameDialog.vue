@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, nextTick, watch } from 'vue'
 import { Icon } from '@iconify/vue'
-import { ai_available, ai_base_check, ai_settings, vision_support } from '@/store/ai'
+import { ai_available, ai_base_check, ai_connection, vision_support } from '@/store/ai'
 import { model_label } from '@/services/ai/presets'
 import { ensure_ai_consent } from '@/store/aiConsent'
 import { explain_chat_error } from '@/services/ai/client'
@@ -85,7 +85,7 @@ async function suggest() {
 	const ws = workspace.value
 	if (!ws || !entry_type || !target_kind.value) return
 	reset_suggestion()
-	const { base_url, model } = ai_settings.value
+	const { base_url, model } = ai_connection.value
 	const is_image = target_kind.value === 'image'
 	if (is_image && vision_support(base_url, model) === false) {
 		suggest_error.value = t('rename_dialog.no_vision', { model })
@@ -155,7 +155,7 @@ defineExpose({ open })
 
 			<div v-if="suggesting" class="status">
 				<Icon icon="tabler:loader-2" class="spin" />
-				<span>{{ t('rename_dialog.asking', { model: model_label(ai_settings.model) }) }}</span>
+				<span>{{ t('rename_dialog.asking', { model: model_label(ai_connection.model) }) }}</span>
 				<AiReachBadge v-if="ai_base_check.ok" :reach="ai_base_check.reach" />
 			</div>
 			<div v-else-if="suggestion" class="status">

@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import { intl_locale, t } from '@/i18n'
 import { PAYMENTS_OPEN, is_paid_plan, plan_name } from '@/services/billing'
-import { CLOUD_UNAVAILABLE, cloud_status_message } from '@/services/cloud/client'
+import { cloud_unavailable, cloud_status_message } from '@/services/cloud/client'
 import billing, { check_plan, manage_subscription, open_plans } from '@/store/billing'
 import cloud from '@/store/cloud'
 import { format_bytes } from '@/utils/format_bytes'
@@ -66,7 +66,7 @@ const pending_line = computed(() =>
 )
 
 const notice = computed(() => cloud_status_message(cloud.last_error))
-const offline = computed(() => notice.value === CLOUD_UNAVAILABLE)
+const offline = computed(() => notice.value === cloud_unavailable())
 </script>
 
 <template>

@@ -1,5 +1,6 @@
 <!-- The body of /terms in Spanish: the same terms as TermsEn.vue -->
 <script setup lang="ts">
+const ai_credits = AI_CREDITS_OPEN
 const { operatorName, operatorLocation, governingLaw, abuseEmail } = useSiteLegal()
 </script>
 
@@ -140,6 +141,25 @@ const { operatorName, operatorLocation, governingLaw, abuseEmail } = useSiteLega
     por las que llevan más tiempo sin cambios, hasta que quepa. Te escribimos
     30 y 7 días antes.
   </p>
+
+  <template v-if="ai_credits">
+    <h2>Pile Commander AI y créditos</h2>
+    <p>
+      Pile Commander AI ejecuta las acciones de IA de la app —resumir una carpeta, sugerir nombres, ordenar en carpetas, ideas— con un modelo que elegimos, a través de nuestro servidor. Se paga con créditos. Usar tu propio proveedor o tu propio agente en su lugar no cuesta nada aquí.
+    </p>
+    <p>
+      Los planes de pago incluyen una cantidad de créditos para cada mes natural (UTC); las cantidades están en la página de <NuxtLink to="/pricing">Precios</NuxtLink>. Se renueva el día 1 y lo que sobra no pasa al mes siguiente. Los paquetes de créditos se compran aparte, una vez, a través de Polar; los créditos comprados no caducan mientras exista la cuenta. Una acción usa primero los créditos del plan y después los comprados.
+    </p>
+    <p>
+      Cuántos créditos usa una acción depende de cuánto envía y recibe; la app muestra el saldo y cada cargo. Los créditos no tienen valor en dinero, no se pueden transferir y se pierden al eliminar la cuenta.
+    </p>
+    <p>
+      Los paquetes de créditos no se reembolsan, salvo cuando la ley lo exija. Si el pago de un paquete se reembolsa o se revierte, sus créditos se retiran.
+    </p>
+    <p>
+      Las sugerencias de la IA pueden ser erróneas, y nada cambia en tus carpetas hasta que lo confirmes. Podemos limitar el uso automatizado o excesivo y cambiar el modelo de Pile Commander AI.
+    </p>
+  </template>
 
   <h2>Denuncias, ocultación y retiro</h2>
   <p>

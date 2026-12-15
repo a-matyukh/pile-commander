@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import type { MediaUnavailableReason } from '@pile-commander/file-manager'
 
 /**
@@ -8,11 +9,11 @@ import type { MediaUnavailableReason } from '@pile-commander/file-manager'
 export function media_unavailable_label(reason: MediaUnavailableReason | null): string {
 	switch (reason) {
 		case 'public_file_size':
-			return 'Too large to preview on a public board'
+			return t('app_errors.media_too_large')
 		case 'visitor_share':
 		case 'egress_budget':
-			return 'Media is temporarily unavailable'
+			return t('app_errors.media_unavailable')
 		default:
-			return 'Preview unavailable'
+			return t('app_errors.preview_unavailable')
 	}
 }

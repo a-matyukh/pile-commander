@@ -4171,6 +4171,8 @@ begin
            billing_synced_at = p_synced_at,
            updated_at = now()
      where owner_id = p_owner;
+    -- a plan that became paid, or changed, brings this month's AI credits now
+    perform private.ai_grant_month(p_owner);
     return 'applied';
 end
 $$;
@@ -4207,6 +4209,415 @@ revoke execute on function private.apply_billing_state(uuid, text, text, text, t
     from public, anon, authenticated;
 grant execute on function private.apply_billing_state(uuid, text, text, text, timestamptz, boolean, text, timestamptz, text, jsonb, text, timestamptz)
     to service_role;
+-- ============================================================================
+-- AI credits (pile-commander-product «Разработка/ИИ — кредиты»). The backend
+-- proxy (/ai/v1) and the billing adapter call these as the service role;
+-- clients only read ai_wallets / ai_ledger. 1 credit = $0.001 retail.
+-- A request reserves its most expensive outcome first (ai_reserve), then
+-- settles what it really cost (ai_settle) and gets the rest back; a request
+-- the proxy lost is released by private.ai_release_stale. A `free` account
+-- (billing_accounts.ai_access) takes nothing and is held to a monthly cap
+-- ============================================================================
+
+-- the plan's monthly allowance, in credits
+create or replace function private.ai_plan_credits(p_plan text)
+returns bigint
+language sql
+immutable
+set search_path = public, extensions
+as $$
+    select case p_plan
+        when 'pro' then 4500
+        when 'studio' then 7000
+        when 'max' then 11500
+        when 'ultra' then 18000
+        else 0
+    end::bigint;
+$$;
+
+-- credits a `free` account may use per UTC month when its row names no cap
+create or replace function private.ai_default_free_cap()
+returns bigint
+language sql
+immutable
+as $$ select 100000::bigint $$;
+
+create or replace function private.ai_reserve(p_owner uuid, p_request uuid, p_credits bigint)
+returns json
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+    v_access text;
+    v_cap bigint;
+    v_used bigint;
+    w public.ai_wallets%rowtype;
+    v_plan bigint;
+    v_take_plan bigint;
+    v_take_pack bigint;
+begin
+    if p_request is null or p_credits is null or p_credits <= 0 then
+        raise exception 'ai_reserve: a request id and a positive amount are required';
+    end if;
+    select b.ai_access, b.ai_month_cap_credits into v_access, v_cap
+      from public.billing_accounts b where b.owner_id = p_owner;
+    if not found then
+        return json_build_object('ok', false, 'reason', 'no_account');
+    end if;
+    if exists (select 1 from private.ai_requests r where r.request_id = p_request) then
+        return json_build_object('ok', false, 'reason', 'duplicate');
+    end if;
+
+    if v_access = 'free' then
+        v_cap := coalesce(v_cap, private.ai_default_free_cap());
+        select coalesce(sum(l.credits), 0) into v_used
+          from public.ai_ledger l
+         where l.owner_id = p_owner and l.kind = 'free_use'
+           and l.created_at >= date_trunc('month', now(), 'UTC');
+        if v_used + p_credits > v_cap then
+            return json_build_object('ok', false, 'reason', 'free_cap', 'used', v_used, 'cap', v_cap);
+        end if;
+        insert into private.ai_requests (request_id, owner_id, access) values (p_request, p_owner, 'free');
+        return json_build_object('ok', true, 'access', 'free', 'used', v_used, 'cap', v_cap);
+    end if;
+
+    insert into public.ai_wallets (owner_id) values (p_owner) on conflict (owner_id) do nothing;
+    select * into w from public.ai_wallets where owner_id = p_owner for update;
+    v_plan := case when w.plan_credits_until > now() then w.plan_credits else 0 end;
+    if v_plan + w.pack_credits < p_credits then
+        return json_build_object('ok', false, 'reason', 'insufficient', 'available', v_plan + w.pack_credits);
+    end if;
+    v_take_plan := least(v_plan, p_credits);
+    v_take_pack := p_credits - v_take_plan;
+    update public.ai_wallets
+       set plan_credits = plan_credits - v_take_plan,
+           pack_credits = pack_credits - v_take_pack,
+           updated_at = now()
+     where owner_id = p_owner;
+    insert into private.ai_requests (request_id, owner_id, access, plan_held, pack_held)
+    values (p_request, p_owner, v_access, v_take_plan, v_take_pack);
+    return json_build_object('ok', true, 'access', v_access,
+        'available', v_plan + w.pack_credits - p_credits);
+end
+$$;
+
+-- gives back what a request held beyond its charge: to the plan only while
+-- the plan's allowance it came from still runs
+create or replace function private.ai_give_back(p_owner uuid, p_plan bigint, p_pack bigint)
+returns void
+language sql
+security definer
+set search_path = public, extensions
+as $$
+    update public.ai_wallets
+       set plan_credits = plan_credits
+               + case when plan_credits_until > now() then greatest(p_plan, 0) else 0 end,
+           pack_credits = pack_credits + greatest(p_pack, 0),
+           updated_at = now()
+     where owner_id = p_owner;
+$$;
+
+create or replace function private.ai_settle(
+    p_request uuid,
+    p_credits bigint,
+    p_model text,
+    p_tokens_in int,
+    p_tokens_out int,
+    p_cost_micros bigint
+)
+returns json
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+    r private.ai_requests%rowtype;
+    v_charge bigint;
+    v_charge_plan bigint;
+    v_charge_pack bigint;
+begin
+    select * into r from private.ai_requests where request_id = p_request for update;
+    if not found then
+        return json_build_object('ok', false, 'reason', 'unknown');
+    end if;
+    if r.status <> 'open' then
+        return json_build_object('ok', true, 'status', r.status);
+    end if;
+    v_charge := greatest(coalesce(p_credits, 0), 0);
+
+    if r.access = 'free' then
+        if v_charge > 0 then
+            insert into public.ai_ledger (owner_id, kind, credits, request_id, model, tokens_in, tokens_out, cost_micros)
+            values (r.owner_id, 'free_use', v_charge, r.request_id, p_model, p_tokens_in, p_tokens_out, p_cost_micros);
+        end if;
+        update private.ai_requests set status = 'settled' where request_id = p_request;
+        return json_build_object('ok', true, 'status', 'settled', 'charged', 0);
+    end if;
+
+    -- never more than was held: an overrun is the product's
+    v_charge := least(v_charge, r.plan_held + r.pack_held);
+    v_charge_plan := least(v_charge, r.plan_held);
+    v_charge_pack := v_charge - v_charge_plan;
+    perform private.ai_give_back(r.owner_id, r.plan_held - v_charge_plan, r.pack_held - v_charge_pack);
+    if v_charge > 0 then
+        insert into public.ai_ledger (owner_id, kind, plan_delta, pack_delta, credits, request_id,
+                                      model, tokens_in, tokens_out, cost_micros)
+        values (r.owner_id, 'spend', -v_charge_plan, -v_charge_pack, v_charge, r.request_id,
+                p_model, p_tokens_in, p_tokens_out, p_cost_micros);
+    end if;
+    update private.ai_requests set status = 'settled' where request_id = p_request;
+    return json_build_object('ok', true, 'status', 'settled', 'charged', v_charge);
+end
+$$;
+
+-- a request the proxy never settled (a crash, a lost connection) gives back
+-- everything it held after half an hour
+create or replace function private.ai_release_stale()
+returns int
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+    r record;
+    v_n int := 0;
+begin
+    for r in
+        select * from private.ai_requests
+         where status = 'open' and created_at < now() - interval '30 minutes'
+         for update skip locked
+    loop
+        perform private.ai_give_back(r.owner_id, r.plan_held, r.pack_held);
+        update private.ai_requests set status = 'released' where request_id = r.request_id;
+        v_n := v_n + 1;
+    end loop;
+    delete from private.ai_requests where status <> 'open' and created_at < now() - interval '7 days';
+    return v_n;
+end
+$$;
+
+-- a bought pack: idempotent by the MoR's order (p_ref)
+create or replace function private.ai_grant_pack(p_owner uuid, p_credits bigint, p_ref text)
+returns text
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+    v_id bigint;
+begin
+    if p_credits is null or p_credits <= 0 or p_ref is null then
+        raise exception 'ai_grant_pack: a positive amount and a reference are required';
+    end if;
+    if not exists (select 1 from auth.users u where u.id = p_owner) then
+        return 'no_account';
+    end if;
+    insert into public.ai_ledger (owner_id, kind, pack_delta, credits, ref)
+    values (p_owner, 'pack_grant', p_credits, p_credits, p_ref)
+    on conflict (kind, ref) where ref is not null do nothing
+    returning id into v_id;
+    if v_id is null then
+        return 'duplicate';
+    end if;
+    insert into public.ai_wallets (owner_id) values (p_owner) on conflict (owner_id) do nothing;
+    update public.ai_wallets
+       set pack_credits = pack_credits + p_credits, updated_at = now()
+     where owner_id = p_owner;
+    return 'granted';
+end
+$$;
+
+-- a refunded pack takes back what is left of it, never below zero
+create or replace function private.ai_refund_pack(p_owner uuid, p_credits bigint, p_ref text)
+returns text
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+    v_left bigint;
+    v_take bigint;
+begin
+    if p_credits is null or p_credits <= 0 or p_ref is null then
+        raise exception 'ai_refund_pack: a positive amount and a reference are required';
+    end if;
+    if exists (select 1 from public.ai_ledger l where l.kind = 'pack_refund' and l.ref = p_ref) then
+        return 'duplicate';
+    end if;
+    select pack_credits into v_left from public.ai_wallets where owner_id = p_owner for update;
+    if not found then
+        return 'no_wallet';
+    end if;
+    v_take := least(p_credits, v_left);
+    update public.ai_wallets
+       set pack_credits = pack_credits - v_take, updated_at = now()
+     where owner_id = p_owner;
+    insert into public.ai_ledger (owner_id, kind, pack_delta, credits, ref)
+    values (p_owner, 'pack_refund', -v_take, v_take, p_ref);
+    return 'refunded';
+end
+$$;
+
+-- the plan's allowance for a period: replaces what is left of the last one
+-- (it does not add up). Idempotent by p_ref (the subscription and its period)
+create or replace function private.ai_grant_plan(p_owner uuid, p_plan text, p_until timestamptz, p_ref text)
+returns text
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+    v_credits bigint := private.ai_plan_credits(p_plan);
+    v_left bigint;
+begin
+    if p_ref is null or p_until is null then
+        raise exception 'ai_grant_plan: a period end and a reference are required';
+    end if;
+    if not exists (select 1 from auth.users u where u.id = p_owner) then
+        return 'no_account';
+    end if;
+    if exists (select 1 from public.ai_ledger l where l.kind = 'plan_grant' and l.ref = p_ref) then
+        return 'duplicate';
+    end if;
+    insert into public.ai_wallets (owner_id) values (p_owner) on conflict (owner_id) do nothing;
+    select case when plan_credits_until > now() then plan_credits else 0 end into v_left
+      from public.ai_wallets where owner_id = p_owner for update;
+    update public.ai_wallets
+       set plan_credits = v_credits, plan_credits_until = p_until, updated_at = now()
+     where owner_id = p_owner;
+    insert into public.ai_ledger (owner_id, kind, plan_delta, credits, ref)
+    values (p_owner, 'plan_grant', v_credits - v_left, v_credits, p_ref);
+    return 'granted';
+end
+$$;
+
+-- this calendar month's allowance (UTC) for a paid plan that Polar keeps
+-- (active, past_due): the month runs out on the 1st, also for a yearly plan.
+-- The reference names the account, the month and the plan, so a repeat does
+-- nothing and an upgrade mid-month brings the bigger allowance at once.
+-- Called by apply_billing_state and, for everyone, on the 1st (cron)
+create or replace function private.ai_grant_month(p_owner uuid)
+returns text
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+    v_plan text;
+    v_status text;
+    v_month timestamptz := date_trunc('month', now(), 'UTC');
+begin
+    select b.plan, b.plan_status into v_plan, v_status
+      from public.billing_accounts b where b.owner_id = p_owner;
+    if not found or v_plan = 'free' or v_status not in ('active', 'past_due') then
+        return 'skipped';
+    end if;
+    return private.ai_grant_plan(p_owner, v_plan, v_month + interval '1 month',
+        format('%s:%s:%s', p_owner, to_char(v_month at time zone 'UTC', 'YYYY-MM'), v_plan));
+end
+$$;
+
+create or replace function private.ai_grant_months()
+returns int
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+    r record;
+    v_n int := 0;
+begin
+    for r in
+        select b.owner_id from public.billing_accounts b
+         where b.plan <> 'free' and b.plan_status in ('active', 'past_due')
+    loop
+        if private.ai_grant_month(r.owner_id) = 'granted' then
+            v_n := v_n + 1;
+        end if;
+    end loop;
+    return v_n;
+end
+$$;
+
+-- how an account pays for AI: set by hand by the owner of the product
+create or replace function private.ai_set_access(p_owner uuid, p_access text, p_cap bigint default null)
+returns text
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+begin
+    update public.billing_accounts
+       set ai_access = p_access, ai_month_cap_credits = p_cap, updated_at = now()
+     where owner_id = p_owner;
+    if not found then
+        return 'no_account';
+    end if;
+    return 'set';
+end
+$$;
+
+create or replace function public.ai_reserve(p_owner uuid, p_request uuid, p_credits bigint)
+returns json language sql security invoker set search_path = public, extensions
+as $$ select private.ai_reserve(p_owner, p_request, p_credits); $$;
+
+create or replace function public.ai_settle(p_request uuid, p_credits bigint, p_model text,
+    p_tokens_in int, p_tokens_out int, p_cost_micros bigint)
+returns json language sql security invoker set search_path = public, extensions
+as $$ select private.ai_settle(p_request, p_credits, p_model, p_tokens_in, p_tokens_out, p_cost_micros); $$;
+
+create or replace function public.ai_grant_pack(p_owner uuid, p_credits bigint, p_ref text)
+returns text language sql security invoker set search_path = public, extensions
+as $$ select private.ai_grant_pack(p_owner, p_credits, p_ref); $$;
+
+create or replace function public.ai_refund_pack(p_owner uuid, p_credits bigint, p_ref text)
+returns text language sql security invoker set search_path = public, extensions
+as $$ select private.ai_refund_pack(p_owner, p_credits, p_ref); $$;
+
+create or replace function public.ai_grant_plan(p_owner uuid, p_plan text, p_until timestamptz, p_ref text)
+returns text language sql security invoker set search_path = public, extensions
+as $$ select private.ai_grant_plan(p_owner, p_plan, p_until, p_ref); $$;
+
+create or replace function public.ai_set_access(p_owner uuid, p_access text, p_cap bigint default null)
+returns text language sql security invoker set search_path = public, extensions
+as $$ select private.ai_set_access(p_owner, p_access, p_cap); $$;
+
+-- service role only: creating a function grants EXECUTE to PUBLIC; take it back
+revoke execute on function private.ai_plan_credits(text) from public, anon, authenticated;
+revoke execute on function private.ai_default_free_cap() from public, anon, authenticated;
+revoke execute on function private.ai_give_back(uuid, bigint, bigint) from public, anon, authenticated;
+revoke execute on function private.ai_release_stale() from public, anon, authenticated;
+revoke execute on function private.ai_reserve(uuid, uuid, bigint) from public, anon, authenticated;
+revoke execute on function private.ai_settle(uuid, bigint, text, int, int, bigint) from public, anon, authenticated;
+revoke execute on function private.ai_grant_pack(uuid, bigint, text) from public, anon, authenticated;
+revoke execute on function private.ai_refund_pack(uuid, bigint, text) from public, anon, authenticated;
+revoke execute on function private.ai_grant_plan(uuid, text, timestamptz, text) from public, anon, authenticated;
+revoke execute on function private.ai_set_access(uuid, text, bigint) from public, anon, authenticated;
+revoke execute on function private.ai_grant_month(uuid) from public, anon, authenticated;
+revoke execute on function private.ai_grant_months() from public, anon, authenticated;
+revoke execute on function public.ai_reserve(uuid, uuid, bigint) from public, anon, authenticated;
+revoke execute on function public.ai_settle(uuid, bigint, text, int, int, bigint) from public, anon, authenticated;
+revoke execute on function public.ai_grant_pack(uuid, bigint, text) from public, anon, authenticated;
+revoke execute on function public.ai_refund_pack(uuid, bigint, text) from public, anon, authenticated;
+revoke execute on function public.ai_grant_plan(uuid, text, timestamptz, text) from public, anon, authenticated;
+revoke execute on function public.ai_set_access(uuid, text, bigint) from public, anon, authenticated;
+grant execute on function private.ai_plan_credits(text) to service_role;
+grant execute on function private.ai_default_free_cap() to service_role;
+grant execute on function private.ai_give_back(uuid, bigint, bigint) to service_role;
+grant execute on function private.ai_reserve(uuid, uuid, bigint) to service_role;
+grant execute on function private.ai_settle(uuid, bigint, text, int, int, bigint) to service_role;
+grant execute on function private.ai_grant_pack(uuid, bigint, text) to service_role;
+grant execute on function private.ai_refund_pack(uuid, bigint, text) to service_role;
+grant execute on function private.ai_grant_plan(uuid, text, timestamptz, text) to service_role;
+grant execute on function private.ai_set_access(uuid, text, bigint) to service_role;
+grant execute on function public.ai_reserve(uuid, uuid, bigint) to service_role;
+grant execute on function public.ai_settle(uuid, bigint, text, int, int, bigint) to service_role;
+grant execute on function public.ai_grant_pack(uuid, bigint, text) to service_role;
+grant execute on function public.ai_refund_pack(uuid, bigint, text) to service_role;
+grant execute on function public.ai_grant_plan(uuid, text, timestamptz, text) to service_role;
+grant execute on function public.ai_set_access(uuid, text, bigint) to service_role;
+
 revoke execute on function public.assert_owner_quota(uuid, bigint, bigint) from public, anon;
 grant execute on function public.assert_owner_quota(uuid, bigint, bigint) to authenticated;
 

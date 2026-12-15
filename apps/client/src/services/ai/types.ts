@@ -29,6 +29,8 @@ export type AiErrorKind =
 	| 'keyring_denied'
 	/** the user did not allow requests to an address the app does not know (desktop) */
 	| 'address_denied'
+	/** Pile Commander AI: no credits left, or a free account's monthly cap (402) */
+	| 'no_credits'
 
 export type AiErrorPayload = {
 	kind: AiErrorKind

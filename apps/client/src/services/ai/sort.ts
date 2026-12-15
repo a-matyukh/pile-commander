@@ -15,10 +15,13 @@ export const SORT_GROUP_LIMIT = 12
 
 const SYSTEM_PROMPT = [
 	'You sort the items of one folder in a visual file manager into folders inside it.',
-	'Answer only JSON: {"folders":[{"name":"Folder name","items":["exact item name"]}]}.',
+	// "language" first: naming the content's language before the folders keeps
+	// the names in it (without it a model drifted to German or Dutch on English
+	// folders, measured 2026-12-16). The parser ignores the field
+	'Answer only JSON: {"language":"the language the names and notes are written in","folders":[{"name":"Folder name in that language","items":["exact item name"]}]}.',
 	'Use 2 to 8 folders. Items that end with "/" are folders already there: put things into one when it fits, by its name without "/".',
 	'Leave out items that fit nowhere; they stay where they are. Never put a folder into itself or into a folder that goes into it.',
-	'Copy item names exactly as listed. Name new folders in the language of the content, a few words each.',
+	'Copy item names exactly as listed. Name new folders in that language, a few words each; never in another one.',
 	DATA_RULE,
 ].join(' ')
 

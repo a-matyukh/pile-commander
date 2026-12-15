@@ -14,7 +14,7 @@ import { close_proposal } from '@/services/mcp/proposal'
 import { confirm_create } from '@/services/mcp/propose_create'
 import type { CreateRowResult } from '@/services/mcp/types'
 import { to_folder_container } from '@/services/workspace/folderContainer'
-import { ai_settings, vision_support } from '@/store/ai'
+import { ai_connection, ai_settings, vision_support } from '@/store/ai'
 import { ensure_ai_consent } from '@/store/aiConsent'
 import { close_ideas, ideas_on_board, ideas_session, type IdeaRow } from '@/store/aiIdeas'
 import { record_action } from '@/store/history'
@@ -67,7 +67,7 @@ export const ideas_title = computed(() => ideas_from_model.value
 	? t('ideas.title', { name: ideas_session.board_name })
 	: (ideas_session.client_name || t('ideas.agent')))
 export const ideas_description = computed(() => ideas_from_model.value
-	? model_label(ai_settings.value.model)
+	? model_label(ai_connection.value.model)
 	: ideas_session.reason)
 
 export function idea_title_of(name: string): string {
@@ -165,7 +165,7 @@ export async function generate_ideas() {
 	ideas_flow.read = 0
 	ideas_flow.phase = 'reading'
 	try {
-		const { base_url, model } = ai_settings.value
+		const { base_url, model } = ai_connection.value
 		const sources = await collect_summary_sources(ws, ideas_session.entries, {
 			images_refused: vision_support(base_url, model) === false,
 			signal: own.signal,

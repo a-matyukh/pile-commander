@@ -84,3 +84,19 @@ describe('is_reasoning_off_refusal', () => {
 		expect(is_reasoning_off_refusal(error('rate_limited', 429, 'reasoning tokens exhausted'))).toBe(false)
 	})
 })
+
+describe('Pile Commander AI errors', () => {
+	const pile = { base_url: 'https://backend.test/ai/v1', model: 'pile-commander', operation: 'chat' as const, pile: true }
+
+	test('an empty wallet and a used-up free month say what to do', () => {
+		expect(explain_ai_error(new AiError({ kind: 'no_credits', status: 402, message: 'insufficient_credits' }), pile))
+			.toBe('Pile Commander AI is out of credits. Top up in Settings → AI.')
+		expect(explain_ai_error(new AiError({ kind: 'no_credits', status: 402, message: 'free_cap' }), pile))
+			.toBe('This month\'s free AI is used up. It comes back on the 1st.')
+	})
+
+	test('a rejected session asks to sign in again, not for a key', () => {
+		expect(explain_ai_error(new AiError({ kind: 'unauthorized', status: 401, message: 'invalid or expired token' }), pile))
+			.toBe('Your session has ended. Sign in again to use Pile Commander AI.')
+	})
+})

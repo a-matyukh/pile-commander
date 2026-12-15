@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { check_base_url, key_origin, may_carry_key } from './locality'
 import { error_text, interpret_chunk, SseParser } from './sse'
 import {
@@ -27,8 +28,8 @@ function session(): Storage | null {
 	}
 }
 
-function parse(base_url: string): URL {
-	const check = check_base_url(base_url, { web: true })
+function parse(base_url: string, web = true): URL {
+	const check = check_base_url(base_url, { web })
 	if (!check.ok) throw new AiError({ kind: 'invalid_url', status: null, message: check.message })
 	return check.url
 }
@@ -57,6 +58,7 @@ function scrub(text: string, key: string | null): string {
 
 function kind_for_status(status: number): AiErrorKind {
 	if (status === 401 || status === 403) return 'unauthorized'
+	if (status === 402) return 'no_credits'
 	if (status === 404) return 'not_found'
 	if (status === 429) return 'rate_limited'
 	if (status === 400 || status === 422) return 'bad_request'
@@ -100,10 +102,20 @@ function fetch_error(error: unknown): unknown {
 	})
 }
 
-export const web_transport: AiTransport = {
+/**
+ * The browser's way to an OpenAI-compatible API, with the bearer `key_of`
+ * gives for the address: the provider key of this tab (web_transport), or
+ * the session for Pile Commander AI (pileTransport.ts)
+ */
+export function fetch_transport(
+	key_of: (url: URL) => Promise<string | null>,
+	/** the browser's rule (https only) for a provider; our own backend may be http when it runs locally */
+	address: { web: boolean } = { web: true },
+): Pick<AiTransport, 'list_models' | 'chat'> {
+	return {
 	async list_models(base_url) {
-		const url = parse(base_url)
-		const key = stored_key(url)
+		const url = parse(base_url, address.web)
+		const key = await key_of(url)
 		let response: Response
 		try {
 			response = await fetch(endpoint(url, 'models'), {
@@ -119,7 +131,7 @@ export const web_transport: AiTransport = {
 			throw new AiError({
 				kind: 'bad_request',
 				status: null,
-				message: 'the address did not answer like an OpenAI-compatible API',
+				message: t('ai_errors.not_openai_answer'),
 			})
 		}
 		const ids = (value.data ?? []).map(model => model.id).filter((id): id is string => typeof id === 'string')
@@ -127,8 +139,8 @@ export const web_transport: AiTransport = {
 	},
 
 	async chat(base_url: string, request: ChatRequest, options: StreamOptions = {}): Promise<ChatResult> {
-		const url = parse(base_url)
-		const key = stored_key(url)
+		const url = parse(base_url, address.web)
+		const key = await key_of(url)
 		const { signal } = options
 		if (signal?.aborted) throw signal.reason
 
@@ -199,6 +211,11 @@ export const web_transport: AiTransport = {
 			reader?.cancel().catch(() => {})
 		}
 	},
+	}
+}
+
+export const web_transport: AiTransport = {
+	...fetch_transport(async url => stored_key(url)),
 
 	async has_key(base_url) {
 		return stored_key(parse(base_url)) !== null
@@ -207,12 +224,12 @@ export const web_transport: AiTransport = {
 	async set_key(base_url, key) {
 		const url = parse(base_url)
 		const trimmed = key.trim()
-		if (!trimmed) throw new AiError({ kind: 'invalid_input', status: null, message: 'the key is empty' })
+		if (!trimmed) throw new AiError({ kind: 'invalid_input', status: null, message: t('ai_errors.key_empty') })
 		if (!may_carry_key(url)) {
-			throw new AiError({ kind: 'invalid_input', status: null, message: 'a key is only sent over https or to this computer' })
+			throw new AiError({ kind: 'invalid_input', status: null, message: t('ai_errors.key_plain') })
 		}
 		const storage = session()
-		if (!storage) throw new AiError({ kind: 'keyring', status: null, message: 'this browser blocks session storage' })
+		if (!storage) throw new AiError({ kind: 'keyring', status: null, message: t('ai_errors.session_storage') })
 		storage.setItem(KEY_PREFIX + key_origin(url), trimmed)
 	},
 

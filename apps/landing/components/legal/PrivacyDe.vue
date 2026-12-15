@@ -1,5 +1,6 @@
 <!-- The body of /privacy in German: the same policy as PrivacyEn.vue -->
 <script setup lang="ts">
+const ai_credits = AI_CREDITS_OPEN
 const { operatorName, operatorLocation, abuseEmail } = useSiteLegal()
 </script>
 
@@ -75,6 +76,9 @@ const { operatorName, operatorLocation, abuseEmail } = useSiteLegal()
       Sonstiges), die Nachricht und angehängte Screenshots (bis zu fünf), damit
       wir sie lesen und antworten können.
     </li>
+    <li v-if="ai_credits">
+      <strong>Pile Commander AI</strong> — dein Credit-Guthaben und ein Verlauf von Gutschriften, Käufen und Abbuchungen: für jede KI-Anfrage das Modell, die Anzahl der Tokens und die Kosten. Was eine Anfrage gesendet hat und die Antwort speichern wir nicht.
+    </li>
   </ul>
 
   <h2>Wo es gespeichert wird</h2>
@@ -109,6 +113,9 @@ const { operatorName, operatorLocation, abuseEmail } = useSiteLegal()
       genutzt wird, schickt das Anmeldesystem die ersten fünf Zeichen seines
       SHA-1-Hashs dorthin, um bekannte geleakte Passwörter abzulehnen. Das
       Passwort selbst wird nicht gesendet.
+    </li>
+    <li v-if="ai_credits">
+      Fireworks AI — betreibt das Modell hinter Pile Commander AI (USA). Wenn du es nutzt, geht, was eine Aktion braucht — Datei- und Ordnernamen, Notiztext und auf 512 px verkleinerte Bilder —, über unseren Server an Fireworks, um die Antwort zu erzeugen. Richtest du stattdessen einen eigenen KI-Anbieter ein, sendet die App dasselbe direkt an ihn. Keine Datenspeicherung: Weder wir noch Fireworks speichern Anfragen oder Antworten — sie werden weder in Logs noch auf die Festplatte geschrieben. Um schneller zu antworten, kann Fireworks einen gehashten Cache des Anfangs einer Anfrage bis zu 24 Stunden im Arbeitsspeicher halten, nur für unser Konto.
     </li>
   </ul>
   <p>
@@ -179,6 +186,9 @@ const { operatorName, operatorLocation, abuseEmail } = useSiteLegal()
       oder Kontaktdaten und bleibt nach dem Löschen des Kontos erhalten, für
       Buchhaltung und Erstattungen. Polar bewahrt seine Zahlungsunterlagen so
       lange auf, wie Steuer- und Buchhaltungsrecht es verlangen.
+    </li>
+    <li v-if="ai_credits">
+      Pile Commander AI: Guthaben und Verlauf bleiben, solange das Konto besteht.
     </li>
   </ul>
 

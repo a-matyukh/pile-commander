@@ -9,6 +9,7 @@ import {
 	type BillingInterval,
 	type PlanPrice,
 } from '@/services/billing'
+import { card_actions, PLAN_CREDITS } from '@/services/ai/credits'
 import { format_bytes } from '@/utils/format_bytes'
 
 /** One card of the plan chooser, as the pricing page draws it */
@@ -36,6 +37,8 @@ export type PlanCardsInput = {
 	account: Pick<BillingAccount, 'plan' | 'billing_interval'> | null
 	/** Intl locale for money: "en-US", "ru-RU" */
 	intl_locale: string
+	/** Pile Commander AI is open: paid cards name their monthly AI credits */
+	ai_credits?: boolean
 }
 
 /**
@@ -91,7 +94,15 @@ export function plan_cards(input: PlanCardsInput): PlanCard[] {
 				? t('billing.billed_yearly', { amount: money(price.amount, price.currency) })
 				: t('billing.billed_monthly'),
 			room,
-			feats: like_pro ? [t('billing.everything_in', { plan: plan_name('pro') })] : own,
+			feats: [
+				...(input.ai_credits && PLAN_CREDITS[row.plan]
+					? [t('billing.ai_credits', {
+						credits: new Intl.NumberFormat(input.intl_locale).format(PLAN_CREDITS[row.plan]),
+						actions: new Intl.NumberFormat(input.intl_locale).format(card_actions(PLAN_CREDITS[row.plan])),
+					})]
+					: []),
+				...(like_pro ? [t('billing.everything_in', { plan: plan_name('pro') })] : own),
+			],
 			label: current ? t('billing.current') : paying ? t('billing.switch') : t('billing.get', { plan: plan_name(row.plan) }),
 			primary: !paying && !current,
 			current,

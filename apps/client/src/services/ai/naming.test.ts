@@ -192,3 +192,13 @@ describe('fit_within', () => {
 		expect(fit_within(300, 200)).toEqual({ width: 300, height: 200 })
 	})
 })
+
+describe('name_answer', () => {
+	test('drops the line that names the language; one line stays as it is', async () => {
+		const { name_answer } = await import('./naming')
+		expect(name_answer('Language: English\nTravel Budget')).toBe('Travel Budget')
+		expect(name_answer('**Language:** Russian\n\nБюджет поездки')).toBe('\nБюджет поездки')
+		expect(name_answer('Travel Budget')).toBe('Travel Budget')
+		expect(name_answer('Language: English')).toBe('Language: English')
+	})
+})
