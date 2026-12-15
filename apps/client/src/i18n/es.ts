@@ -1613,4 +1613,12 @@ export const es: typeof ru = {
 		media_unavailable: 'El archivo no está disponible por ahora',
 		preview_unavailable: 'Vista previa no disponible',
 	},
+	invite_errors: {
+		invalid: 'Esta invitación ya no es válida',
+		wrong_email: 'Inicia sesión con el correo al que se envió esta invitación',
+		add_failed: 'No se pudo agregar al miembro',
+		note_not_created: 'La nota no se creó',
+		pick_import_folder: 'Elige una carpeta donde importar el espacio',
+		pile_filter: 'Espacio de Pile',
+	},
 }

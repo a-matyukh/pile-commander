@@ -1405,7 +1405,7 @@ const cloud: CloudStore = {
 			})
 			const body = (await response.json().catch(() => null)) as { error?: unknown; status?: unknown } | null
 			if (!response.ok) {
-				this.last_error = typeof body?.error === 'string' ? body.error : 'Could not add member'
+				this.last_error = typeof body?.error === 'string' ? body.error : t('invite_errors.add_failed')
 				return false
 			}
 			return body?.status === 'pending' ? 'pending' : 'member'
@@ -1516,7 +1516,7 @@ const cloud: CloudStore = {
 				token,
 				preview: null,
 				loading: false,
-				error: 'This invitation is no longer valid',
+				error: t('invite_errors.invalid'),
 			}
 		} catch {
 			if (!this.invite_view || this.invite_view.token !== token) return
@@ -1524,7 +1524,7 @@ const cloud: CloudStore = {
 				token,
 				preview: null,
 				loading: false,
-				error: 'This invitation is no longer valid',
+				error: t('invite_errors.invalid'),
 			}
 		}
 	},
@@ -1540,7 +1540,7 @@ const cloud: CloudStore = {
 				this.invite_view = {
 					...this.invite_view,
 					loading: false,
-					error: 'Sign in with the email this invite was sent to',
+					error: t('invite_errors.wrong_email'),
 				}
 			}
 			return false
@@ -1552,7 +1552,7 @@ const cloud: CloudStore = {
 					token: view.token,
 					preview: null,
 					loading: false,
-					error: 'This invitation is no longer valid',
+					error: t('invite_errors.invalid'),
 				}
 			}
 			return false
@@ -1590,7 +1590,7 @@ const cloud: CloudStore = {
 				this.invite_view = {
 					...this.invite_view,
 					loading: false,
-					error: 'Sign in with the email this invite was sent to',
+					error: t('invite_errors.wrong_email'),
 				}
 			}
 			return false

@@ -1609,4 +1609,12 @@ export const en: typeof ru = {
 		media_unavailable: 'Media is temporarily unavailable',
 		preview_unavailable: 'Preview unavailable',
 	},
+	invite_errors: {
+		invalid: 'This invitation is no longer valid',
+		wrong_email: 'Sign in with the email this invite was sent to',
+		add_failed: 'Could not add member',
+		note_not_created: 'The note was not created',
+		pick_import_folder: 'Choose a folder to import the workspace into',
+		pile_filter: 'Pile workspace',
+	},
 }

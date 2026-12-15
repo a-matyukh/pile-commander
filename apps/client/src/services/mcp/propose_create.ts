@@ -1,4 +1,6 @@
 import { note_file_name } from '@/services/ai/newNotes'
+import { t } from '@/i18n'
+import { describe_failure } from '@/services/errorText'
 import { name_is_hidden, relative_to_root } from './path'
 import {
 	hold_proposal,
@@ -140,12 +142,12 @@ export async function confirm_create(
 	try {
 		outcomes = await write(chosen)
 	} catch (caught) {
-		const error = caught instanceof Error ? caught.message : String(caught)
+		const error = describe_failure(caught)
 		outcomes = chosen.map(() => ({ error }))
 	}
 	if (held_proposal() !== proposal) return []
 	chosen.forEach((row, at) => {
-		const outcome = outcomes[at] ?? { error: 'The note was not created' }
+		const outcome = outcomes[at] ?? { error: t('invite_errors.note_not_created') }
 		const stored = proposal.rows[row.index]!
 		if (outcome.error) {
 			stored.outcome = 'failed'

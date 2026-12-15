@@ -1613,4 +1613,12 @@ export const de: typeof ru = {
 		media_unavailable: 'Die Mediendatei ist vorübergehend nicht verfügbar',
 		preview_unavailable: 'Vorschau nicht verfügbar',
 	},
+	invite_errors: {
+		invalid: 'Diese Einladung ist nicht mehr gültig',
+		wrong_email: 'Melde dich mit der E-Mail-Adresse an, an die die Einladung geschickt wurde',
+		add_failed: 'Das Mitglied konnte nicht hinzugefügt werden',
+		note_not_created: 'Die Notiz wurde nicht erstellt',
+		pick_import_folder: 'Wähle einen Ordner, in den der Arbeitsbereich importiert wird',
+		pile_filter: 'Pile-Arbeitsbereich',
+	},
 }

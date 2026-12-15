@@ -1610,4 +1610,12 @@ export const ru = {
 		media_unavailable: 'Файл временно недоступен',
 		preview_unavailable: 'Превью недоступно',
 	},
+	invite_errors: {
+		invalid: 'Это приглашение больше не действует',
+		wrong_email: 'Войдите с той почтой, на которую пришло приглашение',
+		add_failed: 'Не удалось добавить участника',
+		note_not_created: 'Заметка не создана',
+		pick_import_folder: 'Выберите папку, в которую импортировать пространство',
+		pile_filter: 'Пространство Pile',
+	},
 }
