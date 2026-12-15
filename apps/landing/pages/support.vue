@@ -10,8 +10,8 @@ useSeoMeta({
 })
 </script>
 
-<!-- The text itself is components/legal/SupportEn.vue, SupportRu.vue and
-     SupportEs.vue: change them together -->
+<!-- The text itself is components/legal/SupportEn.vue, SupportRu.vue,
+     SupportEs.vue and SupportDe.vue: change them together -->
 <template>
   <LegalArticle
     :title="t.legal.supportTitle"
@@ -19,6 +19,7 @@ useSeoMeta({
   >
     <LegalSupportRu v-if="locale === 'ru'" />
     <LegalSupportEs v-else-if="locale === 'es'" />
+    <LegalSupportDe v-else-if="locale === 'de'" />
     <LegalSupportEn v-else />
   </LegalArticle>
 </template>

@@ -19,6 +19,7 @@ const DEFAULTS = {
 const DEFAULTS_LOCAL: Partial<Record<Locale, { operatorLocation: string; governingLaw: string }>> = {
   ru: { operatorLocation: "штате Вайоминг, США", governingLaw: "штата Вайоминг, США" },
   es: { operatorLocation: "Wyoming, Estados Unidos", governingLaw: "del Estado de Wyoming, Estados Unidos" },
+  de: { operatorLocation: "Wyoming, USA", governingLaw: "des Bundesstaates Wyoming, USA" },
 };
 
 function text(value: unknown, fallback: string) {

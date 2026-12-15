@@ -1,16 +1,17 @@
 import { en, type Messages } from "~/i18n/en";
 import { ru } from "~/i18n/ru";
 import { es } from "~/i18n/es";
+import { de } from "~/i18n/de";
 
-export type Locale = "en" | "ru" | "es";
+export type Locale = "en" | "ru" | "es" | "de";
 
 /** The languages the landing has, English first: the default */
-export const LOCALES: readonly Locale[] = ["en", "ru", "es"];
+export const LOCALES: readonly Locale[] = ["en", "ru", "es", "de"];
 
-const MESSAGES: Record<Locale, Messages> = { en, ru, es };
+const MESSAGES: Record<Locale, Messages> = { en, ru, es, de };
 
 /** How each language writes dates and numbers */
-export const BCP47: Record<Locale, string> = { en: "en-GB", ru: "ru-RU", es: "es" };
+export const BCP47: Record<Locale, string> = { en: "en-GB", ru: "ru-RU", es: "es", de: "de-DE" };
 
 /** The first language the visitor prefers that the landing has; English
  *  when none. Browsers send their languages, which follow the system's
@@ -34,7 +35,7 @@ export function acceptLanguages(header: string | undefined): string[] {
 /**
  * The page's language: picked once on the server from the request's
  * Accept-Language (so the first paint is already in it) and carried to the
- * browser with the page. `?lang=ru`, `?lang=es` or `?lang=en` overrides it,
+ * browser with the page. `?lang=` with a code from LOCALES overrides it,
  * for a check.
  */
 export function useLocale() {
@@ -61,7 +62,7 @@ export function fmt(text: string, params: Record<string, string | number>): stri
 }
 
 /** "51.4 KB" as the language writes it: "51,4 КБ" in Russian, "51,4 KB"
- *  in Spanish */
+ *  in Spanish and German */
 export function fmtSize(size: string, locale: Locale): string {
   if (locale === "en") return size;
   const comma = size.replace(".", ",");
