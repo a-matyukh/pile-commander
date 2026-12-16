@@ -1629,6 +1629,11 @@ export const en: typeof ru = {
 		invalid_email: 'This email address isn’t valid.',
 		signup_disabled: 'Sign-ups are closed right now.',
 	},
+	/** The file storage is blocked on this network while the app answers (storageReach.ts) */
+	storage_blocked: {
+		title: 'Files can’t be reached from your network',
+		text: 'A VPN usually helps.',
+	},
 	native_errors: {
 		name_taken: '“{name}” already exists in this folder',
 		path_exists: '“{path}” already exists',

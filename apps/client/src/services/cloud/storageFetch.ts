@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { is_desktop } from '@/isDesktop'
+import { report_storage_failure } from './storageReach'
 
 /**
  * Reading a cloud file's bytes from its presigned URL.
@@ -83,8 +84,21 @@ export async function fetch_in_slices(
 
 const native = reads_storage_natively(is_desktop, globalThis.location?.protocol ?? '')
 
-/** `fetch` for a file's URL from `get_media_src`: cloud bytes on every platform */
+/**
+ * `fetch` for a file's URL from `get_media_src`: cloud bytes on every
+ * platform. A failure with no HTTP answer starts the check for a network
+ * that blocks storage (storageReach.ts)
+ */
 export async function storage_fetch(url: string, options: StorageFetchOptions = {}): Promise<Response> {
+	try {
+		return await fetch_bytes(url, options)
+	} catch (error) {
+		void report_storage_failure(url, error)
+		throw error
+	}
+}
+
+async function fetch_bytes(url: string, options: StorageFetchOptions): Promise<Response> {
 	if (native && url.startsWith('https://')) {
 		try {
 			return await fetch_in_slices(url, options)

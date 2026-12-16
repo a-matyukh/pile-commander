@@ -1633,6 +1633,11 @@ export const de: typeof ru = {
 		invalid_email: 'Diese E-Mail-Adresse ist ungültig.',
 		signup_disabled: 'Die Registrierung ist gerade geschlossen.',
 	},
+	/** The file storage is blocked on this network while the app answers (storageReach.ts) */
+	storage_blocked: {
+		title: 'Dateien sind aus deinem Netz nicht erreichbar',
+		text: 'Meist hilft ein VPN.',
+	},
 	native_errors: {
 		name_taken: '„{name}“ gibt es in diesem Ordner schon',
 		path_exists: '„{path}“ existiert bereits',

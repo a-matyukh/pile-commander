@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import type { SupabaseClient } from "@supabase/supabase-js"
+import { StorageUnreachableError } from "./storageUnreachable"
 import createCloudFileManager, {
 	decode_text_content,
 	first_embed,
@@ -160,6 +161,41 @@ describe("upload_file put_blob", () => {
 			expect(puts).toEqual([{ url: "https://b2.example/put", type: "video/mp4", size: 4 }])
 			expect(progress).toEqual([4])
 			expect(child).toMatchObject({ id: "/sea.mp4", name: "sea.mp4", type: "file" })
+		} finally {
+			globalThis.fetch = original
+		}
+	})
+
+	test("a put that never reached storage tells the app its URL, then fails as before", async () => {
+		const folder = {
+			id: "root-id", workspace_id: "ws", parent_id: null, name: "", kind: "folder" as const, mime: null,
+			path: "/", xattrs: {}, storage_key: null, size_bytes: null, deleted_at: null, updated_by: null,
+			updated_by_client: null, updated_at: "", content_modified_at: null,
+		}
+		const query = { select: () => query, eq: () => query, is: () => query, maybeSingle: async () => ({ data: folder, error: null }) }
+		const client = {
+			from: () => query,
+			auth: { getSession: async () => ({ data: { session: { access_token: "token" } } }) },
+		} as unknown as SupabaseClient
+		const original = globalThis.fetch
+		globalThis.fetch = (async (input: string | URL | Request) => {
+			const path = String(input)
+			if (path.endsWith("/presign/upload")) {
+				return new Response(JSON.stringify({ storage_key: "uploads/blob/ws/id.png", url: "https://b2.example/put" }))
+			}
+			throw new Error(`unexpected fetch ${path}`)
+		}) as typeof fetch
+		const unreachable: string[] = []
+		try {
+			const fm = createCloudFileManager({
+				client,
+				workspace_id: "ws",
+				backend_url: "https://backend.example",
+				put_blob: async () => { throw new StorageUnreachableError("blob upload could not connect") },
+				on_storage_unreachable: url => { unreachable.push(url) },
+			})
+			await expect(fm.upload_file("/", "a.png", new Blob([Uint8Array.from([1])]), "image/png")).rejects.toBeInstanceOf(StorageUnreachableError)
+			expect(unreachable).toEqual(["https://b2.example/put"])
 		} finally {
 			globalThis.fetch = original
 		}

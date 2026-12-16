@@ -48,6 +48,12 @@ export type CloudFileManagerOptions = {
 	 * desktop shell supplies one for the same reason as `put_blob`
 	 */
 	get_blob?: (url: string) => Promise<Response>
+	/**
+	 * Told the presigned URL of an upload that never reached storage (no HTTP
+	 * answer at all), before the StorageUnreachableError is thrown: the app
+	 * checks whether the network blocks storage
+	 */
+	on_storage_unreachable?: (url: string) => void
 }
 
 export type EntryRow = {
@@ -595,6 +601,17 @@ function createCloudFileManager(options: CloudFileManagerOptions): CloudFileMana
 		})
 	}
 
+	/** Every upload's PUT: the shell's own, or the XHR above */
+	async function put_blob(url: string, type: string, data: Blob, onProgress?: UploadProgressCallback): Promise<void> {
+		try {
+			if (options.put_blob) await options.put_blob(url, type, data, onProgress)
+			else await put_with_progress(url, type, data, onProgress)
+		} catch (error) {
+			if (error instanceof StorageUnreachableError) options.on_storage_unreachable?.(url)
+			throw error
+		}
+	}
+
 	// Echo suppression: realtime events caused by THIS fm instance are skipped
 	// in watch(); events from other devices and other members flow through.
 	// Own echoes are pointless refetches and can yank an editor mid-typing.
@@ -727,9 +744,7 @@ function createCloudFileManager(options: CloudFileManagerOptions): CloudFileMana
 					trace,
 				),
 			)
-			await trace.step("put", () =>
-				options.put_blob ? options.put_blob(url, type, data, onProgress) : put_with_progress(url, type, data, onProgress),
-			)
+			await trace.step("put", () => put_blob(url, type, data, onProgress))
 
 			// the id is minted here so the realtime echo of the backend's insert
 			// is recognized as our own write
@@ -783,8 +798,7 @@ function createCloudFileManager(options: CloudFileManagerOptions): CloudFileMana
 				replace_supported = false
 				return "unsupported"
 			}
-			if (options.put_blob) await options.put_blob(ticket.url, type, data, onProgress)
-			else await put_with_progress(ticket.url, type, data, onProgress)
+			await put_blob(ticket.url, type, data, onProgress)
 			mark_write(row.id)
 			await backend_post<{ entry: EntryRow }>("/finalize", {
 				storage_key: ticket.storage_key,

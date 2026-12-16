@@ -32,6 +32,7 @@ import UpdateBanner from '@/ui/app/UpdateBanner.vue'
 import WhatsNewDialog from '@/ui/app/changelog/WhatsNewDialog.vue'
 import SyncKeptHiddenToast from '@/ui/workspace/sidebar/SyncKeptHiddenToast.vue'
 import SyncJoinedToast from '@/ui/workspace/sidebar/SyncJoinedToast.vue'
+import StorageBlockedToast from '@/ui/app/StorageBlockedToast.vue'
 import PasswordDialog from '@/ui/workspace/sidebar/workspaces-list/PasswordDialog.vue'
 import AiConsentDialog from '@/ui/ai/AiConsentDialog.vue'
 import BulkRenameDialog from '@/ui/ai/BulkRenameDialog.vue'
@@ -244,6 +245,7 @@ onUnmounted(() => {
 		</Teleport>
 		<SyncKeptHiddenToast />
 		<SyncJoinedToast />
+		<StorageBlockedToast />
 		<!-- The Explorer, or the invitation and missing-publication screen in its place. -->
 		<ExplorerShell v-if="!explorer_public_open" />
 		<PublicScreen v-else />

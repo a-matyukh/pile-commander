@@ -1630,6 +1630,11 @@ export const ru = {
 		invalid_email: 'Недопустимый адрес почты.',
 		signup_disabled: 'Регистрация сейчас закрыта.',
 	},
+	/** The file storage is blocked on this network while the app answers (storageReach.ts) */
+	storage_blocked: {
+		title: 'Файлы недоступны из вашей сети',
+		text: 'Обычно помогает VPN.',
+	},
 	native_errors: {
 		name_taken: '«{name}» уже есть в этой папке',
 		path_exists: '«{path}» уже существует',
