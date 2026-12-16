@@ -103,7 +103,14 @@ function for_reader(source: Response, body: BodyInit | null, cache_control: stri
 	return new Response(body, { status: source.status, headers })
 }
 
+/** The token secret and the bucket key are set (as Worker secrets) and usable */
+export function configured(env: Env): boolean {
+	return (env.FILES_TOKEN_SECRET ?? '').length >= 32 && !!env.B2_KEY_ID && !!env.B2_APPLICATION_KEY && !!env.B2_BUCKET
+}
+
 export async function handle(request: Request, env: Env, deps: Deps): Promise<Response> {
+	// a missing secret must never become a known one ("undefined")
+	if (!configured(env)) return plain(503, 'Not configured')
 	if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS })
 	if (request.method !== 'GET' && request.method !== 'HEAD') return plain(405, 'Method not allowed')
 

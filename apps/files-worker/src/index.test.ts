@@ -8,7 +8,7 @@ const env: Env = {
 	B2_BUCKET: 'pile-commander-eu',
 	B2_KEY_ID: '003test0000000000000000001',
 	B2_APPLICATION_KEY: 'K003testsecretkeyforvectorsonly0000000',
-	FILES_TOKEN_SECRET: 'test-secret',
+	FILES_TOKEN_SECRET: 'test-secret-0123456789abcdef0123456789',
 }
 const NOW = new Date('2026-12-16T10:00:00.000Z')
 const EXPIRES = Math.floor(NOW.getTime() / 1000) + 900
@@ -131,6 +131,19 @@ describe('handle', () => {
 		expect(preflight.status).toBe(204)
 		expect(preflight.headers.get('access-control-allow-headers')).toBe('Range')
 		expect((await handle(new Request(await link(), { method: 'PUT', body: 'x' }), env, w.deps)).status).toBe(405)
+		expect(w.asked).toHaveLength(0)
+	})
+})
+
+describe('configuration', () => {
+	test('without its secrets the Worker serves nothing, so a missing secret is never a known one', async () => {
+		const w = world(png)
+		for (const missing of ['FILES_TOKEN_SECRET', 'B2_KEY_ID', 'B2_APPLICATION_KEY'] as const) {
+			const bare = { ...env, [missing]: undefined } as unknown as Env
+			expect((await handle(new Request(await link()), bare, w.deps)).status).toBe(503)
+		}
+		const short = { ...env, FILES_TOKEN_SECRET: 'short' }
+		expect((await handle(new Request(await link()), short, w.deps)).status).toBe(503)
 		expect(w.asked).toHaveLength(0)
 	})
 })
