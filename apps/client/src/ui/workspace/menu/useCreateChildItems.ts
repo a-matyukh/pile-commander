@@ -2,6 +2,7 @@ import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import type { DropdownMenuItem } from '@nuxt/ui'
 import type { Position } from '@/domain/Widget'
 import { useRequireWorkspace } from '@/ui/workspace/useWorkspace'
+import { pick_files } from '@/services/window/pickFiles'
 
 type CreateChildOptions = {
 	position?: MaybeRefOrGetter<Position | null | undefined>
@@ -28,22 +29,13 @@ export function useCreateChildItems(
 		}
 	}
 
-	/** Hidden file input is the only way to pick files in the browser build */
+	/** The browser's file chooser is the only way to pick files in the browser build */
 	function pick_and_import() {
 		const id = toValue(parentId)
 		const position = toValue(options?.position) ?? undefined
-
-		const input = document.createElement('input')
-		input.type = 'file'
-		input.multiple = true
-		input.onchange = () => {
-			const files = [...(input.files ?? [])]
-			if (files.length > 0) {
-				void requireWorkspace().import_files(id, files, position)
-			}
-			input.remove()
-		}
-		input.click()
+		void pick_files({ multiple: true }).then((files) => {
+			if (files.length > 0) void requireWorkspace().import_files(id, files, position)
+		})
 	}
 
 	const newItems = computed<DropdownMenuItem[]>(() => {

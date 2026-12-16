@@ -8,6 +8,7 @@ import { report_error } from '@/store/helpers/reportError'
 import { track_unsaved_write } from './xattrs'
 import { pile_cache_key, seed_pile_url } from './pileImageCache'
 import { begin_pile_image, end_pile_image } from './pileImageUpload'
+import { pick_files } from '@/services/window/pickFiles'
 
 /** The file the person picks may be this large. What we store is a resized webp. */
 export const PILE_IMAGE_INPUT_LIMIT = 8 * 1024 * 1024
@@ -64,29 +65,14 @@ async function pick_desktop_image(): Promise<PickedImage | null> {
 }
 
 /** The browser's own file input. The desktop app keeps the system dialog. */
-function pick_web_image(): Promise<PickedImage | null> {
-	return new Promise(resolve => {
-		const input = document.createElement('input')
-		input.type = 'file'
-		input.accept = 'image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.webp,.gif'
-		let settled = false
-		const finish = (file: File | null) => {
-			if (settled) return
-			settled = true
-			if (!file) { resolve(null); return }
-			void file.arrayBuffer().then(buffer => {
-				resolve({ bytes: new Uint8Array(buffer), mime: file.type || mime_of(file.name), size: file.size })
-			}, () => resolve(null))
-		}
-		input.addEventListener('change', () => finish(input.files?.[0] ?? null))
-		input.addEventListener('cancel', () => finish(null))
-		// A cancel does not always emit `cancel`. Focus returns either way,
-		// and a chosen file has already fired `change` by then.
-		window.addEventListener('focus', () => {
-			setTimeout(() => finish(input.files?.[0] ?? null), 500)
-		}, { once: true })
-		input.click()
-	})
+async function pick_web_image(): Promise<PickedImage | null> {
+	const [file] = await pick_files({ accept: 'image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.webp,.gif' })
+	if (!file) return null
+	try {
+		return { bytes: new Uint8Array(await file.arrayBuffer()), mime: file.type || mime_of(file.name), size: file.size }
+	} catch {
+		return null
+	}
 }
 
 /** A picture picked and encoded: its token, known before the upload, and the upload in flight */
