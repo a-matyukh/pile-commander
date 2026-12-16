@@ -121,6 +121,7 @@ const AGENT_LOGOS: Record<McpAgent, string> = {
 	claude_desktop: AGENT_LOGO.claude,
 	codex: AGENT_LOGO.openai,
 	cursor: AGENT_LOGO.cursor,
+	antigravity: AGENT_LOGO.antigravity,
 }
 const agent_options = computed(() => MCP_AGENTS.map(id => ({ value: id, label: t(`ai_settings.agents.${id}`), icon: AGENT_LOGOS[id] })))
 const platform = mcp_platform(navigator.userAgent)

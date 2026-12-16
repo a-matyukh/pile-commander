@@ -48,7 +48,11 @@ const ai_mode_options = computed(() => [
 	...(PILE_AI_OPEN ? [{ value: 'pile' as const, label: t('ai_settings.mode_pile'), icon: 'lucide:sparkles' }] : []),
 	{ value: 'model' as const, label: t('ai_settings.mode_model'), icon: 'tabler:server-2' },
 	...(is_desktop
-		? [{ value: 'agent' as const, label: t('ai_settings.mode_agent'), icon: [AGENT_LOGO.claude, AGENT_LOGO.cursor] }]
+		? [{
+				value: 'agent' as const,
+				label: t('ai_settings.mode_agent'),
+				icons_after: [AGENT_LOGO.claude, AGENT_LOGO.openai, AGENT_LOGO.cursor, AGENT_LOGO.antigravity],
+			}]
 		: []),
 ])
 

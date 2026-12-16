@@ -1,14 +1,14 @@
 /**
  * What a person copies to connect their own agent (Claude Code, Claude
- * Desktop, Codex, Cursor) to this app over MCP: a terminal command, a config block,
+ * Desktop, Codex, Cursor, Antigravity) to this app over MCP: a terminal command, a config block,
  * or a prompt that asks the agent to do it. Plain text, built from the one
  * command that starts the MCP pipe (the app's binary with `mcp`, or the dev
  * script under bun).
  */
 
-export type McpAgent = 'claude_code' | 'claude_desktop' | 'codex' | 'cursor'
+export type McpAgent = 'claude_code' | 'claude_desktop' | 'codex' | 'cursor' | 'antigravity'
 
-export const MCP_AGENTS: McpAgent[] = ['claude_code', 'claude_desktop', 'codex', 'cursor']
+export const MCP_AGENTS: McpAgent[] = ['claude_code', 'claude_desktop', 'codex', 'cursor', 'antigravity']
 
 /** Agents connected by a terminal command; the others by a settings file */
 export function connects_by_command(agent: McpAgent): agent is 'claude_code' | 'codex' {
@@ -63,6 +63,8 @@ export function agent_config(agent: Exclude<McpAgent, 'claude_code'>, command: M
 export function mcp_config_path(agent: Exclude<McpAgent, 'claude_code'>, platform: McpPlatform): string {
 	if (agent === 'codex') return platform === 'windows' ? '%USERPROFILE%\\.codex\\config.toml' : '~/.codex/config.toml'
 	if (agent === 'cursor') return platform === 'windows' ? '%USERPROFILE%\\.cursor\\mcp.json' : '~/.cursor/mcp.json'
+	// One file for the Antigravity app, IDE and CLI
+	if (agent === 'antigravity') return platform === 'windows' ? '%USERPROFILE%\\.gemini\\config\\mcp_config.json' : '~/.gemini/config/mcp_config.json'
 	if (platform === 'windows') return '%APPDATA%\\Claude\\claude_desktop_config.json'
 	if (platform === 'mac') return '~/Library/Application Support/Claude/claude_desktop_config.json'
 	return '~/.config/Claude/claude_desktop_config.json'

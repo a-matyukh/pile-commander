@@ -2,8 +2,11 @@
 import { Icon } from '@iconify/vue'
 
 defineProps<{
-	/** `icon`: one icon, or several side by side (logos of a group) */
-	options: { value: T; label: string; icon?: string | string[]; glyph?: string }[]
+	/**
+	 * `icon`: one icon, or several side by side (logos of a group), before
+	 * the label; `icons_after`: a row of them after it
+	 */
+	options: { value: T; label: string; icon?: string | string[]; icons_after?: string[]; glyph?: string }[]
 }>()
 
 const model = defineModel<T>({ required: true })
@@ -22,6 +25,9 @@ const model = defineModel<T>({ required: true })
 			<Icon v-for="name in (o.icon ? [o.icon].flat() : [])" :key="name" :icon="name" />
 			<span v-if="o.glyph" class="gl">{{ o.glyph }}</span>
 			{{ o.label }}
+			<span v-if="o.icons_after?.length" class="after">
+				<Icon v-for="name in o.icons_after" :key="name" :icon="name" />
+			</span>
 		</button>
 	</div>
 </template>
@@ -57,6 +63,11 @@ const model = defineModel<T>({ required: true })
 }
 .op :deep(svg) {
 	font-size: 14px;
+}
+.after {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
 }
 .gl {
 	font-family: var(--font-mono);
