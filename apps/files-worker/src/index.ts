@@ -1,5 +1,5 @@
-import { presign_get, type StorageConfig } from './storage'
-import { verify_token } from './token'
+import { presign_get, presign_put, type StorageConfig } from './storage'
+import { verify_token, verify_upload_token } from './token'
 
 /**
  * Cloud files on our own address: `GET /<key>?e=<expiry>&s=<signature>`.
@@ -15,6 +15,12 @@ import { verify_token } from './token'
  * token, and served to the next holder of a valid link. The Cache API works
  * on a custom domain only; on `*.workers.dev` it does nothing and every read
  * goes to the bucket.
+ *
+ * Uploads come the same way for networks that block the storage:
+ * `PUT /<staging key>?e=<expiry>&n=<size>&s=<signature>`, only into the
+ * staging area (`uploads/blob/…`), with the exact size the backend checked
+ * the quota for. The Worker writes with a second, write-only key limited to
+ * `uploads/`; the backend's finalize copies the object out as before.
  */
 
 export type Env = {
@@ -24,6 +30,9 @@ export type Env = {
 	B2_KEY_ID: string
 	B2_APPLICATION_KEY: string
 	FILES_TOKEN_SECRET: string
+	/** write-only, limited to `uploads/`; without them uploads answer 503 */
+	B2_WRITE_KEY_ID?: string
+	B2_WRITE_APPLICATION_KEY?: string
 }
 
 /** What the Worker needs from its platform, so tests can stand in for it */
@@ -53,8 +62,8 @@ const PASSED_HEADERS = [
 
 const CORS: Record<string, string> = {
 	'access-control-allow-origin': '*',
-	'access-control-allow-methods': 'GET, HEAD, OPTIONS',
-	'access-control-allow-headers': 'Range',
+	'access-control-allow-methods': 'GET, HEAD, PUT, OPTIONS',
+	'access-control-allow-headers': 'Range, Content-Type',
 	'access-control-expose-headers': 'Content-Length, Content-Range, Content-Type, Content-Disposition, ETag',
 	'access-control-max-age': '86400',
 }
@@ -93,6 +102,17 @@ function storage_config(env: Env): StorageConfig {
 	}
 }
 
+/** The staging keys the backend registers (apps/backend/src/uploads.ts STAGING_KEY_RE, blobs only) */
+const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+export const UPLOAD_KEY_RE = new RegExp(`^uploads/blob/${UUID}/${UUID}(\\.[a-z0-9]{1,16})?$`)
+
+/**
+ * One request body through this Worker is capped by Cloudflare (100 MB on
+ * the Free and Pro plans); the backend sends larger files straight to the
+ * storage (files_worker.ts WORKER_UPLOAD_MAX_BYTES, the same number)
+ */
+export const UPLOAD_MAX_BYTES = 95_000_000
+
 /** A reader's answer: what the storage said, plus CORS and the safety headers */
 function for_reader(source: Response, body: BodyInit | null, cache_control: string): Response {
 	const headers = new Headers({ ...CORS, ...SAFETY, 'cache-control': cache_control })
@@ -112,6 +132,7 @@ export async function handle(request: Request, env: Env, deps: Deps): Promise<Re
 	// a missing secret must never become a known one ("undefined")
 	if (!configured(env)) return plain(503, 'Not configured')
 	if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS })
+	if (request.method === 'PUT') return handle_upload(request, env, deps)
 	if (request.method !== 'GET' && request.method !== 'HEAD') return plain(405, 'Method not allowed')
 
 	const url = new URL(request.url)
@@ -152,6 +173,40 @@ export async function handle(request: Request, env: Env, deps: Deps): Promise<Re
 		return for_reader(upstream, to_reader, 'private, max-age=3600')
 	}
 	return for_reader(upstream, request.method === 'HEAD' ? null : upstream.body, 'private, max-age=3600')
+}
+
+/** PUT: the body goes to the staging key, exactly the signed size, nothing else */
+async function handle_upload(request: Request, env: Env, deps: Deps): Promise<Response> {
+	if (!env.B2_WRITE_KEY_ID || !env.B2_WRITE_APPLICATION_KEY) return plain(503, 'Uploads are not configured')
+	const url = new URL(request.url)
+	const key = key_of(url.pathname)
+	if (!key || !UPLOAD_KEY_RE.test(key)) return plain(403, 'Not an upload address')
+	const size = url.searchParams.get('n')
+	const now = deps.now()
+	const allowed = await verify_upload_token(
+		env.FILES_TOKEN_SECRET,
+		key,
+		url.searchParams.get('e'),
+		size,
+		url.searchParams.get('s'),
+		Math.floor(now.getTime() / 1000),
+	)
+	if (!allowed) return plain(403, 'This link has expired or is not valid')
+	const length = Number(size)
+	if (length > UPLOAD_MAX_BYTES) return plain(413, 'Too large for this address')
+	// the storage checks the signed length too; refusing here spares the bytes
+	if (request.headers.get('content-length') !== size) return plain(400, 'The body is not the announced size')
+
+	const config: StorageConfig = { ...storage_config(env), key_id: env.B2_WRITE_KEY_ID, application_key: env.B2_WRITE_APPLICATION_KEY }
+	const link = await presign_put(config, key, length, STORAGE_LINK_SECONDS, now)
+	const headers: Record<string, string> = { 'content-length': size! }
+	const type = request.headers.get('content-type')
+	if (type) headers['content-type'] = type
+	const upstream = await deps.fetch(link, { method: 'PUT', headers, body: request.body })
+	if (upstream.ok) return new Response(null, { status: 200, headers: { ...CORS, ...SAFETY } })
+	// a refused signature here means the body did not match the signed length
+	if (upstream.status === 400 || upstream.status === 403) return plain(400, 'The storage refused the upload')
+	return plain(502, 'Storage did not answer')
 }
 
 type WorkerContext = { waitUntil(promise: Promise<unknown>): void }

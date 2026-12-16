@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { handle, key_of, type Deps, type Env } from './index'
-import { sign_token } from './token'
+import { handle, key_of, UPLOAD_MAX_BYTES, type Deps, type Env } from './index'
+import { sign_token, sign_upload_token } from './token'
 
 const env: Env = {
 	B2_ENDPOINT: 'https://s3.eu-central-003.backblazeb2.com',
@@ -9,6 +9,8 @@ const env: Env = {
 	B2_KEY_ID: '003test0000000000000000001',
 	B2_APPLICATION_KEY: 'K003testsecretkeyforvectorsonly0000000',
 	FILES_TOKEN_SECRET: 'test-secret-0123456789abcdef0123456789',
+	B2_WRITE_KEY_ID: '003test0000000000000000002',
+	B2_WRITE_APPLICATION_KEY: 'K003testwritekeyforvectorsonly00000000',
 }
 const NOW = new Date('2026-12-16T10:00:00.000Z')
 const EXPIRES = Math.floor(NOW.getTime() / 1000) + 900
@@ -125,13 +127,94 @@ describe('handle', () => {
 		expect(await response.text()).not.toContain('Signature')
 	})
 
-	test('only reads: CORS preflight answers, a write is refused', async () => {
+	test('CORS preflight answers, other methods are refused', async () => {
 		const w = world(png)
 		const preflight = await handle(new Request(await link(), { method: 'OPTIONS' }), env, w.deps)
 		expect(preflight.status).toBe(204)
-		expect(preflight.headers.get('access-control-allow-headers')).toBe('Range')
-		expect((await handle(new Request(await link(), { method: 'PUT', body: 'x' }), env, w.deps)).status).toBe(405)
+		expect(preflight.headers.get('access-control-allow-headers')).toContain('Range')
+		expect((await handle(new Request(await link(), { method: 'DELETE' }), env, w.deps)).status).toBe(405)
 		expect(w.asked).toHaveLength(0)
+	})
+})
+
+const STAGING = 'uploads/blob/0f6a1d2e-1111-4222-8333-444455556666/1f6a1d2e-1111-4222-8333-444455556666.png'
+
+async function upload_link(key = STAGING, size = 4, expires = EXPIRES): Promise<string> {
+	return `${ORIGIN}/${key}?e=${expires}&n=${size}&s=${await sign_upload_token(env.FILES_TOKEN_SECRET, key, expires, size)}`
+}
+
+function put(url: string, body: Uint8Array<ArrayBuffer>, headers: Record<string, string> = {}): Request {
+	return new Request(url, { method: 'PUT', body, headers: { 'content-length': String(body.byteLength), 'content-type': 'image/png', ...headers } })
+}
+
+describe('uploads', () => {
+	const bytes = new Uint8Array([1, 2, 3, 4])
+
+	test('a signed upload streams the body to the staging key with the write key and its exact length', async () => {
+		const seen: { url: string; init: RequestInit; body: Uint8Array }[] = []
+		const w = world(() => new Response(null, { status: 200 }))
+		w.deps.fetch = async (url, init) => {
+			seen.push({ url, init, body: new Uint8Array(await new Response(init.body).arrayBuffer()) })
+			return new Response(null, { status: 200 })
+		}
+		const response = await handle(put(await upload_link(), bytes), env, w.deps)
+		expect(response.status).toBe(200)
+		expect(response.headers.get('access-control-allow-origin')).toBe('*')
+		const storage = new URL(seen[0]!.url)
+		expect(storage.pathname).toBe(`/pile-commander-eu/${STAGING}`)
+		expect(storage.searchParams.get('X-Amz-Credential')).toStartWith(`${env.B2_WRITE_KEY_ID}/`)
+		expect(storage.searchParams.get('X-Amz-SignedHeaders')).toBe('content-length;host')
+		expect(new Headers(seen[0]!.init.headers).get('content-length')).toBe('4')
+		expect(new Headers(seen[0]!.init.headers).get('content-type')).toBe('image/png')
+		expect(seen[0]!.body).toEqual(bytes)
+	})
+
+	test('a read link, another size, a tampered expiry or another key cannot write', async () => {
+		const w = world(() => new Response(null, { status: 200 }))
+		const read = `${ORIGIN}/${STAGING}?e=${EXPIRES}&n=4&s=${await sign_token(env.FILES_TOKEN_SECRET, STAGING, EXPIRES)}`
+		const other_size = (await upload_link()).replace('&n=4&', '&n=5&')
+		const later = (await upload_link()).replace(`e=${EXPIRES}`, `e=${EXPIRES + 1}`)
+		for (const url of [read, other_size, later]) expect((await handle(put(url, bytes), env, w.deps)).status).toBe(403)
+		// outside the staging area, even with a valid signature for it
+		const outside = 'ws-1/0f6a1d2e-1111-4222-8333-444455556666.png'
+		expect((await handle(put(await upload_link(outside), bytes), env, w.deps)).status).toBe(403)
+		expect(w.asked).toHaveLength(0)
+	})
+
+	test('a body of another length is refused before the storage is asked', async () => {
+		const w = world(() => new Response(null, { status: 200 }))
+		const response = await handle(put(await upload_link(STAGING, 5), bytes, { 'content-length': '4' }), env, w.deps)
+		expect(response.status).toBe(400)
+		expect(w.asked).toHaveLength(0)
+	})
+
+	test('a file above the Worker limit is not taken here', async () => {
+		const w = world(() => new Response(null, { status: 200 }))
+		const size = UPLOAD_MAX_BYTES + 1
+		const response = await handle(new Request(await upload_link(STAGING, size), { method: 'PUT', body: 'x', headers: { 'content-length': String(size) } }), env, w.deps)
+		expect(response.status).toBe(413)
+		expect(w.asked).toHaveLength(0)
+	})
+
+	test('without the write key uploads answer 503 and reads still work', async () => {
+		const w = world(png)
+		const reads_only = { ...env, B2_WRITE_KEY_ID: undefined, B2_WRITE_APPLICATION_KEY: undefined }
+		expect((await handle(put(await upload_link(), bytes), reads_only, w.deps)).status).toBe(503)
+		expect((await handle(new Request(await link()), reads_only, w.deps)).status).toBe(200)
+	})
+
+	test('a refusal by the storage is a plain 400, without its details', async () => {
+		const w = world(() => new Response('<Error>SignatureDoesNotMatch</Error>', { status: 403 }))
+		const response = await handle(put(await upload_link(), bytes), env, w.deps)
+		expect(response.status).toBe(400)
+		expect(await response.text()).not.toContain('Signature')
+	})
+
+	test('CORS lets a page send the upload with its type', async () => {
+		const w = world(png)
+		const preflight = await handle(new Request(await upload_link(), { method: 'OPTIONS' }), env, w.deps)
+		expect(preflight.headers.get('access-control-allow-methods')).toContain('PUT')
+		expect(preflight.headers.get('access-control-allow-headers')).toContain('Content-Type')
 	})
 })
 

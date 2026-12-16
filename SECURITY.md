@@ -91,6 +91,16 @@ show only these intentional INFOs. Anything else is a regression.
   with a valid link to that key; keys never change content (a new upload is
   a new key). The secret and the Worker's B2 key are Worker secrets, never in
   `wrangler.toml`.
+  Uploads take the Worker only with `FILES_WORKER_UPLOADS=on`, and only up
+  to 95 MB (Cloudflare's body limit); larger files keep the direct sized
+  PUT. An upload link signs `put1`, the staging key, the expiry and the
+  exact size, so a read link never writes and a write link never reads; the
+  Worker accepts it only for `uploads/blob/<uuid>/<uuid>[.ext]`, refuses a
+  body whose Content-Length is not the signed size, and writes with a second
+  B2 key that is write-only and limited to `uploads/`, re-signing the length
+  so the storage enforces it too. Finalize copies out of staging as before.
+  The desktop's upload pipe accepts the Worker host past the bucket pinning
+  (`FILES_HOSTS`, `presigned_put.rs`): our address, staging only.
 - **A finalize is idempotent and never deletes.** `prepare_upload` binds the
   ticket to the first request body it sees (a mismatched retry is
   `upload_conflict`, 409) and `complete_upload` writes the entry and the

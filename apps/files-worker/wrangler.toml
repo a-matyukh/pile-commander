@@ -2,6 +2,7 @@
 # Secrets, set once with `wrangler secret put <NAME>` (never in this file):
 #   B2_KEY_ID, B2_APPLICATION_KEY  — a key for the bucket below, read access is enough
 #   FILES_TOKEN_SECRET             — the same value as the backend's FILES_TOKEN_SECRET
+#   B2_WRITE_KEY_ID, B2_WRITE_APPLICATION_KEY — write-only, name prefix uploads/ (uploads)
 name = "files"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"

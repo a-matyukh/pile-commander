@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { encode_key, presign_get, response_overrides } from './storage'
+import { encode_key, presign_get, presign_put, response_overrides } from './storage'
 
 /** Test credentials, not a real key */
 const config = {
@@ -46,4 +46,13 @@ describe('response_overrides', () => {
 
 test('encode_key escapes each segment and keeps the slashes', () => {
 	expect(encode_key('ws/a b/c?.png')).toBe('ws/a%20b/c%3F.png')
+})
+
+/** apps/backend/src/s3_presign.ts `create_sized_presign`, same key, size, time and test credentials */
+const PUT_FROM_BACKEND = 'https://s3.eu-central-003.backblazeb2.com/pile-commander-eu/uploads/blob/0f6a1d2e-1111-4222-8333-444455556666/1f6a1d2e-1111-4222-8333-444455556666.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=003test0000000000000000002%2F20261216%2Feu-central-003%2Fs3%2Faws4_request&X-Amz-Date=20261216T102030Z&X-Amz-Expires=60&X-Amz-SignedHeaders=content-length%3Bhost&X-Amz-Signature=e98cff293fbbd7303c7591e01197c09ae8df2e225bfe9ffde4cb1dfd0c5414d7'
+
+test('presign_put signs the exact length as the backend does', async () => {
+	const write = { ...config, key_id: '003test0000000000000000002', application_key: 'K003testwritekeyforvectorsonly00000000' }
+	const key = 'uploads/blob/0f6a1d2e-1111-4222-8333-444455556666/1f6a1d2e-1111-4222-8333-444455556666.png'
+	expect(await presign_put(write, key, 1234, 60, now)).toBe(PUT_FROM_BACKEND)
 })

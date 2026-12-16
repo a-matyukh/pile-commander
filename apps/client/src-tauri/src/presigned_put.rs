@@ -24,6 +24,13 @@ const STORAGE_HOSTS: [&str; 2] = ["s3.us-east-005.backblazeb2.com", "s3.eu-centr
 /// the B2 hosts above, which every B2 customer in that region shares.
 const R2_HOST_SUFFIX: &str = ".r2.cloudflarestorage.com";
 
+/// Our files Worker (apps/files-worker; `FILES_ORIGINS` in
+/// src/services/desktop/csp.ts): the backend may hand out upload links on it
+/// for networks that block the storage. It is our own address and takes a
+/// write only into the staging area under a signed size, so the bucket
+/// pinning below does not apply to it.
+const FILES_HOSTS: [&str; 1] = ["files.pile-commander.workers.dev"];
+
 fn is_storage_host(host: &str) -> bool {
     STORAGE_HOSTS.contains(&host)
         || host
@@ -138,6 +145,9 @@ fn storage_prefixes(list: Option<&str>) -> Vec<String> {
 fn storage_url_with(url: &str, list: Option<&str>) -> Result<reqwest::Url, String> {
     let refused = || "upload url is not the storage endpoint".to_string();
     let parsed = reqwest::Url::parse(url).map_err(|error| error.to_string())?;
+    if parsed.scheme() == "https" && parsed.host_str().is_some_and(|host| FILES_HOSTS.contains(&host)) {
+        return Ok(parsed);
+    }
     if parsed.scheme() != "https" || !parsed.host_str().is_some_and(is_storage_host) {
         return Err(refused());
     }
@@ -446,6 +456,17 @@ mod tests {
         assert!(pinned("https://s3.eu-central-003.backblazeb2.com/pile-commander-eu/a").is_ok());
         // each bucket only on its own host
         assert!(pinned("https://s3.eu-central-003.backblazeb2.com/pile-commander/a").is_err());
+    }
+
+    #[test]
+    fn the_files_worker_is_accepted_whatever_the_pinned_list() {
+        let list = "https://s3.eu-central-003.backblazeb2.com/pile-commander-eu/";
+        let worker = "https://files.pile-commander.workers.dev/uploads/blob/a/b.png?e=1&n=4&s=ab";
+        assert!(storage_url_with(worker, Some(list)).is_ok());
+        assert!(by_host(worker).is_ok());
+        assert!(by_host("http://files.pile-commander.workers.dev/uploads/blob/a/b.png").is_err());
+        assert!(by_host("https://files.pile-commander.workers.dev.example.com/x").is_err());
+        assert!(by_host("https://other.pile-commander.workers.dev/x").is_err());
     }
 
     #[test]

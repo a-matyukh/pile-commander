@@ -75,23 +75,43 @@ export function response_overrides(key: string): Record<string, string> {
 		: { 'response-content-disposition': 'attachment' }
 }
 
-/** GET /<bucket>/<key>, path-style, good for `expires_in` seconds */
-export async function presign_get(config: StorageConfig, key: string, expires_in: number, now: Date): Promise<string> {
+type SignInput = {
+	method: string
+	key: string
+	/** headers the request must carry with exactly these values, besides host */
+	signed_headers: Record<string, string>
+	query: Record<string, string>
+	expires_in: number
+	now: Date
+}
+
+/** A SigV4 presigned URL, query form, UNSIGNED-PAYLOAD (s3_presign.ts `presign_v4`) */
+async function presign(config: StorageConfig, input: SignInput): Promise<string> {
 	const base = new URL(/^https?:\/\//.test(config.endpoint) ? config.endpoint : `https://${config.endpoint}`)
-	const path = `/${encode_key(config.bucket)}/${encode_key(key)}`
-	const stamp = amz_date(now)
+	const path = `/${encode_key(config.bucket)}/${encode_key(input.key)}`
+	const stamp = amz_date(input.now)
 	const date = stamp.slice(0, 8)
 	const scope = `${date}/${config.region}/s3/aws4_request`
+	const headers: Record<string, string> = { host: base.host }
+	for (const [name, value] of Object.entries(input.signed_headers)) headers[name.toLowerCase()] = value
+	const names = Object.keys(headers).sort()
 	const query: [string, string][] = [
 		['X-Amz-Algorithm', 'AWS4-HMAC-SHA256'],
 		['X-Amz-Credential', `${config.key_id}/${scope}`],
 		['X-Amz-Date', stamp],
-		['X-Amz-Expires', String(expires_in)],
-		['X-Amz-SignedHeaders', 'host'],
-		...Object.entries(response_overrides(key)),
+		['X-Amz-Expires', String(input.expires_in)],
+		['X-Amz-SignedHeaders', names.join(';')],
+		...Object.entries(input.query),
 	]
 	const canonical_query = query.map(([name, value]) => `${encode_part(name)}=${encode_part(value)}`).sort().join('&')
-	const canonical_request = ['GET', path, canonical_query, `host:${base.host}\n`, 'host', 'UNSIGNED-PAYLOAD'].join('\n')
+	const canonical_request = [
+		input.method,
+		path,
+		canonical_query,
+		names.map(name => `${name}:${headers[name]!.trim().replace(/\s+/g, ' ')}\n`).join(''),
+		names.join(';'),
+		'UNSIGNED-PAYLOAD',
+	].join('\n')
 	const string_to_sign = [
 		'AWS4-HMAC-SHA256',
 		stamp,
@@ -104,4 +124,18 @@ export async function presign_get(config: StorageConfig, key: string, expires_in
 	const k_signing = await hmac(k_service, 'aws4_request')
 	const signature = hex(await hmac(k_signing, string_to_sign))
 	return `${base.origin}${path}?${canonical_query}&X-Amz-Signature=${signature}`
+}
+
+/** GET /<bucket>/<key>, path-style, good for `expires_in` seconds */
+export function presign_get(config: StorageConfig, key: string, expires_in: number, now: Date): Promise<string> {
+	return presign(config, { method: 'GET', key, signed_headers: {}, query: response_overrides(key), expires_in, now })
+}
+
+/**
+ * PUT /<bucket>/<key> good for exactly `size` bytes: the length is signed,
+ * so the storage refuses a body of any other size (s3_presign.ts
+ * `create_sized_presign`)
+ */
+export function presign_put(config: StorageConfig, key: string, size: number, expires_in: number, now: Date): Promise<string> {
+	return presign(config, { method: 'PUT', key, signed_headers: { 'content-length': String(size) }, query: {}, expires_in, now })
 }
