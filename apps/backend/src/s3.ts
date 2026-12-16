@@ -1,6 +1,7 @@
 import { S3Client } from "bun";
 import type { Env } from "./env";
 import { create_s3_copy, type ObjectCopy, type S3CopyConfig } from "./s3_copy";
+import { create_worker_get } from "./files_worker";
 import { create_get_presign, create_sized_presign, type GetPresign, type SizedPresign } from "./s3_presign";
 
 /**
@@ -12,7 +13,10 @@ import { create_get_presign, create_sized_presign, type GetPresign, type SizedPr
 export type Storage = S3Client & {
 	copy: ObjectCopy;
 	presign_sized: SizedPresign;
-	/** a download link for a reader: it says how the object answers (s3_presign.ts) */
+	/**
+	 * a download link for a reader: it says how the object answers
+	 * (s3_presign.ts), through the files Worker when one is set (files_worker.ts)
+	 */
 	presign_get: GetPresign;
 };
 
@@ -39,6 +43,6 @@ export function create_s3(env: Env): Storage {
 	return Object.assign(client, {
 		copy: create_s3_copy(storage_config(env)),
 		presign_sized: create_sized_presign(storage_config(env)),
-		presign_get: create_get_presign(storage_config(env)),
+		presign_get: env.files_worker ? create_worker_get(env.files_worker) : create_get_presign(storage_config(env)),
 	});
 }

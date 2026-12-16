@@ -94,6 +94,14 @@
         "vue-tsc": "^3.3.7",
       },
     },
+    "apps/files-worker": {
+      "name": "@pile-commander/files-worker",
+      "version": "0.0.1",
+      "devDependencies": {
+        "@types/bun": "^1.4.2",
+        "typescript": "^5.7.3",
+      },
+    },
     "apps/landing": {
       "name": "@pile-commander/landing",
       "version": "0.0.1",
@@ -482,6 +490,8 @@
     "@pile-commander/client": ["@pile-commander/client@workspace:apps/client"],
 
     "@pile-commander/file-manager": ["@pile-commander/file-manager@workspace:packages/file-manager"],
+
+    "@pile-commander/files-worker": ["@pile-commander/files-worker@workspace:apps/files-worker"],
 
     "@pile-commander/landing": ["@pile-commander/landing@workspace:apps/landing"],
 

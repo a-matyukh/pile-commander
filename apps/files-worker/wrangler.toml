@@ -1,0 +1,13 @@
+# Cloudflare Worker that serves cloud files on our own address (src/index.ts).
+# Secrets, set once with `wrangler secret put <NAME>` (never in this file):
+#   B2_KEY_ID, B2_APPLICATION_KEY  — a key for the bucket below, read access is enough
+#   FILES_TOKEN_SECRET             — the same value as the backend's FILES_TOKEN_SECRET
+name = "files"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[vars]
+B2_ENDPOINT = "https://s3.eu-central-003.backblazeb2.com"
+B2_REGION = "eu-central-003"
+B2_BUCKET = "pile-commander-eu"

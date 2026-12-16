@@ -1,3 +1,4 @@
+import { files_worker_from, type FilesWorkerConfig } from "./files_worker";
 import { parse_feedback_origins } from "./feedback_origins";
 
 export type PaidPlan = "pro" | "studio" | "max" | "ultra";
@@ -215,6 +216,12 @@ export type Env = {
 	 * passed 2026-11-24). Run that check before moving to another storage
 	 */
 	presign_put_sign_length: boolean;
+	/**
+	 * Download links through the files Worker instead of presigned storage
+	 * URLs (files_worker.ts): FILES_WORKER_URL + FILES_TOKEN_SECRET. Unset,
+	 * links stay presigned
+	 */
+	files_worker?: FilesWorkerConfig | null;
 	/** /account/delete requires an authentication (amr timestamp) younger than this */
 	account_delete_max_auth_age_seconds: number;
 	/**
@@ -380,6 +387,7 @@ export function load_env(): Env {
 			positive_int_or("PRESIGN_TTL_SECONDS", 3600),
 		),
 		presign_put_sign_length: on_off_or("PRESIGN_PUT_SIGN_LENGTH", true),
+		files_worker: files_worker_from(process.env),
 		account_delete_max_auth_age_seconds: positive_int_or("ACCOUNT_DELETE_MAX_AUTH_AGE_SECONDS", 600),
 		trusted_proxy_hops: positive_int_or("TRUSTED_PROXY_HOPS", 1),
 		hub_preview_max_bytes: positive_int_or("HUB_PREVIEW_MAX_BYTES", 2 * 1024 * 1024),

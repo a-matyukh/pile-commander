@@ -78,6 +78,19 @@ show only these intentional INFOs. Anything else is a regression.
   `<video>` ignore the disposition, `fetch` reads either). Checked against
   the bucket 2026-11-26; a move to another store needs the same check. The
   staging object keeps whatever the uploader sent, and is never served.
+- Files Worker (`apps/files-worker`, off unless `FILES_WORKER_URL` is set):
+  download links point to our Worker instead of presigned storage URLs,
+  for networks that block the storage's domain. The backend still decides
+  who reads (same routes, same lifetime); the link carries only an
+  HMAC-SHA256 over the key and expiry with `FILES_TOKEN_SECRET`
+  (`files_worker.ts`), which the Worker checks before anything else. The
+  Worker reads the private bucket with its own key, signing the same
+  `response_overrides` as `s3_presign.ts` (held to the backend's output in
+  its tests), and adds `nosniff` and a sandboxing CSP. Whole-file answers are
+  kept in the edge cache by key alone, so a cached file is served to anyone
+  with a valid link to that key; keys never change content (a new upload is
+  a new key). The secret and the Worker's B2 key are Worker secrets, never in
+  `wrangler.toml`.
 - **A finalize is idempotent and never deletes.** `prepare_upload` binds the
   ticket to the first request body it sees (a mismatched retry is
   `upload_conflict`, 409) and `complete_upload` writes the entry and the
