@@ -31,7 +31,7 @@ describe('desktop_connect_src', () => {
 
 	test('the files Worker is reachable whatever the storage list says', () => {
 		const pinned = directives(desktop_connect_src({ ...env, PILE_STORAGE_URLS: 'https://s3.eu-central-003.backblazeb2.com/pile-commander-eu/' })).get('connect-src')!
-		expect(pinned).toContain('https://files.pile-commander.workers.dev')
+		expect(pinned).toContain('https://files.pile-commander.net')
 	})
 
 	test('without a list, both B2 regions of the move are reachable', () => {
@@ -122,7 +122,7 @@ describe('the committed policies', () => {
 			const connect = directives(policy).get('connect-src')!
 			expect(connect).toContain('https://s3.us-east-005.backblazeb2.com')
 			expect(connect).toContain('https://s3.eu-central-003.backblazeb2.com')
-			expect(connect).toContain('https://files.pile-commander.workers.dev')
+			expect(connect).toContain('https://files.pile-commander.net')
 		}
 	})
 

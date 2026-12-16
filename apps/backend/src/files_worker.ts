@@ -25,7 +25,7 @@ import type { GetPresign, SizedPresign } from "./s3_presign";
  */
 
 export type FilesWorkerConfig = {
-	/** e.g. https://files.pile-commander.workers.dev */
+	/** e.g. https://files.pile-commander.net */
 	url: string;
 	/** shared with the Worker; at least 32 characters */
 	token_secret: string;

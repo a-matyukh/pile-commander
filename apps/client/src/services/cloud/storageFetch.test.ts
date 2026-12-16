@@ -108,8 +108,9 @@ describe('fetch_in_slices', () => {
 
 describe('is_files_link', () => {
 	it('a files Worker link is read by the window, not the app process', () => {
-		expect(is_files_link('https://files.pile-commander.workers.dev/ws/a.png?e=1&s=ab')).toBe(true)
+		expect(is_files_link('https://files.pile-commander.net/ws/a.png?e=1&s=ab')).toBe(true)
+		expect(is_files_link('https://files.pile-commander.net.example.com/ws/a.png')).toBe(false)
 		expect(is_files_link('https://s3.eu-central-003.backblazeb2.com/pile-commander-eu/ws/a.png')).toBe(false)
-		expect(is_files_link('https://files.pile-commander.workers.dev.example.com/ws/a.png')).toBe(false)
+		expect(is_files_link('https://files.pile-commander.workers.dev/ws/a.png')).toBe(false)
 	})
 })

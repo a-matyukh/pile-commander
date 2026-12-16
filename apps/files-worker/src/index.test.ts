@@ -15,7 +15,7 @@ const env: Env = {
 const NOW = new Date('2026-12-16T10:00:00.000Z')
 const EXPIRES = Math.floor(NOW.getTime() / 1000) + 900
 const KEY = 'ws-1/0f6a1d2e-1111-4222-8333-444455556666.png'
-const ORIGIN = 'https://files.pile-commander.workers.dev'
+const ORIGIN = 'https://files.pile-commander.net'
 
 async function link(key = KEY, expires = EXPIRES): Promise<string> {
 	const path = key.split('/').map(encodeURIComponent).join('/')
@@ -89,6 +89,7 @@ describe('handle', () => {
 		// kept for everyone, handed to the reader as theirs alone
 		expect(w.kept.get(`${ORIGIN}/${KEY}`)?.headers.get('cache-control')).toContain('public')
 		expect(response.headers.get('cache-control')).toContain('private')
+		expect(response.headers.get('x-files-cache')).toBe('hit')
 	})
 
 	test('a cached file still needs a valid token', async () => {
@@ -111,7 +112,7 @@ describe('handle', () => {
 		expect(w.kept.size).toBe(0)
 	})
 
-	test('without a cache (workers.dev) every read goes to the bucket', async () => {
+	test('without a cache (no custom domain) every read goes to the bucket', async () => {
 		const w = world(png, false)
 		await (await handle(new Request(await link()), env, w.deps)).arrayBuffer()
 		await (await handle(new Request(await link()), env, w.deps)).arrayBuffer()

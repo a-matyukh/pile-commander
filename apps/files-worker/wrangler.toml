@@ -6,7 +6,10 @@
 name = "files"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
-workers_dev = true
+# Our own address only: the edge cache works on a custom domain, and one
+# address is one thing to allow in the apps
+workers_dev = false
+routes = [{ pattern = "files.pile-commander.net", custom_domain = true }]
 
 [vars]
 B2_ENDPOINT = "https://s3.eu-central-003.backblazeb2.com"

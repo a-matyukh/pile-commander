@@ -29,7 +29,7 @@ const R2_HOST_SUFFIX: &str = ".r2.cloudflarestorage.com";
 /// for networks that block the storage. It is our own address and takes a
 /// write only into the staging area under a signed size, so the bucket
 /// pinning below does not apply to it.
-const FILES_HOSTS: [&str; 1] = ["files.pile-commander.workers.dev"];
+const FILES_HOSTS: [&str; 1] = ["files.pile-commander.net"];
 
 fn is_storage_host(host: &str) -> bool {
     STORAGE_HOSTS.contains(&host)
@@ -461,12 +461,13 @@ mod tests {
     #[test]
     fn the_files_worker_is_accepted_whatever_the_pinned_list() {
         let list = "https://s3.eu-central-003.backblazeb2.com/pile-commander-eu/";
-        let worker = "https://files.pile-commander.workers.dev/uploads/blob/a/b.png?e=1&n=4&s=ab";
+        let worker = "https://files.pile-commander.net/uploads/blob/a/b.png?e=1&n=4&s=ab";
         assert!(storage_url_with(worker, Some(list)).is_ok());
         assert!(by_host(worker).is_ok());
-        assert!(by_host("http://files.pile-commander.workers.dev/uploads/blob/a/b.png").is_err());
-        assert!(by_host("https://files.pile-commander.workers.dev.example.com/x").is_err());
-        assert!(by_host("https://other.pile-commander.workers.dev/x").is_err());
+        assert!(by_host("http://files.pile-commander.net/uploads/blob/a/b.png").is_err());
+        assert!(by_host("https://files.pile-commander.net.example.com/x").is_err());
+        assert!(by_host("https://pile-commander.net/x").is_err());
+        assert!(by_host("https://files.pile-commander.workers.dev/x").is_err());
     }
 
     #[test]

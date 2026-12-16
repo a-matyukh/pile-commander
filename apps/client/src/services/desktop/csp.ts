@@ -19,9 +19,9 @@ export const DEFAULT_STORAGE_ORIGINS = ['https://s3.us-east-005.backblazeb2.com'
  * The files Worker (apps/files-worker): the backend may hand out download
  * links on this address instead of presigned storage URLs, for networks
  * that block the storage's domain. The window reads them itself (they carry
- * CORS for any origin); a custom domain joins this list when it comes.
+ * CORS for any origin).
  */
-export const FILES_ORIGINS = ['https://files.pile-commander.workers.dev']
+export const FILES_ORIGINS = ['https://files.pile-commander.net']
 
 /** What's new is read from the web app (services/changelog.ts) */
 const CHANGELOG_ORIGIN = 'https://www.pile-commander.app'

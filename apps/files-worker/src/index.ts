@@ -13,7 +13,7 @@ import { verify_token, verify_upload_token } from './token'
  * Objects never change under their key (every upload gets a new one), so a
  * whole-file answer is kept in the edge cache by the key alone, without the
  * token, and served to the next holder of a valid link. The Cache API works
- * on a custom domain only; on `*.workers.dev` it does nothing and every read
+ * on a custom domain only; without one (`*.workers.dev`) it does nothing and every read
  * goes to the bucket.
  *
  * Uploads come the same way for networks that block the storage:
@@ -123,6 +123,12 @@ function for_reader(source: Response, body: BodyInit | null, cache_control: stri
 	return new Response(body, { status: source.status, headers })
 }
 
+/** Whether a whole-file read came from the edge cache: for measuring, nothing reads it */
+function with_cache_state(response: Response, state: 'hit' | 'miss'): Response {
+	response.headers.set('x-files-cache', state)
+	return response
+}
+
 /** The token secret and the bucket key are set (as Worker secrets) and usable */
 export function configured(env: Env): boolean {
 	return (env.FILES_TOKEN_SECRET ?? '').length >= 32 && !!env.B2_KEY_ID && !!env.B2_APPLICATION_KEY && !!env.B2_BUCKET
@@ -154,7 +160,7 @@ export async function handle(request: Request, env: Env, deps: Deps): Promise<Re
 	const cache_key = new Request(`${url.origin}${url.pathname}`, { method: 'GET' })
 	if (cacheable) {
 		const hit = await deps.cache!.match(cache_key)
-		if (hit) return for_reader(hit, hit.body, 'private, max-age=3600')
+		if (hit) return with_cache_state(for_reader(hit, hit.body, 'private, max-age=3600'), 'hit')
 	}
 
 	const link = await presign_get(storage_config(env), key, STORAGE_LINK_SECONDS, now)
@@ -170,7 +176,7 @@ export async function handle(request: Request, env: Env, deps: Deps): Promise<Re
 		const [to_reader, to_cache] = upstream.body.tee()
 		const kept = for_reader(upstream, to_cache, 'public, max-age=31536000, immutable')
 		deps.wait_until(deps.cache!.put(cache_key, kept).catch(() => {}))
-		return for_reader(upstream, to_reader, 'private, max-age=3600')
+		return with_cache_state(for_reader(upstream, to_reader, 'private, max-age=3600'), 'miss')
 	}
 	return for_reader(upstream, request.method === 'HEAD' ? null : upstream.body, 'private, max-age=3600')
 }
