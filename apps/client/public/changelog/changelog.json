@@ -1,6 +1,52 @@
 {
   "entries": [
     {
+      "version": "3.1.2",
+      "date": "2026-12-16",
+      "title": {
+        "ru": "Antigravity в ваших папках",
+        "en": "Antigravity in your folders",
+        "es": "Antigravity en tus carpetas",
+        "de": "Antigravity in deinen Ordnern"
+      },
+      "text": {
+        "ru": "Antigravity подключается к Pile Commander так же, как Claude, Codex и Cursor: Настройки → ИИ → «Свой агент» → Antigravity. Настройки вставляются в один файл, и приложение Antigravity, IDE и CLI берут их оттуда. Рядом с «Свой агент» теперь видны логотипы агентов.",
+        "en": "Antigravity connects to Pile Commander the same way as Claude, Codex and Cursor: Settings → AI → Your agent → Antigravity. The settings go into one file, and the Antigravity app, IDE and CLI all read them from there. The agents’ logos now show next to Your agent.",
+        "es": "Antigravity se conecta a Pile Commander igual que Claude, Codex y Cursor: Ajustes → IA → Tu agente → Antigravity. La configuración va en un solo archivo, y la app de Antigravity, el IDE y la CLI la leen de ahí. Junto a Tu agente ahora se ven los logos de los agentes.",
+        "de": "Antigravity verbindet sich mit Pile Commander genauso wie Claude, Codex und Cursor: Einstellungen → KI → Dein Agent → Antigravity. Die Einstellungen kommen in eine Datei, und die Antigravity-App, die IDE und die CLI lesen sie von dort. Neben „Dein Agent“ stehen jetzt die Logos der Agenten."
+      }
+    },
+    {
+      "version": "3.1.2",
+      "title": {
+        "ru": "Подсказка, когда сеть не пускает к файлам",
+        "en": "A hint when your network blocks files",
+        "es": "Un aviso cuando tu red bloquea los archivos",
+        "de": "Ein Hinweis, wenn dein Netz Dateien sperrt"
+      },
+      "text": {
+        "ru": "Если ваша сеть блокирует облачное хранилище, Pile Commander один раз за сеанс скажет об этом и подскажет, что обычно помогает VPN. Без интернета или при коротком сбое подсказка не появляется.",
+        "en": "If your network blocks the cloud file storage, Pile Commander tells you once per session and suggests that a VPN usually helps. With no internet or a short glitch, the hint does not appear.",
+        "es": "Si tu red bloquea el almacenamiento de archivos en la nube, Pile Commander te lo dice una vez por sesión y te sugiere que una VPN suele ayudar. Sin internet o ante un fallo breve, el aviso no aparece.",
+        "de": "Wenn dein Netz den Cloud-Dateispeicher sperrt, sagt Pile Commander es dir einmal pro Sitzung und weist darauf hin, dass ein VPN meist hilft. Ohne Internet oder bei einer kurzen Störung erscheint der Hinweis nicht."
+      }
+    },
+    {
+      "version": "3.1.2",
+      "title": {
+        "ru": "Облачные файлы со своего адреса",
+        "en": "Cloud files from our own address",
+        "es": "Archivos en la nube desde nuestra propia dirección",
+        "de": "Cloud-Dateien von unserer eigenen Adresse"
+      },
+      "text": {
+        "ru": "Облачные файлы теперь приходят с адреса Pile Commander и кэшируются ближе к вам, поэтому открываются быстрее.",
+        "en": "Cloud files now come from Pile Commander’s own address and are cached closer to you, so they open faster.",
+        "es": "Los archivos en la nube ahora llegan desde la dirección propia de Pile Commander y se guardan en caché más cerca de ti, así que se abren más rápido.",
+        "de": "Cloud-Dateien kommen jetzt von der eigenen Adresse von Pile Commander und werden näher bei dir zwischengespeichert, deshalb öffnen sie sich schneller."
+      }
+    },
+    {
       "version": "3.1.1",
       "date": "2026-12-15",
       "title": { "ru": "Codex в ваших папках", "en": "Codex in your folders" },
