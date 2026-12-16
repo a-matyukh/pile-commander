@@ -15,6 +15,14 @@
  */
 export const DEFAULT_STORAGE_ORIGINS = ['https://s3.us-east-005.backblazeb2.com', 'https://s3.eu-central-003.backblazeb2.com']
 
+/**
+ * The files Worker (apps/files-worker): the backend may hand out download
+ * links on this address instead of presigned storage URLs, for networks
+ * that block the storage's domain. The window reads them itself (they carry
+ * CORS for any origin); a custom domain joins this list when it comes.
+ */
+export const FILES_ORIGINS = ['https://files.pile-commander.workers.dev']
+
 /** What's new is read from the web app (services/changelog.ts) */
 const CHANGELOG_ORIGIN = 'https://www.pile-commander.app'
 
@@ -63,6 +71,7 @@ export function desktop_connect_src(env: CspEnv): string {
 		...(supabase ? [supabase, socket_origin(supabase)] : []),
 		...(backend ? [backend] : []),
 		...storage_origins(env.PILE_STORAGE_URLS),
+		...FILES_ORIGINS,
 		CHANGELOG_ORIGIN,
 		MODEL_DECODER_ORIGIN,
 	]

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fetch_in_slices, NATIVE_GET_SLICE_BYTES, parse_slice, reads_storage_natively, type GetSlice } from './storageFetch'
+import { fetch_in_slices, is_files_link, NATIVE_GET_SLICE_BYTES, parse_slice, reads_storage_natively, type GetSlice } from './storageFetch'
 
 /** A storage that holds `file` and answers ranges of it */
 function storage(file: Uint8Array, type = 'image/webp') {
@@ -103,5 +103,13 @@ describe('fetch_in_slices', () => {
 		}
 		await expect(fetch_in_slices('https://storage/key', { signal: controller.signal }, stopping)).rejects.toThrow()
 		expect(asked.length).toBe(1)
+	})
+})
+
+describe('is_files_link', () => {
+	it('a files Worker link is read by the window, not the app process', () => {
+		expect(is_files_link('https://files.pile-commander.workers.dev/ws/a.png?e=1&s=ab')).toBe(true)
+		expect(is_files_link('https://s3.eu-central-003.backblazeb2.com/pile-commander-eu/ws/a.png')).toBe(false)
+		expect(is_files_link('https://files.pile-commander.workers.dev.example.com/ws/a.png')).toBe(false)
 	})
 })

@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { is_desktop } from '@/isDesktop'
 import { report_storage_failure } from './storageReach'
+import { FILES_ORIGINS } from '@/services/desktop/csp'
 
 /**
  * Reading a cloud file's bytes from its presigned URL.
@@ -98,8 +99,13 @@ export async function storage_fetch(url: string, options: StorageFetchOptions = 
 	}
 }
 
+/** A link to the files Worker: it answers any origin, so the window reads it */
+export function is_files_link(url: string): boolean {
+	return FILES_ORIGINS.some(origin => url.startsWith(`${origin}/`))
+}
+
 async function fetch_bytes(url: string, options: StorageFetchOptions): Promise<Response> {
-	if (native && url.startsWith('https://')) {
+	if (native && url.startsWith('https://') && !is_files_link(url)) {
 		try {
 			return await fetch_in_slices(url, options)
 		} catch (error) {

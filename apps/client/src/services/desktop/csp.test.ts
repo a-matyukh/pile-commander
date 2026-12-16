@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import { demo_frame_ancestors } from '../../../middleware.ts'
-import { DEFAULT_STORAGE_ORIGINS, desktop_connect_src, http_origin } from './csp'
+import { DEFAULT_STORAGE_ORIGINS, desktop_connect_src, FILES_ORIGINS, http_origin } from './csp'
 
 function read_json(path: string): unknown {
 	return JSON.parse(readFileSync(fileURLToPath(new URL(`../../../${path}`, import.meta.url)), 'utf8'))
@@ -25,8 +25,13 @@ describe('desktop_connect_src', () => {
 	test('lists the hosts of this build and the way to Rust, nothing wider', () => {
 		expect(desktop_connect_src(env)).toBe(
 			"connect-src 'self' ipc: http://ipc.localhost blob: data: https://abcd.supabase.co wss://abcd.supabase.co "
-			+ `https://api.example.com ${DEFAULT_STORAGE_ORIGINS.join(' ')} https://www.pile-commander.app https://www.gstatic.com`,
+			+ `https://api.example.com ${DEFAULT_STORAGE_ORIGINS.join(' ')} ${FILES_ORIGINS.join(' ')} https://www.pile-commander.app https://www.gstatic.com`,
 		)
+	})
+
+	test('the files Worker is reachable whatever the storage list says', () => {
+		const pinned = directives(desktop_connect_src({ ...env, PILE_STORAGE_URLS: 'https://s3.eu-central-003.backblazeb2.com/pile-commander-eu/' })).get('connect-src')!
+		expect(pinned).toContain('https://files.pile-commander.workers.dev')
 	})
 
 	test('without a list, both B2 regions of the move are reachable', () => {
@@ -117,6 +122,7 @@ describe('the committed policies', () => {
 			const connect = directives(policy).get('connect-src')!
 			expect(connect).toContain('https://s3.us-east-005.backblazeb2.com')
 			expect(connect).toContain('https://s3.eu-central-003.backblazeb2.com')
+			expect(connect).toContain('https://files.pile-commander.workers.dev')
 		}
 	})
 
