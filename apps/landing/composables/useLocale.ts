@@ -2,16 +2,21 @@ import { en, type Messages } from "~/i18n/en";
 import { ru } from "~/i18n/ru";
 import { es } from "~/i18n/es";
 import { de } from "~/i18n/de";
+import { fr } from "~/i18n/fr";
+import { it } from "~/i18n/it";
+import { pt } from "~/i18n/pt";
+import { ja } from "~/i18n/ja";
+import { zh } from "~/i18n/zh";
 
-export type Locale = "en" | "ru" | "es" | "de";
+export type Locale = "en" | "ru" | "es" | "de" | "fr" | "it" | "pt" | "ja" | "zh";
 
 /** The languages the landing has, English first: the default */
-export const LOCALES: readonly Locale[] = ["en", "ru", "es", "de"];
+export const LOCALES: readonly Locale[] = ["en", "ru", "es", "de", "fr", "it", "pt", "ja", "zh"];
 
-const MESSAGES: Record<Locale, Messages> = { en, ru, es, de };
+const MESSAGES: Record<Locale, Messages> = { en, ru, es, de, fr, it, pt, ja, zh };
 
 /** How each language writes dates and numbers */
-export const BCP47: Record<Locale, string> = { en: "en-GB", ru: "ru-RU", es: "es", de: "de-DE" };
+export const BCP47: Record<Locale, string> = { en: "en-GB", ru: "ru-RU", es: "es", de: "de-DE", fr: "fr-FR", it: "it-IT", pt: "pt-BR", ja: "ja-JP", zh: "zh-CN" };
 
 /** The first language the visitor prefers that the landing has; English
  *  when none. Browsers send their languages, which follow the system's
@@ -61,11 +66,12 @@ export function fmt(text: string, params: Record<string, string | number>): stri
   return text.replace(/\{(\w+)\}/g, (_, name: string) => String(params[name] ?? ""));
 }
 
-/** "51.4 KB" as the language writes it: "51,4 КБ" in Russian, "51,4 KB"
- *  in Spanish and German */
+/** "51.4 KB" as the language writes it: "51,4 КБ" in Russian, "51,4 Ko" in
+ *  French, "51,4 KB" in Spanish and German, "51.4 KB" in Japanese and Chinese */
 export function fmtSize(size: string, locale: Locale): string {
-  if (locale === "en") return size;
+  if (locale === "en" || locale === "ja" || locale === "zh") return size;
   const comma = size.replace(".", ",");
+  if (locale === "fr") return comma.replace(/\bKB\b/, "Ko").replace(/\bB\b/, "o");
   if (locale !== "ru") return comma;
   return comma.replace(/\bKB\b/, "КБ").replace(/\bB\b/, "Б");
 }

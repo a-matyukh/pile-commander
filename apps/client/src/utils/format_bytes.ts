@@ -5,6 +5,11 @@ const UNITS = {
 	ru: ['Б', 'КБ', 'МБ', 'ГБ', 'ТБ'],
 	es: ['B', 'KB', 'MB', 'GB', 'TB'],
 	de: ['B', 'KB', 'MB', 'GB', 'TB'],
+	fr: ['o', 'Ko', 'Mo', 'Go', 'To'],
+	it: ['B', 'KB', 'MB', 'GB', 'TB'],
+	pt: ['B', 'KB', 'MB', 'GB', 'TB'],
+	ja: ['B', 'KB', 'MB', 'GB', 'TB'],
+	zh: ['B', 'KB', 'MB', 'GB', 'TB'],
 } as const
 
 /** `trim`: no ".0" on whole amounts — a plan's room reads "50 GB", "1 TB" */

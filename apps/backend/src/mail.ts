@@ -205,12 +205,12 @@ export function workspace_open_url(app_url: string, workspace_id: string): strin
 	return `${app_url.replace(/\/$/, "")}/app/${workspace_id}`;
 }
 
-export type MailLocale = "en" | "ru" | "es" | "de";
+export type MailLocale = "en" | "ru" | "es" | "de" | "fr" | "it" | "pt" | "ja" | "zh";
 
 /** The inviter's interface language; anything else mails in English: older
  *  clients send no locale. */
 export function mail_locale(value: unknown): MailLocale {
-	return value === "ru" || value === "es" || value === "de" ? value : "en";
+	return value === "ru" || value === "es" || value === "de" || value === "fr" || value === "it" || value === "pt" || value === "ja" || value === "zh" ? value : "en";
 }
 
 type WorkspaceMailOpts = {
@@ -249,6 +249,62 @@ function de_names(opts: WorkspaceMailOpts): { inviter: string; folder: string; r
 		inviter: subject_text(opts.inviter) || "Jemand",
 		folder: name ? `den Ordner „${name}“` : "einen Ordner",
 		role: opts.role === "viewer" ? "Betrachter" : "Bearbeiter",
+	};
+}
+
+// French: "vous", as the app's French interface speaks; the present tense
+// ("vous invite") keeps the inviter's gender out of the sentence; `role` is
+// the whole phrase, because "que" elides before "éditeur"
+function fr_names(opts: WorkspaceMailOpts): { inviter: string; folder: string; role: string } {
+	const name = subject_text(opts.workspace_name);
+	return {
+		inviter: subject_text(opts.inviter) || "Quelqu’un",
+		folder: name ? `le dossier « ${name} »` : "un dossier",
+		role: opts.role === "viewer" ? "en tant que lecteur" : "en tant qu’éditeur",
+	};
+}
+
+// Italian: "tu", as the app's Italian interface speaks; `role` is the whole
+// phrase, because "come" takes no article
+function it_names(opts: WorkspaceMailOpts): { inviter: string; folder: string; in_folder: string; role: string } {
+	const name = subject_text(opts.workspace_name);
+	return {
+		inviter: subject_text(opts.inviter) || "Qualcuno",
+		folder: name ? `la cartella «${name}»` : "una cartella",
+		in_folder: name ? `nella cartella «${name}»` : "in una cartella",
+		role: opts.role === "viewer" ? "come lettore" : "come editor",
+	};
+}
+
+// Brazilian Portuguese: "você", as the app's Portuguese interface speaks
+function pt_names(opts: WorkspaceMailOpts): { inviter: string; folder: string; in_folder: string; role: string } {
+	const name = subject_text(opts.workspace_name);
+	return {
+		inviter: subject_text(opts.inviter) || "Alguém",
+		folder: name ? `a pasta “${name}”` : "uma pasta",
+		in_folder: name ? `para a pasta “${name}”` : "para uma pasta",
+		role: opts.role === "viewer" ? "como leitor" : "como editor",
+	};
+}
+
+// Japanese: polite です・ます, as the app's Japanese interface speaks; the
+// folder name takes 「」 and the role comes with its particle
+function ja_names(opts: WorkspaceMailOpts): { inviter: string; folder: string; role: string } {
+	const name = subject_text(opts.workspace_name);
+	return {
+		inviter: subject_text(opts.inviter) || "だれか",
+		folder: name ? `「${name}」フォルダ` : "フォルダ",
+		role: opts.role === "viewer" ? "閲覧者" : "編集者",
+	};
+}
+
+// Simplified Chinese: "你", as the app's Chinese interface speaks
+function zh_names(opts: WorkspaceMailOpts): { inviter: string; folder: string; role: string } {
+	const name = subject_text(opts.workspace_name);
+	return {
+		inviter: subject_text(opts.inviter) || "有人",
+		folder: name ? `“${name}”文件夹` : "一个文件夹",
+		role: opts.role === "viewer" ? "查看者" : "编辑者",
 	};
 }
 
@@ -292,6 +348,61 @@ export function workspace_invite_email_copy(opts: WorkspaceMailOpts): { subject:
 				`${escape_html(inviter)} hat dich als ${role} in ${escape_html(folder)} eingeladen. Erstelle ein Konto, um ihn zu öffnen.`,
 				opts.url,
 				"Ordner öffnen",
+			),
+		};
+	}
+	if (opts.locale === "fr") {
+		const { inviter, folder, role } = fr_names(opts);
+		return {
+			subject: `${inviter} vous invite à rejoindre ${folder}`,
+			body: link_body(
+				`${escape_html(inviter)} vous invite à rejoindre ${escape_html(folder)} ${role}. Créez un compte pour l’ouvrir.`,
+				opts.url,
+				"Ouvrir le dossier",
+			),
+		};
+	}
+	if (opts.locale === "it") {
+		const { inviter, in_folder, role } = it_names(opts);
+		return {
+			subject: `${inviter} ti ha invitato ${in_folder}`,
+			body: link_body(
+				`${escape_html(inviter)} ti ha invitato ${escape_html(in_folder)} ${role}. Crea un account per aprirla.`,
+				opts.url,
+				"Apri la cartella",
+			),
+		};
+	}
+	if (opts.locale === "pt") {
+		const { inviter, in_folder, role } = pt_names(opts);
+		return {
+			subject: `${inviter} convidou você ${in_folder}`,
+			body: link_body(
+				`${escape_html(inviter)} convidou você ${escape_html(in_folder)} ${role}. Crie uma conta para abri-la.`,
+				opts.url,
+				"Abrir a pasta",
+			),
+		};
+	}
+	if (opts.locale === "ja") {
+		const { inviter, folder, role } = ja_names(opts);
+		return {
+			subject: `${inviter}さんが${folder}にあなたを招待しました`,
+			body: link_body(
+				`${escape_html(inviter)}さんが${escape_html(folder)}に、${role}としてあなたを招待しました。開くには、アカウントを作成してください。`,
+				opts.url,
+				"フォルダを開く",
+			),
+		};
+	}
+	if (opts.locale === "zh") {
+		const { inviter, folder, role } = zh_names(opts);
+		return {
+			subject: `${inviter} 邀请你加入${folder}`,
+			body: link_body(
+				`${escape_html(inviter)} 邀请你以${role}身份加入${escape_html(folder)}。创建账号即可打开它。`,
+				opts.url,
+				"打开文件夹",
 			),
 		};
 	}
@@ -340,6 +451,61 @@ export function workspace_shared_email_copy(opts: WorkspaceMailOpts): { subject:
 				`${escape_html(inviter)} hat ${escape_html(folder)} mit dir geteilt, als ${role}. Er ist schon in deinem Pile Commander.`,
 				opts.url,
 				"Ordner öffnen",
+			),
+		};
+	}
+	if (opts.locale === "fr") {
+		const { inviter, folder, role } = fr_names(opts);
+		return {
+			subject: `${inviter} partage ${folder} avec vous`,
+			body: link_body(
+				`${escape_html(inviter)} partage ${escape_html(folder)} avec vous ${role}. Il est déjà dans votre Pile Commander.`,
+				opts.url,
+				"Ouvrir le dossier",
+			),
+		};
+	}
+	if (opts.locale === "it") {
+		const { inviter, folder, role } = it_names(opts);
+		return {
+			subject: `${inviter} ha condiviso con te ${folder}`,
+			body: link_body(
+				`${escape_html(inviter)} ha condiviso con te ${escape_html(folder)} ${role}. È già nel tuo Pile Commander.`,
+				opts.url,
+				"Apri la cartella",
+			),
+		};
+	}
+	if (opts.locale === "pt") {
+		const { inviter, folder, role } = pt_names(opts);
+		return {
+			subject: `${inviter} compartilhou ${folder} com você`,
+			body: link_body(
+				`${escape_html(inviter)} compartilhou ${escape_html(folder)} com você ${role}. Ela já está no seu Pile Commander.`,
+				opts.url,
+				"Abrir a pasta",
+			),
+		};
+	}
+	if (opts.locale === "ja") {
+		const { inviter, folder, role } = ja_names(opts);
+		return {
+			subject: `${inviter}さんが${folder}をあなたと共有しました`,
+			body: link_body(
+				`${escape_html(inviter)}さんが${escape_html(folder)}を、${role}としてあなたと共有しました。すでに、あなたの Pile Commander にあります。`,
+				opts.url,
+				"フォルダを開く",
+			),
+		};
+	}
+	if (opts.locale === "zh") {
+		const { inviter, folder, role } = zh_names(opts);
+		return {
+			subject: `${inviter} 与你共享了${folder}`,
+			body: link_body(
+				`${escape_html(inviter)} 以${role}身份与你共享了${escape_html(folder)}。它已经在你的 Pile Commander 里了。`,
+				opts.url,
+				"打开文件夹",
 			),
 		};
 	}

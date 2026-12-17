@@ -83,18 +83,20 @@ const { operatorName, operatorLocation, abuseEmail } = useSiteLegal()
   <p>
     La base de datos y el sistema de inicio de sesión funcionan en Supabase en
     Irlanda (<code>eu-west-1</code>). Los archivos de tus carpetas en la nube
-    están en un bucket privado de Backblaze B2 en Estados Unidos
-    (<code>us-east-005</code>) y se sirven solo mediante enlaces que firmamos
+    están en un bucket privado de Backblaze B2 en la Unión Europea
+    (<code>eu-central-003</code>, Países Bajos) y se sirven solo mediante enlaces que firmamos
     para un lector a la vez. Las capturas adjuntas a una nota de comentarios se
     quedan en el mismo proyecto irlandés de Supabase que la nota, no en ese
-    bucket de Estados Unidos. Al usar el servicio en la nube aceptas que los
-    archivos de tus carpetas en la nube se guarden en Estados Unidos.
+    bucket.
   </p>
 
   <h2>Quién más los procesa</h2>
   <ul>
     <li>Supabase: base de datos, cuentas, actualizaciones en vivo y capturas de los comentarios (Irlanda).</li>
-    <li>Backblaze B2: almacenamiento de archivos (Estados Unidos).</li>
+    <li>Backblaze B2: almacenamiento de archivos (Unión Europea).</li>
+    <li>
+      Cloudflare — el Worker en <code>files.pile-commander.net</code>, por el que se descargan tus archivos (y, hasta 95 MB, se suben): comprueba nuestro enlace firmado, lee el archivo del bucket privado y puede guardar una copia en la caché perimetral de Cloudflare hasta un año para que las aperturas repetidas sean más rápidas. Una copia en caché solo se entrega con un enlace válido. Cloudflare también ejecuta la comprobación anti-robots (Turnstile) al registrarte.
+    </li>
     <li>Render: el servidor de la API.</li>
     <li>Vercel: alojamiento de la app y de este sitio, y estadísticas de visitas de este sitio.</li>
     <li>Plunk: correos de inicio de sesión, invitaciones y moderación.</li>

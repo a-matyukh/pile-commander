@@ -85,18 +85,19 @@ const { operatorName, operatorLocation, abuseEmail } = useSiteLegal()
   <p>
     Die Datenbank und das Anmeldesystem laufen bei Supabase in Irland
     (<code>eu-west-1</code>). Die Dateien in deinen Cloud-Ordnern liegen in
-    einem privaten Backblaze-B2-Bucket in den USA (<code>us-east-005</code>)
+    einem privaten Backblaze-B2-Bucket in der EU (<code>eu-central-003</code>, Niederlande)
     und werden nur über Links ausgeliefert, die wir für jeweils einen Leser
     signieren. An Feedback angehängte Screenshots bleiben im selben irischen
-    Supabase-Projekt wie die Nachricht, nicht in diesem US-Bucket. Mit der
-    Nutzung des Cloud-Dienstes akzeptierst du, dass die Dateien in deinen
-    Cloud-Ordnern in den USA gespeichert werden.
+    Supabase-Projekt wie die Nachricht, nicht in diesem Bucket.
   </p>
 
   <h2>Wer es außerdem verarbeitet</h2>
   <ul>
     <li>Supabase – Datenbank, Konten, Live-Aktualisierungen und Feedback-Screenshots (Irland).</li>
-    <li>Backblaze B2 – Dateispeicher (USA).</li>
+    <li>Backblaze B2 – Dateispeicher (EU).</li>
+    <li>
+      Cloudflare – der Worker unter <code>files.pile-commander.net</code>, über den deine Dateien heruntergeladen (und bis 95 MB hochgeladen) werden: Er prüft unseren signierten Link, liest die Datei aus dem privaten Bucket und kann bis zu einem Jahr lang eine Kopie im Edge-Cache von Cloudflare behalten, damit wiederholtes Öffnen schneller geht. Eine zwischengespeicherte Kopie wird nur gegen einen gültigen Link ausgeliefert. Cloudflare führt außerdem die Roboterprüfung (Turnstile) bei der Registrierung aus.
+    </li>
     <li>Render – der API-Server.</li>
     <li>Vercel – Hosting der App und dieser Website sowie Besuchsstatistik dieser Website.</li>
     <li>Plunk – E-Mails für Anmeldung, Einladungen und Moderation.</li>

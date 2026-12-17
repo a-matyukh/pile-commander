@@ -282,12 +282,17 @@ describe("Russian invite mail", () => {
 		expect(invite.body).toContain('href="https://app.example/invite/ab"');
 	});
 
-	test("anything but ru, es and de mails in English", () => {
+	test("anything but ru, es, de, fr, it, pt, ja and zh mails in English", () => {
 		expect(mail_locale("ru")).toBe("ru");
 		expect(mail_locale("es")).toBe("es");
 		expect(mail_locale("de")).toBe("de");
 		expect(mail_locale(undefined)).toBe("en");
-		expect(mail_locale("fr")).toBe("en");
+		expect(mail_locale("fr")).toBe("fr");
+		expect(mail_locale("it")).toBe("it");
+		expect(mail_locale("pt")).toBe("pt");
+		expect(mail_locale("ja")).toBe("ja");
+		expect(mail_locale("zh")).toBe("zh");
+		expect(mail_locale("ko")).toBe("en");
 	});
 });
 
@@ -493,6 +498,136 @@ describe("German invite mail", () => {
 		});
 		expect(invite.subject).toBe("Jemand hat dich in einen Ordner eingeladen");
 		expect(invite.body).toContain("als Betrachter");
+		expect(invite.body).toContain('href="https://app.example/invite/ab"');
+	});
+});
+
+describe("French invite mail", () => {
+	test("both mails follow the inviter's interface language", () => {
+		const shared = workspace_shared_email_copy({
+			inviter: "Ada",
+			workspace_name: "Notes",
+			role: "editor",
+			url: "https://app.example",
+			locale: "fr",
+		});
+		expect(shared.subject).toBe("Ada partage le dossier «\u00a0Notes\u00a0» avec vous");
+		expect(shared.body).toContain("en tant qu’éditeur");
+		expect(shared.body).toContain("Ouvrir le dossier");
+
+		const invite = workspace_invite_email_copy({
+			inviter: "",
+			workspace_name: "",
+			role: "viewer",
+			url: "https://app.example/invite/ab",
+			locale: "fr",
+		});
+		expect(invite.subject).toBe("Quelqu’un vous invite à rejoindre un dossier");
+		expect(invite.body).toContain("en tant que lecteur");
+		expect(invite.body).toContain('href="https://app.example/invite/ab"');
+	});
+});
+
+describe("Italian invite mail", () => {
+	test("both mails follow the inviter's interface language", () => {
+		const shared = workspace_shared_email_copy({
+			inviter: "Ada",
+			workspace_name: "Note",
+			role: "editor",
+			url: "https://app.example",
+			locale: "it",
+		});
+		expect(shared.subject).toBe("Ada ha condiviso con te la cartella «Note»");
+		expect(shared.body).toContain("come editor");
+		expect(shared.body).toContain("Apri la cartella");
+
+		const invite = workspace_invite_email_copy({
+			inviter: "",
+			workspace_name: "",
+			role: "viewer",
+			url: "https://app.example/invite/ab",
+			locale: "it",
+		});
+		expect(invite.subject).toBe("Qualcuno ti ha invitato in una cartella");
+		expect(invite.body).toContain("come lettore");
+		expect(invite.body).toContain('href="https://app.example/invite/ab"');
+	});
+});
+
+describe("Portuguese invite mail", () => {
+	test("both mails follow the inviter's interface language", () => {
+		const shared = workspace_shared_email_copy({
+			inviter: "Ada",
+			workspace_name: "Notas",
+			role: "editor",
+			url: "https://app.example",
+			locale: "pt",
+		});
+		expect(shared.subject).toBe("Ada compartilhou a pasta “Notas” com você");
+		expect(shared.body).toContain("como editor");
+		expect(shared.body).toContain("Abrir a pasta");
+
+		const invite = workspace_invite_email_copy({
+			inviter: "",
+			workspace_name: "",
+			role: "viewer",
+			url: "https://app.example/invite/ab",
+			locale: "pt",
+		});
+		expect(invite.subject).toBe("Alguém convidou você para uma pasta");
+		expect(invite.body).toContain("como leitor");
+		expect(invite.body).toContain('href="https://app.example/invite/ab"');
+	});
+});
+
+describe("Japanese invite mail", () => {
+	test("both mails follow the inviter's interface language", () => {
+		const shared = workspace_shared_email_copy({
+			inviter: "Ada",
+			workspace_name: "ノート",
+			role: "editor",
+			url: "https://app.example",
+			locale: "ja",
+		});
+		expect(shared.subject).toBe("Adaさんが「ノート」フォルダをあなたと共有しました");
+		expect(shared.body).toContain("編集者として");
+		expect(shared.body).toContain("フォルダを開く");
+
+		const invite = workspace_invite_email_copy({
+			inviter: "",
+			workspace_name: "",
+			role: "viewer",
+			url: "https://app.example/invite/ab",
+			locale: "ja",
+		});
+		expect(invite.subject).toBe("だれかさんがフォルダにあなたを招待しました");
+		expect(invite.body).toContain("閲覧者として");
+		expect(invite.body).toContain('href="https://app.example/invite/ab"');
+	});
+});
+
+describe("Chinese invite mail", () => {
+	test("both mails follow the inviter's interface language", () => {
+		const shared = workspace_shared_email_copy({
+			inviter: "Ada",
+			workspace_name: "笔记",
+			role: "editor",
+			url: "https://app.example",
+			locale: "zh",
+		});
+		expect(shared.subject).toBe("Ada 与你共享了“笔记”文件夹");
+		expect(shared.body).toContain("以编辑者身份");
+		expect(shared.body).toContain("打开文件夹");
+
+		const invite = workspace_invite_email_copy({
+			inviter: "",
+			workspace_name: "",
+			role: "viewer",
+			url: "https://app.example/invite/ab",
+			locale: "zh",
+		});
+		expect(invite.subject).toBe("有人 邀请你加入一个文件夹");
+		expect(invite.body).toContain("以查看者身份");
 		expect(invite.body).toContain('href="https://app.example/invite/ab"');
 	});
 });

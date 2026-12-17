@@ -172,6 +172,11 @@ function submit_hidden_path() {
 							{ value: 'en', label: 'English' },
 							{ value: 'de', label: 'Deutsch' },
 							{ value: 'es', label: 'Español' },
+							{ value: 'fr', label: 'Français' },
+							{ value: 'it', label: 'Italiano' },
+							{ value: 'pt', label: 'Português' },
+							{ value: 'ja', label: '日本語' },
+							{ value: 'zh', label: '简体中文' },
 							{ value: 'ru', label: 'Русский' },
 						]"
 					/>

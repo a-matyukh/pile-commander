@@ -20,6 +20,11 @@ const DEFAULTS_LOCAL: Partial<Record<Locale, { operatorLocation: string; governi
   ru: { operatorLocation: "штате Вайоминг, США", governingLaw: "штата Вайоминг, США" },
   es: { operatorLocation: "Wyoming, Estados Unidos", governingLaw: "del Estado de Wyoming, Estados Unidos" },
   de: { operatorLocation: "Wyoming, USA", governingLaw: "des Bundesstaates Wyoming, USA" },
+  zh: { operatorLocation: "美国怀俄明州", governingLaw: "美国怀俄明州" },
+  ja: { operatorLocation: "米国ワイオミング州", governingLaw: "米国ワイオミング州" },
+  pt: { operatorLocation: "Wyoming, Estados Unidos", governingLaw: "do Estado de Wyoming, Estados Unidos" },
+  it: { operatorLocation: "Wyoming, Stati Uniti", governingLaw: "dello Stato del Wyoming, Stati Uniti" },
+  fr: { operatorLocation: "l’État du Wyoming, États-Unis", governingLaw: "de l’État du Wyoming, États-Unis" },
 };
 
 function text(value: unknown, fallback: string) {

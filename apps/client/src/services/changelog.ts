@@ -25,13 +25,14 @@
  * `media` are optional; `src` is relative to the changelog folder; `.mp4` and
  * `.webm` play as a muted looping video, anything else shows as a picture.
  * A blank line in `text` starts a new paragraph. An entry with a broken shape
- * is skipped, not the whole file. `ru` and `en` are required; `es` and `de`
- * are optional, and those interfaces show `en` where theirs is missing.
+ * is skipped, not the whole file. `ru` and `en` are required; `es`, `de`,
+ * `fr`, `it`, `pt`, `ja` and `zh` are optional, and those interfaces show `en` where theirs is missing.
  */
 
-/** English and Russian are written for every entry; Spanish and German may
- *  be, and English stands in where they are not (localized() in i18n) */
-export type Localized = { ru: string; en: string; es?: string; de?: string }
+/** English and Russian are written for every entry; Spanish, German, French,
+ *  Italian, Portuguese, Japanese and Chinese may be, and English stands in
+ *  where they are not (localized() in i18n) */
+export type Localized = { ru: string; en: string; es?: string; de?: string; fr?: string; it?: string; pt?: string; ja?: string; zh?: string }
 
 export type ChangelogMedia = {
 	/** Absolute URL, resolved against the changelog folder */
@@ -77,12 +78,17 @@ export function compare_versions(a: string, b: string): number {
 
 function localized(value: unknown): Localized | null {
 	if (!value || typeof value !== 'object') return null
-	const { ru, en, es, de } = value as Record<string, unknown>
+	const { ru, en, es, de, fr, it, pt, ja, zh } = value as Record<string, unknown>
 	if (typeof ru !== 'string' || typeof en !== 'string') return null
 	if (!ru.trim() || !en.trim()) return null
 	const out: Localized = { ru, en }
 	if (typeof es === 'string' && es.trim()) out.es = es
 	if (typeof de === 'string' && de.trim()) out.de = de
+	if (typeof fr === 'string' && fr.trim()) out.fr = fr
+	if (typeof it === 'string' && it.trim()) out.it = it
+	if (typeof pt === 'string' && pt.trim()) out.pt = pt
+	if (typeof ja === 'string' && ja.trim()) out.ja = ja
+	if (typeof zh === 'string' && zh.trim()) out.zh = zh
 	return out
 }
 

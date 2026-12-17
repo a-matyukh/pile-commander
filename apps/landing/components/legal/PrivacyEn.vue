@@ -81,17 +81,19 @@ const { operatorName, operatorLocation, abuseEmail } = useSiteLegal()
   <p>
     The database and the sign-in system run on Supabase in Ireland
     (<code>eu-west-1</code>). The files in your cloud folders sit in a private Backblaze
-    B2 bucket in the United States (<code>us-east-005</code>) and are served
+    B2 bucket in the European Union (<code>eu-central-003</code>, the Netherlands) and are served
     only through links that we sign for one reader at a time. Screenshots
     attached to a feedback note stay in the same Irish
-    Supabase project as the note, not in that US bucket. By using the cloud
-    service you accept that the files in your cloud folders are stored in the US.
+    Supabase project as the note, not in that bucket.
   </p>
 
   <h2>Who else processes it</h2>
   <ul>
     <li>Supabase — database, accounts, live updates, and feedback screenshots (Ireland).</li>
-    <li>Backblaze B2 — file storage (United States).</li>
+    <li>Backblaze B2 — file storage (European Union).</li>
+    <li>
+      Cloudflare — the Worker at <code>files.pile-commander.net</code>, through which your files are downloaded (and, up to 95 MB, uploaded): it checks our signed link, reads the file from the private bucket, and may keep a copy in Cloudflare’s edge cache for up to a year so repeat opens are faster. A cached copy is handed out only against a valid link. Cloudflare also runs the robot check (Turnstile) when you sign up.
+    </li>
     <li>Render — the API server.</li>
     <li>Vercel — hosting for the app and this site, and visit statistics for this site.</li>
     <li>Plunk — sign-in, invite, and moderation email.</li>

@@ -48,10 +48,14 @@ const everyPlan = computed(() => [
 ]);
 
 const locale = useLocale();
-/** A size as the page's language writes it: "100 МБ" in Russian (Spanish
- *  writes MB as English does) */
+/** A size as the page's language writes it: "100 МБ" in Russian, "100 Mo" in
+ *  French (Spanish and German write MB as English does) */
 const size = (value: string) =>
-  locale.value === "ru" ? value.replace("MB", "МБ").replace("GB", "ГБ").replace("TB", "ТБ") : value;
+  locale.value === "ru"
+    ? value.replace("MB", "МБ").replace("GB", "ГБ").replace("TB", "ТБ")
+    : locale.value === "fr"
+      ? value.replace("MB", "Mo").replace("GB", "Go").replace("TB", "To")
+      : value;
 
 const free = computed(() => ({
   storage: size("100 MB"),
