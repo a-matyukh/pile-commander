@@ -128,6 +128,13 @@ export type SettingsTab = (typeof SETTINGS_TABS)[number]
 /** The open tab of the settings page */
 export const settings_tab = ref<SettingsTab>('interface')
 
+/**
+ * Where the "AI" tab opens: a link elsewhere (the account page's credits)
+ * asks for Pile Commander AI, and the settings page takes it once. Only a
+ * view: opening it does not make it the source of AI actions
+ */
+export const settings_ai_view = ref<'pile' | null>(null)
+
 /** The path sits above the folder content */
 export const path_in_header = computed(() => explorer_settings.path_visible && explorer_settings.path_place === 'header')
 

@@ -838,6 +838,7 @@ export const ja: typeof ru = {
 		username_unset: 'ユーザー名は未設定です',
 		change_password: 'パスワードを変更',
 		used: 'クラウドで {total} 中 {used}',
+		ai_details: 'AI 設定で詳しく見る',
 		usage_loading: '使用量を確認しています…',
 		not_configured: 'このビルドではクラウドが設定されていません',
 	},

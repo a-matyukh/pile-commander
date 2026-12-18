@@ -835,6 +835,7 @@ export const de: typeof ru = {
 		username_unset: 'noch kein Benutzername',
 		change_password: 'Passwort ändern',
 		used: '{used} von {total} in der Cloud',
+		ai_details: 'Details in den KI-Einstellungen',
 		usage_loading: 'Belegter Platz wird geprüft…',
 		not_configured: 'Die Cloud ist in diesem Build nicht eingerichtet',
 	},

@@ -838,6 +838,7 @@ export const zh: typeof ru = {
 		username_unset: '尚未设置用户名',
 		change_password: '修改密码',
 		used: '云端 {total} 中已用 {used}',
+		ai_details: '在 AI 设置中查看详情',
 		usage_loading: '正在检查已用空间…',
 		not_configured: '此版本未配置云端',
 	},

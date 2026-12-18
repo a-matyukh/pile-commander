@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import { intl_locale, t } from '@/i18n'
+import { actions_for, credits_available, PLAN_CREDITS, plan_credits_now } from '@/services/ai/credits'
 import { PAYMENTS_OPEN, is_paid_plan, plan_name } from '@/services/billing'
 import { cloud_unavailable, cloud_status_message } from '@/services/cloud/client'
+import { PILE_AI_OPEN, ai_signed_in } from '@/store/ai'
+import { ai_wallet, load_ai_wallet } from '@/store/aiWallet'
+import { explorer_navigation } from '@/store/explorer/navigation'
+import { settings_ai_view, settings_tab } from '@/store/explorer/settings'
 import billing, { check_plan, manage_subscription, open_plans } from '@/store/billing'
 import cloud from '@/store/cloud'
 import { format_bytes } from '@/utils/format_bytes'
@@ -65,6 +70,47 @@ const pending_line = computed(() =>
 	billing.pending_plan ? t('billing.continue_after_sign_in', { plan: plan_name(billing.pending_plan) }) : null,
 )
 
+/**
+ * Pile Commander AI credits in short: the balance, how many actions it is,
+ * and the plan's month next to the bought packs. The detail (top up, the
+ * journal) is in the AI settings, one link away
+ */
+const ai = computed(() => {
+	const wallet = ai_wallet.wallet
+	if (!PILE_AI_OPEN || !ai_signed_in.value || !wallet || ai_wallet.access === 'free') return null
+	const number = (value: number) => new Intl.NumberFormat(intl_locale()).format(value)
+	const plan_now = plan_credits_now(wallet)
+	const plan_month = PLAN_CREDITS[cloud.billing?.plan ?? 'free'] ?? 0
+	// the plan's month is the whole of its scale; for the bought part, everything bought so far
+	const plan_whole = Math.max(plan_month, plan_now)
+	const bought = wallet.pack_credits
+	const bought_whole = Math.max(ai_wallet.bought_total, bought)
+	const total = credits_available(wallet)
+	const pct = (left: number, whole: number) => (whole > 0 ? Math.min(100, (left / whole) * 100) : 0)
+	return {
+		total: number(total),
+		actions: t('pile_ai.credits_actions', { actions: number(actions_for(total)) }),
+		plan_label: t('pile_ai.plan_part', { plan: plan_name(cloud.billing?.plan ?? 'free') }),
+		plan_value: plan_whole > 0 ? `${number(plan_now)} / ${number(plan_whole)}` : number(plan_now),
+		show_plan: plan_whole > 0,
+		plan_pct: pct(plan_now, plan_whole),
+		bought_value: bought_whole > 0 ? `${number(bought)} / ${number(bought_whole)}` : number(bought),
+		bought_pct: pct(bought, bought_whole),
+	}
+})
+
+function open_ai_settings() {
+	settings_tab.value = 'ai'
+	settings_ai_view.value = 'pile'
+	void explorer_navigation.open_page('settings')
+}
+
+function read_ai() {
+	if (PILE_AI_OPEN && ai_signed_in.value) void load_ai_wallet()
+}
+onMounted(read_ai)
+watch(ai_signed_in, read_ai)
+
 const notice = computed(() => cloud_status_message(cloud.last_error))
 const offline = computed(() => notice.value === cloud_unavailable())
 </script>
@@ -101,15 +147,41 @@ const offline = computed(() => notice.value === cloud_unavailable())
 				</div>
 				<div :class="{ room: plan }">
 					<template v-if="usage">
-						<div class="head">
-							<span class="pct">{{ usage.pct }}%</span>
-							<span class="gb">{{ t('account.used', { used: usage.used, total: usage.total }) }}</span>
-							<!-- before paid plans open, the pill is where the plan is named -->
-							<span v-if="!plan" class="pill">{{ usage.plan }}</span>
+						<div class="ai-head">
+							<span class="ai-tile"><Icon icon="tabler:cloud" /></span>
+							<div class="head min">
+								<span class="pct">{{ usage.pct }}%</span>
+								<span class="gb">{{ t('account.used', { used: usage.used, total: usage.total }) }}</span>
+								<!-- before paid plans open, the pill is where the plan is named -->
+								<span v-if="!plan" class="pill">{{ usage.plan }}</span>
+							</div>
 						</div>
 						<div class="bar"><div :style="{ width: usage.pct + '%' }" /></div>
 					</template>
 					<div v-else class="muted">{{ t('account.usage_loading') }}</div>
+				</div>
+				<div v-if="ai" class="room ai">
+					<div class="ai-head">
+						<span class="ai-tile"><Icon icon="lucide:sparkles" /></span>
+						<div class="min">
+							<div class="head ai-num">
+								<span class="pct">{{ ai.total }}</span>
+								<span class="gb">{{ ai.actions }}</span>
+							</div>
+						</div>
+						<Button variant="link" @click="open_ai_settings">
+							{{ t('account.ai_details') }}
+							<Icon icon="tabler:chevron-right" />
+						</Button>
+					</div>
+					<div v-if="ai.show_plan" class="meter">
+						<div class="meter-row"><span>{{ ai.plan_label }}</span><span class="meter-v">{{ ai.plan_value }}</span></div>
+						<div class="bar"><div class="seg plan" :style="{ width: ai.plan_pct + '%' }" /></div>
+					</div>
+					<div class="meter">
+						<div class="meter-row"><span>{{ t('pile_ai.pack_part') }}</span><span class="meter-v">{{ ai.bought_value }}</span></div>
+						<div class="bar"><div class="seg bought" :style="{ width: ai.bought_pct + '%' }" /></div>
+					</div>
 				</div>
 				<p v-if="plan?.past_due" class="sub-line bad">
 					{{ t('billing.past_due') }}
@@ -298,6 +370,50 @@ const offline = computed(() => notice.value === cloud_unavailable())
 	height: 100%;
 	border-radius: 3px;
 	background: var(--text-secondary);
+}
+.ai-head {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-bottom: 10px;
+}
+.ai-head .head {
+	margin-bottom: 0;
+}
+.ai-tile {
+	display: grid;
+	place-items: center;
+	width: 34px;
+	height: 34px;
+	flex: none;
+	border-radius: 10px;
+	background: linear-gradient(135deg, color-mix(in srgb, var(--text-accent) 14%, transparent), color-mix(in srgb, #8b5cf6 20%, transparent));
+	color: var(--text-accent);
+	font-size: 18px;
+}
+
+.seg.plan {
+	background: var(--text-accent);
+}
+
+.seg.bought {
+	background: #8b5cf6;
+}
+/* The plan's month and the bought packs: two scales, what is left of the whole */
+.meter {
+	margin-top: 10px;
+}
+.meter-row {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 5px;
+	font-size: 12px;
+	color: var(--text-secondary);
+	font-variant-numeric: tabular-nums;
+}
+.meter-v {
+	color: var(--text-primary, inherit);
 }
 .sub-row {
 	display: flex;

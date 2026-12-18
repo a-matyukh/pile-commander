@@ -6,7 +6,7 @@ import DesktopUpdateControls from '@/ui/app/DesktopUpdateControls.vue'
 import ChangelogFeed from '@/ui/app/changelog/ChangelogFeed.vue'
 import { t } from '@/i18n'
 import { explorer_language } from '@/store/explorer/language'
-import { explorer_settings, path_in_header, settings_tab, SETTINGS_TABS as TABS } from '@/store/explorer/settings'
+import { explorer_settings, path_in_header, settings_ai_view, settings_tab, SETTINGS_TABS as TABS } from '@/store/explorer/settings'
 import { show_hidden_files } from '@/store/showHiddenFiles'
 import { add_hidden_path, display_hidden_path, hidden_paths, remove_hidden_path } from '@/store/hiddenPaths'
 import { explorer_home } from '@/store/explorer/home'
@@ -38,8 +38,11 @@ watch(path_draft, () => { path_invalid.value = false })
  */
 type AiMode = 'pile' | 'model' | 'agent'
 const ai_mode = ref<AiMode>(
-	is_desktop && agent_access.value && !ai_ready.value ? 'agent' : ai_source.value === 'pile' ? 'pile' : 'model',
+	PILE_AI_OPEN && settings_ai_view.value === 'pile'
+		? 'pile'
+		: is_desktop && agent_access.value && !ai_ready.value ? 'agent' : ai_source.value === 'pile' ? 'pile' : 'model',
 )
+settings_ai_view.value = null
 watch(ai_mode, (mode) => {
 	if (mode === 'pile') ai_source_choice.value = 'pile'
 	else if (mode === 'model') ai_source_choice.value = 'provider'

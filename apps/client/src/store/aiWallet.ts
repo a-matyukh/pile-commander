@@ -16,6 +16,8 @@ export const ai_wallet = reactive({
 	wallet: null as AiWallet | null,
 	access: 'retail' as AiAccess,
 	ledger: [] as AiLedgerRow[],
+	/** everything bought so far (grants less refunds): the whole of the "bought" scale; 0 until read */
+	bought_total: 0,
 	/** packs on sale, smallest first */
 	packs: [] as PackPrice[],
 	/** a top-up of any amount, when on sale */
@@ -63,7 +65,7 @@ export async function load_ai_wallet(): Promise<void> {
 	ai_wallet.loading = true
 	try {
 		const client = require_supabase()
-		const [wallet, access, ledger, offers] = await Promise.all([
+		const [wallet, access, ledger, offers, bought] = await Promise.all([
 			client.from('ai_wallets').select('plan_credits, plan_credits_until, pack_credits').maybeSingle(),
 			client.from('billing_accounts').select('ai_access').maybeSingle(),
 			client.from('ai_ledger')
@@ -71,12 +73,17 @@ export async function load_ai_wallet(): Promise<void> {
 				.order('created_at', { ascending: false })
 				.limit(LEDGER_ROWS),
 			fetch_ai_offers().catch(() => ({ packs: [], custom: null })),
+			// a read that may fail without hiding the balance: the scale falls back to what is left
+			client.from('ai_ledger').select('pack_delta').in('kind', ['pack_grant', 'pack_refund']).limit(1000),
 		])
 		if (wallet.error || ledger.error) throw wallet.error ?? ledger.error
 		// no row yet: nothing granted or bought
 		ai_wallet.wallet = parse_wallet(wallet.data) ?? { plan_credits: 0, plan_credits_until: null, pack_credits: 0 }
 		ai_wallet.access = access.error ? 'retail' : parse_access((access.data as { ai_access?: unknown } | null)?.ai_access)
 		ai_wallet.ledger = (ledger.data ?? []) as AiLedgerRow[]
+		ai_wallet.bought_total = bought.error
+			? 0
+			: Math.max(0, ((bought.data ?? []) as { pack_delta: number }[]).reduce((sum, row) => sum + (Number(row.pack_delta) || 0), 0))
 		ai_wallet.packs = offers.packs
 		ai_wallet.custom = offers.custom
 		ai_wallet.unavailable = false

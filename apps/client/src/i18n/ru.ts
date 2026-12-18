@@ -829,6 +829,7 @@ export const ru = {
 		username_unset: 'имя не задано',
 		change_password: 'Сменить пароль',
 		used: '{used} из {total} в облаке',
+		ai_details: 'Подробнее в настройках ИИ',
 		usage_loading: 'Узнаём, сколько места занято…',
 		not_configured: 'Облако не настроено в этой сборке',
 	},
