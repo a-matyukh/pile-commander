@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { parseNoteMarkdown } from '@/ui/workspace/folder-container/widgets/markdown'
-import { MAX_SUMMARY_IMAGES, SUMMARY_TEXT_LIMIT, add_summary_note, build_summary_messages, collect_summary_sources, coverage_line, summary_entries, summary_note_name, summary_position } from './summarize'
+import { MAX_SUMMARY_IMAGES, SUMMARY_TEXT_LIMIT, add_summary_note, ai_folder_name, build_summary_messages, collect_summary_sources, coverage_line, summary_entries, summary_note_name, summary_position } from './summarize'
 import { image_to_data_url } from './imageInput'
 import type { SummaryEntry } from './summarize'
 import { strip_think, untrusted_markdown } from './text'
@@ -390,5 +390,15 @@ describe('add_summary_note', () => {
 			rename: vi.fn(async () => {}),
 		} as never, '/f', raw, null)
 		expect(save).toHaveBeenCalledWith('/f/Note 1.md', `${summary}\n`, { tx: undefined, before: '' })
+	})
+})
+
+describe('ai_folder_name', () => {
+	test('a cloud root, which has no name of its own, goes by the workspace name', () => {
+		expect(ai_folder_name({ name: 'Trip' }, { name: '' })).toBe('Trip')
+	})
+
+	test('any other folder keeps its own name', () => {
+		expect(ai_folder_name({ name: 'Trip' }, { name: 'Photos' })).toBe('Photos')
 	})
 })

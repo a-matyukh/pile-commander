@@ -136,6 +136,15 @@ export function build_summary_messages(sources: SummarySources, board_name: stri
 	]
 }
 
+/**
+ * The folder's name for the AI dialogs and prompts. A cloud folder's root is
+ * "/" and has no name of its own: it goes by the workspace's name, as in
+ * the header
+ */
+export function ai_folder_name(workspace: Pick<WorkspaceStore, 'name'>, folder: { name: string }): string {
+	return folder.name || workspace.name
+}
+
 /** Board widgets as summary entries; shapes and other files count by name. */
 export function summary_entries(widgets: readonly FolderContainerWidgetChild[]): SummaryEntry[] {
 	return widgets.map(widget => ({

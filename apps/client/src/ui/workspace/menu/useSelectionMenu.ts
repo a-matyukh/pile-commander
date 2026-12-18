@@ -20,7 +20,7 @@ import { layer_order, type LayerStep } from '@/services/board/layerOrder'
 import { open_summary } from '@/store/aiSummary'
 import { open_ideas } from '@/store/aiIdeas'
 import { open_sort } from '@/store/aiSort'
-import { summary_entries, summary_position } from '@/services/ai/summarize'
+import { ai_folder_name, summary_entries, summary_position } from '@/services/ai/summarize'
 
 function toBulkItem(widget: FolderContainerWidgetChild): BulkRemoveItem {
 	return {
@@ -174,7 +174,7 @@ export function useSelectionMenu(node: MaybeRefOrGetter<WorkspaceTreeNode>) {
 		open_summary({
 			workspace: ws,
 			folder_id: container.id,
-			board_name: container.name,
+			board_name: ai_folder_name(ws, container),
 			entries: summary_entries(widgets),
 			position: summary_position(widgets),
 		})
@@ -190,7 +190,7 @@ export function useSelectionMenu(node: MaybeRefOrGetter<WorkspaceTreeNode>) {
 		open_ideas({
 			workspace: ws,
 			folder_id: container.id,
-			board_name: container.name,
+			board_name: ai_folder_name(ws, container),
 			entries: summary_entries(widgets),
 			anchor: summary_position(widgets),
 		})
@@ -203,7 +203,7 @@ export function useSelectionMenu(node: MaybeRefOrGetter<WorkspaceTreeNode>) {
 		if (!ws || !container) return
 		const selected = new Set(selectedIds.value)
 		const widgets = container.children.filter(child => selected.has(child.id))
-		open_sort({ workspace: ws, folder_id: container.id, board_name: container.name, entries: summary_entries(widgets) })
+		open_sort({ workspace: ws, folder_id: container.id, board_name: ai_folder_name(ws, container), entries: summary_entries(widgets) })
 	}
 
 	const spatial = computed(() => {

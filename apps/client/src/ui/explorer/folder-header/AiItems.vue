@@ -4,7 +4,7 @@ import type { Position } from '@/domain/Widget'
 import type { WorkspaceStore } from '@/domain/Store'
 import { t } from '@/i18n'
 import { name_target_kind } from '@/services/ai/naming'
-import { summary_entries, summary_position } from '@/services/ai/summarize'
+import { ai_folder_name, summary_entries, summary_position } from '@/services/ai/summarize'
 import { to_folder_container } from '@/services/workspace/folderContainer'
 import { is_desktop } from '@/isDesktop'
 import { agent_access } from '@/store/agentAccess'
@@ -57,7 +57,7 @@ function summarize() {
 	open_summary({
 		workspace: props.workspace,
 		folder_id: folder.id,
-		board_name: folder.name,
+		board_name: ai_folder_name(props.workspace, folder),
 		entries: summary_entries(folder.children),
 		position: props.anchor ?? summary_position(folder.children),
 	})
@@ -73,7 +73,7 @@ function sort_into_folders() {
 	open_sort({
 		workspace: props.workspace,
 		folder_id: folder.id,
-		board_name: folder.name,
+		board_name: ai_folder_name(props.workspace, folder),
 		entries: summary_entries(folder.children),
 	})
 }
@@ -84,7 +84,7 @@ function generate_ideas() {
 	open_ideas({
 		workspace: props.workspace,
 		folder_id: folder.id,
-		board_name: folder.name,
+		board_name: ai_folder_name(props.workspace, folder),
 		entries: summary_entries(folder.children),
 		anchor: props.anchor ?? null,
 	})
