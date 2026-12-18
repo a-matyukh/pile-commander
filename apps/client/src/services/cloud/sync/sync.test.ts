@@ -1425,7 +1425,7 @@ describe('sync engine', () => {
 			expect(statuses.at(-1)).toMatchObject({
 				phase: 'paused',
 				reason: 'workspace_trashed',
-				message: 'This cloud folder is in the trash — restore it or unlink.',
+				message: 'This cloud folder is in the trash — restore it or choose “Stop syncing”.',
 			})
 			expect(trashed).toEqual([])
 			which = 'live'
