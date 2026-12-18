@@ -62,16 +62,32 @@ const free = computed(() => ({
   feats: [fmt(p.value.filesUpTo, { size: size("25 MB") }), p.value.hubFree],
 }));
 
+const number = (value: number) => new Intl.NumberFormat(locale.value).format(value);
+
+/** A plan's monthly AI credits, shown under its room: the number and "≈ N actions" */
+function ai(plan: Plan) {
+  if (!AI_CREDITS_OPEN) return null;
+  const credits = AI_PLAN_CREDITS[plan.id];
+  // "≈ N actions" rounded down to tens: a round number that still holds
+  const actions = Math.floor(credits / CREDITS_PER_ACTION / 10) * 10;
+  return { credits: number(credits), actions: fmt(p.value.aiActionsApprox, { actions: number(actions) }) };
+}
+
+/** The credit packs: the price, the credits and what they come to in actions */
+const packs = computed(() =>
+  AI_PACKS.map((pack) => ({
+    price: `$${pack.usd}`,
+    credits: fmt(p.value.aiTopUp.credits, { credits: number(pack.credits) }),
+    actions: fmt(p.value.aiTopUp.actions, { actions: number(pack.credits / CREDITS_PER_ACTION) }),
+  })),
+);
+const perkIcons = ["i-lucide-infinity", "i-lucide-users", "i-lucide-layers"];
+const perks = computed(() => p.value.aiTopUp.perks.map((x, i) => ({ ...x, icon: perkIcons[i]! })));
+const faq = computed(() => (AI_CREDITS_OPEN ? [...p.value.faq, ...p.value.aiTopUp.faq] : p.value.faq));
+
 /** A plan's lines after its room */
 function feats(plan: Plan): string[] {
   const lines: string[] = [];
-  if (AI_CREDITS_OPEN) {
-    const credits = AI_PLAN_CREDITS[plan.id];
-    // "≈ N actions" rounded down to tens: a round number that still holds
-    const actions = Math.floor(credits / CREDITS_PER_ACTION / 10) * 10;
-    const number = (value: number) => new Intl.NumberFormat(locale.value).format(value);
-    lines.push(fmt(p.value.aiCredits, { credits: number(credits), actions: number(actions) }));
-  }
   if (plan.inherits) lines.push(p.value.everythingInPro);
   if (plan.pro) lines.push(fmt(p.value.filesUpTo, { size: size(PAID_FILE) }), p.value.hubUnlimited);
   return lines;
@@ -250,6 +266,11 @@ useSeoMeta({
                 <span class="room-chip"><UIcon name="i-tabler-cloud" class="room-i" />{{ size(plan.storage) }}</span>
                 <span>{{ p.inTheCloud }}</span>
               </li>
+              <li v-if="ai(plan)" class="room ai">
+                <span class="room-chip ai-chip"><UIcon name="i-tabler-sparkles" class="room-i" />{{ ai(plan)!.credits }}</span>
+                <span>{{ p.aiCreditsLabel }}</span>
+                <span class="ai-sub">{{ ai(plan)!.actions }}</span>
+              </li>
               <li v-for="item in feats(plan)" :key="item">
                 <UIcon name="i-lucide-check" class="ck" />
                 <span>{{ item }}</span>
@@ -275,6 +296,11 @@ useSeoMeta({
               <span class="room-chip"><UIcon name="i-tabler-cloud" class="room-i" />{{ size(ultra.storage) }}</span>
               <span>{{ p.inTheCloud }}</span>
             </li>
+            <li v-if="ai(ultra)" class="room ai">
+              <span class="room-chip ai-chip"><UIcon name="i-tabler-sparkles" class="room-i" />{{ ai(ultra)!.credits }}</span>
+              <span>{{ p.aiCreditsLabel }}</span>
+              <span class="ai-sub">{{ ai(ultra)!.actions }}</span>
+            </li>
             <li v-for="item in feats(ultra)" :key="item">
               <UIcon name="i-lucide-check" class="ck" />
               <span>{{ item }}</span>
@@ -282,6 +308,37 @@ useSeoMeta({
           </ul>
           <a :href="paidHref(ultra.id)" target="_blank" rel="noopener noreferrer" class="lf-btn lf-btn-primary cta">{{ fmt(p.get, { plan: ultra.name }) }}</a>
         </article>
+      </section>
+
+      <section v-if="AI_CREDITS_OPEN" class="lf-card topup" aria-labelledby="topup-title">
+        <div class="tu-head">
+          <span class="ptile paid"><UIcon name="i-tabler-sparkles" class="pti" /></span>
+          <div>
+            <h2 id="topup-title" class="tu-h">{{ p.aiTopUp.title }}</h2>
+            <p class="tu-b">{{ p.aiTopUp.text }}</p>
+          </div>
+        </div>
+        <ul class="packs" :aria-label="p.aiTopUp.packs">
+          <li v-for="pack in packs" :key="pack.price" class="pack">
+            <span class="pack-price">{{ pack.price }}</span>
+            <span class="room-chip ai-chip"><UIcon name="i-tabler-sparkles" class="room-i" />{{ pack.credits }}</span>
+            <span class="pack-actions">{{ pack.actions }}</span>
+          </li>
+          <li class="pack custom">
+            <span class="pack-price"><UIcon name="i-tabler-adjustments-horizontal" class="pack-i" />{{ p.aiTopUp.custom }}</span>
+            <span class="pack-actions">{{ p.aiTopUp.customHint }}</span>
+          </li>
+        </ul>
+        <ul class="perks">
+          <li v-for="perk in perks" :key="perk.title" class="perk">
+            <span class="nic"><UIcon :name="perk.icon" class="nii" /></span>
+            <span>
+              <span class="nt">{{ perk.title }}</span>
+              <span class="nb">{{ perk.body }}</span>
+            </span>
+          </li>
+        </ul>
+        <p class="tu-where">{{ p.aiTopUp.where }}</p>
       </section>
 
       <ul class="notes">
@@ -296,7 +353,7 @@ useSeoMeta({
 
       <section class="faq" aria-labelledby="faq-title">
         <h2 id="faq-title" class="faq-h">{{ p.questions }}</h2>
-        <details v-for="item in p.faq" :key="item.q" class="qa">
+        <details v-for="item in faq" :key="item.q" class="qa">
           <summary>
             <span>{{ item.q }}</span>
             <UIcon name="i-lucide-chevron-down" class="chev" />
@@ -750,6 +807,145 @@ useSeoMeta({
     border-top: 1px solid var(--lf-line);
     padding-top: 1.25rem;
   }
+}
+
+/* The AI credits of a plan: the number on a blue-violet chip like the room,
+   "≈ N actions" under it */
+.ai {
+  flex-wrap: wrap;
+}
+
+.ai-chip {
+  background: linear-gradient(135deg, rgb(36 83 255 / 0.1), rgb(139 92 246 / 0.16));
+}
+
+.ai-sub {
+  flex-basis: 100%;
+  margin-top: -0.3rem;
+  color: var(--lf-ink-3);
+  font-size: 0.875rem;
+}
+
+/* Top-up: a white card under the plans, the packs in a row */
+.topup {
+  max-width: 72rem;
+  margin: clamp(2.5rem, 5vw, 3.5rem) auto 0;
+  background:
+    radial-gradient(60rem 14rem at 0% 0%, rgb(139 92 246 / 0.07), transparent 70%),
+    var(--lf-surface);
+}
+
+.tu-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.tu-h {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.tu-b {
+  max-width: 46rem;
+  margin: 0.4rem 0 0;
+  color: var(--lf-ink-2);
+  line-height: 1.5;
+}
+
+.packs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 1080px) {
+  .packs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .packs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.pack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  border: 1px solid var(--lf-line-strong);
+  border-radius: 12px;
+  background: var(--lf-surface);
+  padding: 1.1rem 1.25rem;
+}
+
+.pack-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.pack.custom {
+  justify-content: center;
+  border-style: dashed;
+  background: transparent;
+}
+
+.pack.custom .pack-price {
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+}
+
+.pack-i {
+  width: 1.4rem;
+  height: 1.4rem;
+  color: var(--lf-accent);
+}
+
+.pack-actions {
+  color: var(--lf-ink-2);
+  font-size: 0.9375rem;
+}
+
+.perks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin: 1.5rem 0 0;
+  border-top: 1px solid var(--lf-line);
+  padding: 1.5rem 0 0;
+  list-style: none;
+}
+
+@media (max-width: 800px) {
+  .perks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.perk {
+  display: flex;
+  gap: 0.875rem;
+}
+
+.tu-where {
+  margin: 1.25rem 0 0;
+  color: var(--lf-ink-3);
+  font-size: 0.875rem;
 }
 
 /* The notes: as the landing's facts, an icon tile and two lines */

@@ -450,7 +450,27 @@ export const it: Messages = {
     hubFree: "Pubblica fino a 3 cartelle sull’Hub",
     hubUnlimited: "Pubblica sull’Hub senza limiti",
     everythingInPro: "Tutto ciò che c’è in Pro",
-    aiCredits: "{credits} crediti IA al mese ≈ {actions} azioni IA",
+    aiCreditsLabel: "crediti IA al mese",
+    aiActionsApprox: "≈ {actions} azioni IA",
+    aiTopUp: {
+      title: "Serve più IA?",
+      text: "Ricarica con un pacchetto di crediti quando vuoi, su qualsiasi piano, Free compreso. Pile Commander AI funziona a crediti; la tua chiave o il tuo agente restano gratuiti.",
+      packs: "Pacchetti di crediti",
+      credits: "{credits} crediti",
+      actions: "≈ {actions} azioni IA",
+      custom: "Importo libero",
+      customHint: "da $5 · 1.000 crediti ogni $1",
+      perks: [
+        { title: "Non scadono mai", body: "I crediti acquistati restano finché esiste il tuo account." },
+        { title: "Per tutti", body: "Su qualsiasi piano, Free compreso. Nessun abbonamento richiesto." },
+        { title: "Prima i mensili", body: "La quota mensile del piano si usa prima dei crediti acquistati." },
+      ],
+      where: "Ricarica nell'app, in Impostazioni → IA.",
+      faq: [
+        { q: "Cosa sono i crediti IA?", a: "Pile Commander AI (riassumere una cartella, suggerire nomi, ordinare in cartelle, idee) si paga a crediti, e 1.000 crediti costano $1. Un'azione richiede di solito pochi crediti; l'app mostra il saldo e ogni addebito, e calcola «≈ azioni» a 4 crediti ciascuna. Usare il tuo provider o agente qui non costa nulla." },
+        { q: "I crediti IA scadono?", a: "I crediti mensili di un piano a pagamento si rinnovano il 1° e non si accumulano. I crediti di un pacchetto non scadono finché esiste il tuo account, e un'azione usa prima quelli mensili. I pacchetti non sono rimborsabili, salvo dove la legge lo richieda." },
+      ],
+    },
     taglines: {
       pro: "Le tue cartelle di ogni giorno",
       studio: "Lavoro ricco di immagini",

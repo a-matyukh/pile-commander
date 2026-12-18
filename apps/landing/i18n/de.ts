@@ -451,7 +451,27 @@ export const de: Messages = {
     hubFree: "Bis zu 3 Ordner im Hub veröffentlichen",
     hubUnlimited: "Unbegrenzt im Hub veröffentlichen",
     everythingInPro: "Alles aus Pro",
-    aiCredits: "{credits} KI-Credits im Monat ≈ {actions} KI-Aktionen",
+    aiCreditsLabel: "KI-Credits im Monat",
+    aiActionsApprox: "≈ {actions} KI-Aktionen",
+    aiTopUp: {
+      title: "Mehr KI nötig?",
+      text: "Lade jederzeit ein Credit-Paket nach, in jedem Tarif, auch in Free. Pile Commander AI läuft über Credits; dein eigener Schlüssel oder Agent bleibt kostenlos.",
+      packs: "Credit-Pakete",
+      credits: "{credits} Credits",
+      actions: "≈ {actions} KI-Aktionen",
+      custom: "Beliebiger Betrag",
+      customHint: "ab $5 · 1.000 Credits für je $1",
+      perks: [
+        { title: "Verfallen nie", body: "Gekaufte Credits bleiben, solange dein Konto besteht." },
+        { title: "Für alle", body: "In jedem Tarif, auch Free. Kein Abo nötig." },
+        { title: "Monatliche zuerst", body: "Das Monatskontingent des Tarifs wird vor gekauften Credits verbraucht." },
+      ],
+      where: "Aufladen in der App unter Einstellungen → KI.",
+      faq: [
+        { q: "Was sind KI-Credits?", a: "Pile Commander AI (einen Ordner zusammenfassen, Namen vorschlagen, in Ordner sortieren, Ideen) wird mit Credits bezahlt, 1.000 Credits kosten $1. Eine Aktion braucht meist wenige Credits; die App zeigt Guthaben und jede Abbuchung und rechnet „≈ Aktionen“ mit 4 Credits je Aktion. Mit eigenem Anbieter oder Agenten kostet es hier nichts." },
+        { q: "Verfallen KI-Credits?", a: "Die Monatscredits eines bezahlten Tarifs werden am 1. erneuert und nicht übertragen. Credits aus einem Paket verfallen nie, solange dein Konto besteht, und eine Aktion verbraucht zuerst die monatlichen. Pakete werden nicht erstattet, außer wenn das Gesetz es verlangt." },
+      ],
+    },
     taglines: {
       pro: "Deine Ordner für jeden Tag",
       studio: "Arbeit mit vielen Bildern",

@@ -450,7 +450,27 @@ export const pt: Messages = {
     hubFree: "Publique até 3 pastas no Hub",
     hubUnlimited: "Publique no Hub sem limite",
     everythingInPro: "Tudo o que há no Pro",
-    aiCredits: "{credits} créditos de IA por mês ≈ {actions} ações de IA",
+    aiCreditsLabel: "créditos de IA por mês",
+    aiActionsApprox: "≈ {actions} ações de IA",
+    aiTopUp: {
+      title: "Precisa de mais IA?",
+      text: "Recarregue com um pacote de créditos quando quiser, em qualquer plano, inclusive no Free. O Pile Commander AI funciona com créditos; sua própria chave ou agente continua grátis.",
+      packs: "Pacotes de créditos",
+      credits: "{credits} créditos",
+      actions: "≈ {actions} ações de IA",
+      custom: "Qualquer valor",
+      customHint: "a partir de $5 · 1.000 créditos a cada $1",
+      perks: [
+        { title: "Não expiram", body: "Os créditos comprados ficam enquanto sua conta existir." },
+        { title: "Para todos", body: "Em qualquer plano, inclusive Free. Sem precisar de assinatura." },
+        { title: "Os mensais primeiro", body: "A cota mensal do plano é usada antes dos créditos comprados." },
+      ],
+      where: "Recarregue no app, em Configurações → IA.",
+      faq: [
+        { q: "O que são créditos de IA?", a: "O Pile Commander AI (resumir uma pasta, sugerir nomes, organizar em pastas, ideias) é pago com créditos, e 1.000 créditos custam $1. Uma ação costuma levar poucos créditos; o app mostra o saldo e cada cobrança, e conta «≈ ações» a 4 créditos cada. Usar seu próprio provedor ou agente não custa nada aqui." },
+        { q: "Os créditos de IA expiram?", a: "Os créditos mensais de um plano pago são renovados no dia 1 e não acumulam. Os créditos de um pacote não expiram enquanto sua conta existir, e uma ação usa primeiro os mensais. Os pacotes não são reembolsados, exceto quando a lei exigir." },
+      ],
+    },
     taglines: {
       pro: "Suas pastas do dia a dia",
       studio: "Trabalho pesado em imagens",

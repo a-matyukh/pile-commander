@@ -12,3 +12,14 @@ export const AI_PLAN_CREDITS = { pro: 4500, studio: 7000, max: 11500, ultra: 180
 
 /** Credits a typical action costs (apps/client/src/services/ai/credits.ts) */
 export const CREDITS_PER_ACTION = 4;
+
+/**
+ * The credit packs on sale (POLAR_AI_PACKS on the backend; 1 000 credits a
+ * dollar, one-time, never expire). The prices live in Polar: change them
+ * here together
+ */
+export const AI_PACKS = [
+  { usd: 5, credits: 5000 },
+  { usd: 15, credits: 15000 },
+  { usd: 30, credits: 30000 },
+] as const;

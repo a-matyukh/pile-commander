@@ -471,7 +471,27 @@ export const en = {
     hubFree: "Publish up to 3 folders on the Hub",
     hubUnlimited: "Publish on the Hub without a limit",
     everythingInPro: "Everything in Pro",
-    aiCredits: "{credits} AI credits a month ≈ {actions} AI actions",
+    aiCreditsLabel: "AI credits a month",
+    aiActionsApprox: "≈ {actions} AI actions",
+    aiTopUp: {
+      title: "Need more AI?",
+      text: "Top up with a credit pack any time, on any plan — Free included. Pile Commander AI runs on credits; your own key or agent stays free.",
+      packs: "Credit packs",
+      credits: "{credits} credits",
+      actions: "≈ {actions} AI actions",
+      custom: "Any amount",
+      customHint: "from $5 · 1,000 credits for every $1",
+      perks: [
+        { title: "Never expire", body: "Bought credits stay as long as your account does." },
+        { title: "For everyone", body: "On any plan, Free included. No subscription needed." },
+        { title: "Monthly credits go first", body: "A plan's monthly allowance is used before bought credits." },
+      ],
+      where: "Top up in the app, in Settings → AI.",
+      faq: [
+        { q: "What are AI credits?", a: "Pile Commander AI — summarizing a folder, suggesting names, sorting into folders, ideas — is paid in credits, and 1,000 credits cost $1. An action usually takes a few credits; the app shows your balance and every charge, and counts \"≈ actions\" at 4 credits each. Using your own provider or agent costs nothing here." },
+        { q: "Do AI credits expire?", a: "A paid plan's monthly credits are renewed on the 1st and don't carry over. Credits from a pack never expire while your account exists, and an action uses the monthly ones first. Packs aren't refunded, except where the law requires it." },
+      ],
+    },
     taglines: {
       pro: "Your everyday folders",
       studio: "Image-heavy work",

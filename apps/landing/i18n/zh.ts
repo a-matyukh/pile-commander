@@ -450,7 +450,27 @@ export const zh: Messages = {
     hubFree: "最多可在 Hub 发布 3 个文件夹",
     hubUnlimited: "在 Hub 发布不限数量",
     everythingInPro: "包含 Pro 的全部内容",
-    aiCredits: "每月 {credits} AI 积分 ≈ {actions} 次 AI 操作",
+    aiCreditsLabel: "AI 积分 / 月",
+    aiActionsApprox: "≈ {actions} 次 AI 操作",
+    aiTopUp: {
+      title: "需要更多 AI？",
+      text: "任何时候、任何套餐（包括 Free）都可以购买积分包充值。Pile Commander AI 按积分计费；使用自己的密钥或代理仍然免费。",
+      packs: "积分包",
+      credits: "{credits} 积分",
+      actions: "≈ {actions} 次 AI 操作",
+      custom: "任意金额",
+      customHint: "$5 起 · 每 $1 得 1,000 积分",
+      perks: [
+        { title: "永不过期", body: "购买的积分在账户存续期间一直有效。" },
+        { title: "人人可用", body: "任何套餐都可以，包括 Free，无需订阅。" },
+        { title: "先用月度积分", body: "先使用套餐的月度额度，再使用购买的积分。" },
+      ],
+      where: "在应用的「设置 → AI」中充值。",
+      faq: [
+        { q: "什么是 AI 积分？", a: "Pile Commander AI（总结文件夹、建议名称、按文件夹整理、点子）按积分计费，1,000 积分 $1。一次操作通常只需几个积分；应用会显示余额和每一笔扣除，并按每次 4 积分估算“≈ 操作次数”。使用自己的服务商或代理在这里不收费。" },
+        { q: "AI 积分会过期吗？", a: "付费套餐的月度积分每月 1 日更新，未用完的不会结转。积分包中的积分在账户存续期间永不过期，一次操作会先使用月度积分。积分包不退款，法律另有规定的除外。" },
+      ],
+    },
     taglines: {
       pro: "你的日常文件夹",
       studio: "图片密集的工作",

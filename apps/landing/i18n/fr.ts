@@ -450,7 +450,27 @@ export const fr: Messages = {
     hubFree: "Publiez jusqu’à 3 dossiers sur le Hub",
     hubUnlimited: "Publiez sur le Hub sans limite",
     everythingInPro: "Tout ce qui est dans Pro",
-    aiCredits: "{credits} crédits IA par mois ≈ {actions} actions IA",
+    aiCreditsLabel: "crédits IA par mois",
+    aiActionsApprox: "≈ {actions} actions IA",
+    aiTopUp: {
+      title: "Besoin de plus d'IA ?",
+      text: "Rechargez avec un pack de crédits à tout moment, sur n'importe quel forfait, Free compris. Pile Commander AI fonctionne avec des crédits ; votre propre clé ou agent reste gratuit.",
+      packs: "Packs de crédits",
+      credits: "{credits} crédits",
+      actions: "≈ {actions} actions IA",
+      custom: "Montant libre",
+      customHint: "à partir de 5 $ · 1 000 crédits pour 1 $",
+      perks: [
+        { title: "N'expirent jamais", body: "Les crédits achetés restent tant que votre compte existe." },
+        { title: "Pour tous", body: "Sur tout forfait, Free compris. Aucun abonnement requis." },
+        { title: "Les mensuels d'abord", body: "Le quota mensuel du forfait est utilisé avant les crédits achetés." },
+      ],
+      where: "Rechargez dans l'app, dans Réglages → IA.",
+      faq: [
+        { q: "Que sont les crédits IA ?", a: "Pile Commander AI (résumer un dossier, proposer des noms, trier dans des dossiers, des idées) se paie en crédits, et 1 000 crédits coûtent 1 $. Une action coûte en général quelques crédits ; l'app affiche votre solde et chaque débit, et compte « ≈ actions » à 4 crédits chacune. Utiliser votre propre fournisseur ou agent ne coûte rien ici." },
+        { q: "Les crédits IA expirent-ils ?", a: "Les crédits mensuels d'un forfait payant sont renouvelés le 1er et ne se reportent pas. Les crédits d'un pack n'expirent jamais tant que votre compte existe, et une action utilise d'abord les mensuels. Les packs ne sont pas remboursés, sauf si la loi l'exige." },
+      ],
+    },
     taglines: {
       pro: "Vos dossiers de tous les jours",
       studio: "Travail riche en images",
