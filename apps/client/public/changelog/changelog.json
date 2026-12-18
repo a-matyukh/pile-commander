@@ -1,6 +1,157 @@
 {
   "entries": [
     {
+      "version": "3.1.3",
+      "date": "2026-12-18",
+      "title": {
+        "ru": "Ещё пять языков",
+        "en": "Five more languages",
+        "es": "Cinco idiomas más",
+        "de": "Fünf weitere Sprachen",
+        "fr": "Cinq langues de plus",
+        "it": "Altre cinque lingue",
+        "pt": "Mais cinco idiomas",
+        "ja": "5 つの言語を追加",
+        "zh": "新增五种语言"
+      },
+      "text": {
+        "ru": "Pile Commander теперь говорит по-французски, по-итальянски, по-португальски, по-японски и по-китайски. Язык выбирается в Настройки → Интерфейс → Язык.",
+        "en": "Pile Commander now speaks French, Italian, Portuguese, Japanese and Chinese. Pick the language in Settings → Interface → Language.",
+        "es": "Pile Commander ahora está en francés, italiano, portugués, japonés y chino. Elige el idioma en Ajustes → Interfaz → Idioma.",
+        "de": "Pile Commander gibt es jetzt auch auf Französisch, Italienisch, Portugiesisch, Japanisch und Chinesisch. Die Sprache wählst du unter Einstellungen → Oberfläche → Sprache.",
+        "fr": "Pile Commander parle désormais français, italien, portugais, japonais et chinois. Choisissez la langue dans Réglages → Interface → Langue.",
+        "it": "Pile Commander ora parla francese, italiano, portoghese, giapponese e cinese. Scegli la lingua in Impostazioni → Interfaccia → Lingua.",
+        "pt": "O Pile Commander agora fala francês, italiano, português, japonês e chinês. Escolha o idioma em Configurações → Interface → Idioma.",
+        "ja": "Pile Commander がフランス語、イタリア語、ポルトガル語、日本語、中国語に対応しました。言語は 設定 → インターフェース → 言語 で選べます。",
+        "zh": "Pile Commander 现已支持法语、意大利语、葡萄牙语、日语和中文。可在 设置 → 界面 → 语言 中选择语言。"
+      }
+    },
+    {
+      "version": "3.1.3",
+      "title": {
+        "ru": "3D снова работает",
+        "en": "3D works again",
+        "es": "3D vuelve a funcionar",
+        "de": "3D funktioniert wieder",
+        "fr": "La 3D fonctionne à nouveau",
+        "it": "Il 3D funziona di nuovo",
+        "pt": "O 3D voltou a funcionar",
+        "ja": "3D が再び使えるように",
+        "zh": "3D 视图恢复正常"
+      },
+      "text": {
+        "ru": "Вид 3D снова показывает пространство, а не доску поверх него.",
+        "en": "The 3D view shows its space again, not the board on top of it.",
+        "es": "La vista 3D vuelve a mostrar su espacio, no el tablero encima.",
+        "de": "Die 3D-Ansicht zeigt wieder ihren Raum statt des Boards darüber.",
+        "fr": "La vue 3D affiche à nouveau son espace, et non le tableau par-dessus.",
+        "it": "La vista 3D mostra di nuovo il suo spazio, non la bacheca sopra.",
+        "pt": "A visualização 3D volta a mostrar o seu espaço, não o quadro por cima.",
+        "ja": "3D ビューに、上に重なったボードではなく本来の空間が表示されるようになりました。",
+        "zh": "3D 视图重新显示空间本身，而不是叠在上面的白板。"
+      }
+    },
+    {
+      "version": "3.1.3",
+      "title": {
+        "ru": "Фото с iPhone",
+        "en": "Photos from an iPhone",
+        "es": "Fotos desde el iPhone",
+        "de": "Fotos vom iPhone",
+        "fr": "Photos depuis l’iPhone",
+        "it": "Foto dall’iPhone",
+        "pt": "Fotos do iPhone",
+        "ja": "iPhone の写真",
+        "zh": "iPhone 上的照片"
+      },
+      "text": {
+        "ru": "В браузере на iPhone фото из медиатеки снова добавляются — и при импорте, и как картинка. Раньше выбор иногда ничего не делал.",
+        "en": "In the browser on an iPhone, photos from the library can be added again, both when importing and as a picture. Before, picking one sometimes did nothing.",
+        "es": "En el navegador del iPhone, las fotos de la fototeca se pueden añadir de nuevo, tanto al importar como imagen. Antes, elegir una a veces no hacía nada.",
+        "de": "Im Browser auf dem iPhone lassen sich Fotos aus der Mediathek wieder hinzufügen, beim Import wie als Bild. Vorher passierte bei der Auswahl manchmal nichts.",
+        "fr": "Dans le navigateur de l’iPhone, les photos de la photothèque s’ajoutent à nouveau, à l’import comme en image. Avant, les choisir ne faisait parfois rien.",
+        "it": "Nel browser dell’iPhone le foto della libreria si aggiungono di nuovo, sia nell’importazione sia come immagine. Prima, sceglierne una a volte non faceva nulla.",
+        "pt": "No navegador do iPhone, as fotos da biblioteca voltam a ser adicionadas, tanto ao importar quanto como imagem. Antes, escolher uma às vezes não fazia nada.",
+        "ja": "iPhone のブラウザで、写真ライブラリの写真を再び追加できるようになりました（読み込みでも画像としても）。以前は選んでも何も起きないことがありました。",
+        "zh": "在 iPhone 的浏览器中，照片图库里的照片又可以添加了，无论是导入还是作为图片。之前选择后有时没有任何反应。"
+      }
+    },
+    {
+      "version": "3.1.3",
+      "title": {
+        "ru": "Понятнее с синхронизацией",
+        "en": "Clearer sync",
+        "es": "Sincronización más clara",
+        "de": "Klarere Synchronisierung",
+        "fr": "Une synchro plus claire",
+        "it": "Sincronizzazione più chiara",
+        "pt": "Sincronização mais clara",
+        "ja": "同期がわかりやすく",
+        "zh": "同步更清楚"
+      },
+      "text": {
+        "ru": "Если облачную папку удалили или перенесли в корзину, приложение предлагает «Остановить синхронизацию». В дереве папка, которую синхронизирует другой аккаунт, больше не отмечается как синхронизированная.",
+        "en": "If a cloud folder was deleted or moved to the trash, the app now points you to Stop syncing. In the tree, a folder synced by another account no longer shows as synced.",
+        "es": "Si una carpeta en la nube se eliminó o se movió a la papelera, la app te indica «Dejar de sincronizar». En el árbol, una carpeta sincronizada por otra cuenta ya no aparece como sincronizada.",
+        "de": "Wurde ein Cloud-Ordner gelöscht oder in den Papierkorb verschoben, verweist die App jetzt auf „Synchronisierung beenden“. Im Baum wird ein Ordner, den ein anderes Konto synchronisiert, nicht mehr als synchronisiert angezeigt.",
+        "fr": "Si un dossier cloud a été supprimé ou mis à la corbeille, l’app vous propose « Arrêter la synchro ». Dans l’arborescence, un dossier synchronisé par un autre compte n’apparaît plus comme synchronisé.",
+        "it": "Se una cartella nel cloud è stata eliminata o spostata nel cestino, l’app ti indica «Interrompi la sincronizzazione». Nell’albero, una cartella sincronizzata da un altro account non risulta più sincronizzata.",
+        "pt": "Se uma pasta na nuvem foi excluída ou movida para a lixeira, o app indica «Parar de sincronizar». Na árvore, uma pasta sincronizada por outra conta não aparece mais como sincronizada.",
+        "ja": "クラウドフォルダが削除またはゴミ箱に移動された場合、アプリが「同期を停止」を案内します。ツリーでは、別のアカウントが同期しているフォルダが同期済みと表示されなくなりました。",
+        "zh": "如果云端文件夹被删除或移到回收站，应用会提示你“停止同步”。在目录树中，由其他账号同步的文件夹不再显示为已同步。"
+      }
+    },
+    {
+      "version": "3.1.3",
+      "title": {
+        "ru": "ИИ-кредиты на виду",
+        "en": "AI credits at a glance",
+        "es": "Créditos de IA a la vista",
+        "de": "KI-Credits auf einen Blick",
+        "fr": "Les crédits IA en un coup d’œil",
+        "it": "Crediti IA a colpo d’occhio",
+        "pt": "Créditos de IA à vista",
+        "ja": "AI クレジットがひと目でわかる",
+        "zh": "AI 点数一目了然"
+      },
+      "text": {
+        "ru": "На странице аккаунта рядом с местом в облаке виден баланс ИИ-кредитов: сколько осталось из месячных кредитов тарифа и из купленных пакетов. На экране пополнения пакеты и «Другая сумма» стали карточками с ценой, кредитами и примерным числом действий ИИ, а рядом напоминание, что купленные кредиты не сгорают.",
+        "en": "The account page shows your AI credits next to your cloud room: what is left of the plan’s monthly credits and of the packs you bought. On the top-up screen, the packs and Another amount are now cards with the price, the credits and about how many AI actions they bring, with a reminder that bought credits never expire.",
+        "es": "La página de la cuenta muestra tus créditos de IA junto al espacio en la nube: lo que queda de los créditos mensuales del plan y de los paquetes comprados. En la pantalla de recarga, los paquetes y «Otra cantidad» son ahora tarjetas con el precio, los créditos y cuántas acciones de IA dan aproximadamente, y un recordatorio de que los créditos comprados no caducan.",
+        "de": "Die Kontoseite zeigt deine KI-Credits neben deinem Cloud-Speicher: was von den Monats-Credits des Tarifs und von gekauften Paketen übrig ist. Auf dem Aufladen-Bildschirm sind die Pakete und „Anderer Betrag“ jetzt Karten mit Preis, Credits und ungefährer Zahl an KI-Aktionen, dazu der Hinweis, dass gekaufte Credits nicht verfallen.",
+        "fr": "La page du compte affiche vos crédits IA à côté de votre espace cloud : ce qu’il reste des crédits mensuels du forfait et des packs achetés. Sur l’écran de recharge, les packs et « Autre montant » sont désormais des cartes avec le prix, les crédits et le nombre approximatif d’actions IA, avec un rappel que les crédits achetés n’expirent jamais.",
+        "it": "La pagina dell’account mostra i tuoi crediti IA accanto allo spazio nel cloud: quanto resta dei crediti mensili del piano e dei pacchetti acquistati. Nella schermata di ricarica, i pacchetti e «Un altro importo» sono ora schede con il prezzo, i crediti e circa quante azioni IA offrono, con un promemoria che i crediti acquistati non scadono mai.",
+        "pt": "A página da conta mostra seus créditos de IA ao lado do espaço na nuvem: o que resta dos créditos mensais do plano e dos pacotes comprados. Na tela de recarga, os pacotes e «Outro valor» agora são cartões com o preço, os créditos e quantas ações de IA rendem, aproximadamente, com um lembrete de que os créditos comprados nunca expiram.",
+        "ja": "アカウントページで、クラウドの容量の隣に AI クレジットが表示されるようになりました。プランの今月分と購入したパックのそれぞれの残りがわかります。補充画面では、パックと「ほかの金額」が価格・クレジット数・おおよその AI アクション数を示すカードになり、購入したクレジットに期限がないことも案内されます。",
+        "zh": "账号页面现在会在云端空间旁显示 AI 点数：套餐本月点数和已购买点数包各剩多少。在充值页面，点数包和“其他金额”变成了卡片，显示价格、点数和大约可用的 AI 操作次数，并提醒已购买的点数永不过期。"
+      }
+    },
+    {
+      "version": "3.1.3",
+      "title": {
+        "ru": "Имя облачной папки в окнах ИИ",
+        "en": "The cloud folder’s name in AI windows",
+        "es": "El nombre de la carpeta en la nube en las ventanas de IA",
+        "de": "Der Name des Cloud-Ordners in KI-Fenstern",
+        "fr": "Le nom du dossier cloud dans les fenêtres IA",
+        "it": "Il nome della cartella nel cloud nelle finestre IA",
+        "pt": "O nome da pasta na nuvem nas janelas de IA",
+        "ja": "AI のウィンドウにクラウドフォルダの名前",
+        "zh": "AI 窗口中显示云端文件夹名称"
+      },
+      "text": {
+        "ru": "Если облачная папка открыта с самого верха, окна ИИ — пересказ, идеи и сортировка — называют её по имени, а не пустыми кавычками.",
+        "en": "When a cloud folder is open at its top, the AI windows (summary, ideas and sorting) call it by its name, not by empty quotes.",
+        "es": "Cuando una carpeta en la nube está abierta desde su nivel superior, las ventanas de IA (resumen, ideas y ordenación) la llaman por su nombre, no con comillas vacías.",
+        "de": "Ist ein Cloud-Ordner ganz oben geöffnet, nennen ihn die KI-Fenster (Zusammenfassung, Ideen und Sortieren) bei seinem Namen statt mit leeren Anführungszeichen.",
+        "fr": "Quand un dossier cloud est ouvert à sa racine, les fenêtres IA (résumé, idées et tri) l’appellent par son nom, et non par des guillemets vides.",
+        "it": "Quando una cartella nel cloud è aperta dal livello più alto, le finestre IA (riassunto, idee e ordinamento) la chiamano per nome, non con virgolette vuote.",
+        "pt": "Quando uma pasta na nuvem está aberta no nível mais alto, as janelas de IA (resumo, ideias e organização) a chamam pelo nome, não por aspas vazias.",
+        "ja": "クラウドフォルダを最上位で開いているとき、AI のウィンドウ（要約・アイデア・仕分け）で空の引用符ではなくフォルダ名が表示されるようになりました。",
+        "zh": "在顶层打开云端文件夹时，AI 窗口（总结、灵感和归类）会显示它的名称，而不是空引号。"
+      }
+    },
+    {
       "version": "3.1.2",
       "date": "2026-12-16",
       "title": {
