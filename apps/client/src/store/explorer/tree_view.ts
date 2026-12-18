@@ -57,7 +57,7 @@ export type TreeFilterSources = {
 	root_folder_id: string
 	cloud: boolean
 	bookmarks: readonly FolderRef[]
-	/** Local folder paths linked to a cloud workspace on this device */
+	/** Local folder paths the signed-in account syncs on this device */
 	sync_roots: readonly string[]
 	/** Cloud: this root is synced with a local folder on this device */
 	cloud_synced: boolean

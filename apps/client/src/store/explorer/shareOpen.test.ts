@@ -18,7 +18,7 @@ vi.mock('@/store/localSync', () => ({
 	unlink_folder: vi.fn(),
 }))
 
-import { open_shared_cloud } from './share'
+import { open_shared_cloud, shows_synced } from './share'
 
 function link(root: string, user_id: string, workspace_id = 'ws-1'): SyncLink {
 	return { root, name: 'Notes', workspace_id, user_id }
@@ -93,5 +93,24 @@ describe('format_bytes', () => {
 		expect(format_bytes(0)).toBe('0 Б')
 		expect(format_bytes(1536)).toBe('1,5 КБ')
 		expect(format_bytes(5 * 1024 * 1024)).toBe('5,0 МБ')
+	})
+})
+
+describe('shows_synced on this device', () => {
+	test('a folder this account syncs shows as synced', () => {
+		cloud.user = { id: 'me' } as User
+		links.value = { '/Notes': link('/Notes', 'me') }
+		expect(shows_synced(notes)).toBe(true)
+	})
+
+	test('another account’s link does not show as synced', () => {
+		cloud.user = { id: 'me' } as User
+		links.value = { '/Notes': link('/Notes', 'someone-else') }
+		expect(shows_synced(notes)).toBe(false)
+	})
+
+	test('signed out, no folder shows as synced', () => {
+		links.value = { '/Notes': link('/Notes', 'me') }
+		expect(shows_synced(notes)).toBe(false)
 	})
 })

@@ -90,11 +90,16 @@ export function can_sync(ref: FolderRef, can_write: boolean): boolean {
 	return ref.drive_id === 'local' && !is_drive_root(ref)
 }
 
-/** The link this folder is part of: a folder on this Mac by its path, a cloud folder by its top-level folder */
+/**
+ * The signed-in account's link this folder is the top of: a folder on this
+ * Mac by its path, a cloud folder by its top-level folder. Another account's
+ * link on this device does not count: it does not sync while that account is
+ * signed out, and its cloud folder may be gone
+ */
 export function sync_link_for(ref: FolderRef): SyncLink | null {
-	return ref.drive_id === 'cloud'
-		? synced_folder_of(ref.root_id)
-		: sync_link_of(normalize_workspace_id(ref.folder_id))
+	if (ref.drive_id === 'cloud') return synced_folder_of(ref.root_id)
+	const link = sync_link_of(normalize_workspace_id(ref.folder_id))
+	return link && link.user_id === cloud.user?.id ? link : null
 }
 
 /** This folder, then each parent, nearest first. `/a/b` yields `/a/b`, `/a`. */

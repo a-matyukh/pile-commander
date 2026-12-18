@@ -1,6 +1,6 @@
 import type { WorkspaceTree } from '@/domain/WorkspaceTree'
 import cloud from '@/store/cloud'
-import { sync_link_roots, synced_folder_of } from '@/store/localSync'
+import { my_sync_roots, synced_folder_of } from '@/store/localSync'
 import { show_hidden_files } from '@/store/showHiddenFiles'
 import { explorer_bookmarks } from './bookmarks'
 import { tree_root_folder_id, visible_folder_children, type ExplorerTreeRoot } from './tree'
@@ -30,7 +30,7 @@ function filter_sources(item: ExplorerTreeRoot): TreeFilterSources {
 		root_folder_id: tree_root_folder_id(item),
 		cloud: is_cloud,
 		bookmarks: explorer_bookmarks.value,
-		sync_roots: is_cloud ? [] : sync_link_roots(),
+		sync_roots: is_cloud ? [] : my_sync_roots(),
 		// this computer's link, or another computer's recent sync record
 		cloud_synced: is_cloud && (synced_folder_of(root_id) !== null || cloud.synced_on[root_id] !== undefined),
 		cloud_shared: is_cloud && cloud.shared_out[root_id] === true,
