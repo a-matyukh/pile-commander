@@ -126,8 +126,9 @@ watch(() => workspace.value?.opened_folder_id, (opened) => {
 		<div v-if="own_list" class="dock">
 			<FolderActionsPanel no_delete_key />
 		</div>
-		<!-- The current views keep their touch actions ("Select"); List and Gallery select by tap -->
-		<template v-else>
+		<!-- The current views keep their touch actions ("Select"); List and Gallery select by tap.
+		     3D is a view of its own too: the board under it would cover the scene -->
+		<template v-else-if="scope.container.value?.view !== '3d'">
 			<FolderContainer :key="workspace.uid" />
 			<FolderActionsPanel />
 		</template>
