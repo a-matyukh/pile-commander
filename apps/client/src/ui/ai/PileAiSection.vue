@@ -28,9 +28,6 @@ const plan = computed(() => cloud_store.billing?.plan ?? 'free')
 const available = computed(() => credits_available(ai_wallet.wallet))
 const plan_now = computed(() => plan_credits_now(ai_wallet.wallet))
 const plan_month = computed(() => PLAN_CREDITS[plan.value] ?? 0)
-function pack_label(pack: { amount: number; currency: string; credits: number }): string {
-	return t('pile_ai.buy', { price: format_money(pack.amount, pack.currency, intl_locale()), credits: number(pack.credits) })
-}
 const custom_note = computed(() => {
 	const custom = ai_wallet.custom
 	if (!custom) return null
@@ -108,26 +105,34 @@ watch(ai_signed_in, refresh)
 
 			<div class="buy">
 				<p v-if="ai_wallet.packs.length || ai_wallet.custom" class="lb">{{ t('pile_ai.top_up') }}</p>
-				<div v-if="ai_wallet.packs.length" class="packs">
-					<Button
+				<div v-if="ai_wallet.packs.length || ai_wallet.custom" class="packs">
+					<button
 						v-for="pack in ai_wallet.packs"
 						:key="pack.credits"
-						icon="tabler:plus"
-						:loading="ai_wallet.buying_what === pack.credits"
+						type="button"
+						class="pack"
+						:class="{ busy: ai_wallet.buying_what === pack.credits }"
 						:disabled="ai_wallet.buying"
 						@click="buy_ai_pack(pack.credits)"
 					>
-						{{ pack_label(pack) }}
-					</Button>
+						<span class="price">{{ format_money(pack.amount, pack.currency, intl_locale()) }}</span>
+						<span class="credits"><Icon icon="lucide:sparkles" class="spark-s" />{{ t('pile_ai.pack_credits', { credits: number(pack.credits) }) }}</span>
+						<span class="acts">{{ t('pile_ai.pack_actions', { actions: number(actions_for(pack.credits)) }) }}</span>
+					</button>
+					<button
+						v-if="ai_wallet.custom"
+						type="button"
+						class="pack own"
+						:class="{ busy: ai_wallet.buying_what === 'custom' }"
+						:disabled="ai_wallet.buying"
+						@click="buy_ai_pack('custom')"
+					>
+						<span class="price own-t"><Icon icon="tabler:adjustments-horizontal" class="own-i" />{{ t('pile_ai.custom') }}</span>
+						<span class="acts">{{ t('pile_ai.pack_from', { min: format_money(ai_wallet.custom.min_amount, ai_wallet.custom.currency, intl_locale()) }) }}</span>
+					</button>
 				</div>
 				<p v-if="!ai_wallet.packs.length && !ai_wallet.custom" class="note">{{ t('pile_ai.not_on_sale') }}</p>
-				<p v-if="ai_wallet.packs.length" class="note">
-					{{ t('pile_ai.buy_d', { actions: number(actions_for(ai_wallet.packs[0].credits)), credits: number(ai_wallet.packs[0].credits) }) }}
-				</p>
-				<p v-if="ai_wallet.custom" class="custom">
-					<button type="button" class="link" :disabled="ai_wallet.buying" @click="buy_ai_pack('custom')">{{ t('pile_ai.custom') }}</button>
-					<span class="note">{{ custom_note }}</span>
-				</p>
+								<p v-if="ai_wallet.custom" class="note">{{ custom_note }}</p>
 				<p v-if="ai_wallet.buy_failed" class="err">{{ t('pile_ai.buy_failed') }}</p>
 			</div>
 
@@ -166,8 +171,7 @@ watch(ai_signed_in, refresh)
 	margin: 0;
 	font-weight: 500;
 }
-.cta,
-.buy :deep(.btn) {
+.cta {
 	align-self: flex-start;
 }
 .balance {
@@ -212,29 +216,83 @@ watch(ai_signed_in, refresh)
 	color: var(--text-secondary);
 }
 .packs {
-	display: flex;
-	flex-wrap: wrap;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
 	gap: 8px;
 }
-.custom {
+.pack {
 	display: flex;
-	align-items: baseline;
-	gap: 8px;
-	margin: 0;
-	flex-wrap: wrap;
-}
-.link {
-	padding: 0;
-	border: none;
-	background: none;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 4px;
+	padding: 12px 14px;
+	border: 0.5px solid var(--border);
+	border-radius: 12px;
+	background: var(--bg-primary, transparent);
 	font: inherit;
-	font-size: 13px;
-	color: var(--text-accent);
+	color: inherit;
+	text-align: left;
 	cursor: pointer;
+	transition: border-color .15s, box-shadow .15s, transform .15s;
 }
-.link:disabled {
-	opacity: .5;
+.pack:hover:not(:disabled) {
+	border-color: var(--text-accent);
+	box-shadow: 0 2px 10px color-mix(in srgb, var(--text-accent) 14%, transparent);
+}
+.pack:active:not(:disabled) {
+	transform: translateY(1px);
+}
+.pack:disabled {
+	opacity: .55;
 	cursor: default;
+}
+.pack.busy {
+	opacity: 1;
+	border-color: var(--text-accent);
+}
+.price {
+	font-size: 22px;
+	font-weight: 600;
+	letter-spacing: -0.02em;
+	line-height: 1.15;
+	font-variant-numeric: tabular-nums;
+}
+.credits {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	padding: 2px 9px 2px 7px;
+	border-radius: 99px;
+	background: color-mix(in srgb, var(--text-accent) 12%, transparent);
+	color: var(--text-accent);
+	font-size: 12px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+.spark-s {
+	font-size: 13px;
+}
+.acts {
+	font-size: 12px;
+	color: var(--text-muted);
+}
+.pack.own {
+	grid-column: 1 / -1;
+	flex-direction: row;
+	align-items: center;
+	justify-content: space-between;
+	border-style: dashed;
+}
+.own-t {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 15px;
+	letter-spacing: 0;
+}
+.own-i {
+	font-size: 18px;
+	color: var(--text-accent);
 }
 .buy {
 	display: flex;
