@@ -3,16 +3,18 @@ name: Rust cache
 # Compiles the desktop app's Rust dependencies on main and saves them, so the
 # Release workflow (started by a tag, which may read caches of main only)
 # restores them instead of building hundreds of crates on every platform.
-# Same matrix and shared-key as release.yml. Runs when the dependencies
-# change, weekly (a new stable Rust changes the cache key), or by hand.
+# Same matrix and shared-key as release.yml. Runs after each Release has
+# finished (workflow_run runs on main, so it saves where the next tag reads),
+# weekly (a new stable Rust changes the cache key), or by hand.
+#
+# Not on a push of Cargo files: every "Ship x.y.z" commit bumps the version in
+# them, so the warm-up started together with the release and took the macOS
+# runners the release needed — its mac job then waited ~10 minutes in queue.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - apps/client/src-tauri/Cargo.toml
-      - apps/client/src-tauri/Cargo.lock
-      - .github/workflows/rust-cache.yml
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
   schedule:
     - cron: "0 4 * * 1"
   workflow_dispatch:
