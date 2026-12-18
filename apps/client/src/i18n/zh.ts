@@ -1249,6 +1249,7 @@ export const zh: typeof ru = {
 		pack_credits: '{credits} 积分',
 		pack_actions: '≈ {actions} 次 AI 操作',
 		pack_from: '{min} 起',
+		pack_never: '已购买的积分永不过期。',
 		top_up: '充值',
 		custom: '其他金额',
 		custom_d: '{min} 起任意金额，每美元 {credits} 积分',

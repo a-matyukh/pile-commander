@@ -104,7 +104,10 @@ watch(ai_signed_in, refresh)
 			<p v-if="plan_month === 0" class="note">{{ t('pile_ai.plans_hint', { pro: number(PLAN_CREDITS.pro), actions: number(actions_for(PLAN_CREDITS.pro)) }) }}</p>
 
 			<div class="buy">
-				<p v-if="ai_wallet.packs.length || ai_wallet.custom" class="lb">{{ t('pile_ai.top_up') }}</p>
+				<p v-if="ai_wallet.packs.length || ai_wallet.custom" class="lb top">
+					{{ t('pile_ai.top_up') }}
+					<span class="never"><Icon icon="lucide:infinity" class="never-i" />{{ t('pile_ai.pack_never') }}</span>
+				</p>
 				<div v-if="ai_wallet.packs.length || ai_wallet.custom" class="packs">
 					<button
 						v-for="pack in ai_wallet.packs"
@@ -306,6 +309,23 @@ watch(ai_signed_in, refresh)
 	gap: 8px;
 	padding-top: 8px;
 	border-top: 0.5px solid var(--border);
+}
+.lb.top {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 4px 12px;
+}
+.never {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	color: var(--text-secondary);
+}
+.never-i {
+	font-size: 14px;
+	color: var(--text-accent);
 }
 .lb {
 	margin: 0;

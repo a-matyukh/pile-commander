@@ -1240,6 +1240,7 @@ export const ru = {
 		pack_credits: '{credits} кредитов',
 		pack_actions: '≈ {actions} ИИ-действий',
 		pack_from: 'от {min}',
+		pack_never: 'Купленные кредиты не сгорают.',
 		top_up: 'Пополнить',
 		custom: 'Другая сумма',
 		custom_d: 'любая сумма от {min}, {credits} кредитов за доллар',

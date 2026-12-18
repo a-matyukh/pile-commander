@@ -1242,6 +1242,7 @@ export const en: typeof ru = {
 		pack_credits: '{credits} credits',
 		pack_actions: '≈ {actions} AI actions',
 		pack_from: 'from {min}',
+		pack_never: 'Bought credits never expire.',
 		top_up: 'Top up',
 		custom: 'Another amount',
 		custom_d: 'any amount from {min}, {credits} credits a dollar',

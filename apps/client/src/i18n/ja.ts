@@ -1249,6 +1249,7 @@ export const ja: typeof ru = {
 		pack_credits: '{credits} クレジット',
 		pack_actions: '約 {actions} 回の AI 操作',
 		pack_from: '{min} から',
+		pack_never: '購入したクレジットに期限はありません。',
 		top_up: '補充',
 		custom: 'ほかの金額',
 		custom_d: '{min} 以上の好きな金額、1 ドルあたり {credits} クレジット',

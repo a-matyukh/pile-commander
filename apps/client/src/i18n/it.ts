@@ -1248,6 +1248,7 @@ export const it: typeof ru = {
 		pack_credits: '{credits} crediti',
 		pack_actions: '≈ {actions} azioni IA',
 		pack_from: 'da {min}',
+		pack_never: 'I crediti acquistati non scadono mai.',
 		top_up: 'Ricarica',
 		custom: 'Un altro importo',
 		custom_d: 'qualsiasi importo da {min}, {credits} crediti per dollaro',
