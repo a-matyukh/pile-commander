@@ -4,14 +4,13 @@ import { useFolderContainerScope } from '@/ui/workspace/folder-container/useFold
 import { useWorkspace } from '@/ui/workspace/useWorkspace'
 import { useFolderContainerMenuItems } from './useFolderContainerMenuItems'
 import ItemsCtxMenu from '@/ui/kit/ItemsCtxMenu.vue'
-import { item_look, view_label } from '@/ui/kit/items_menu_labels'
+import { view_label } from '@/ui/kit/items_menu_labels'
 import { t } from '@/i18n'
 import MenuSub from '@/ui/kit/MenuSub.vue'
 import AiItems from '@/ui/explorer/folder-header/AiItems.vue'
 import BackgroundItems from '@/ui/explorer/folder-header/BackgroundItems.vue'
 
 const props = defineProps<{
-	loading?: boolean
 	position?: Position | null
 	/** Read-only panes render no menu at all (every item would be disabled). */
 	disabled?: boolean
@@ -22,7 +21,6 @@ const workspace = useWorkspace()
 
 const { items } = useFolderContainerMenuItems({
 	position: () => props.position,
-	loading: () => props.loading,
 })
 </script>
 

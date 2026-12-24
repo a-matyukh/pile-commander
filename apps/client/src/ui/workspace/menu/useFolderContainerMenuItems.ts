@@ -23,7 +23,6 @@ import { useFolderViewMenuItems } from './useFolderViewMenuItems'
 
 type FolderContainerMenuOptions = {
 	position?: MaybeRefOrGetter<Position | null | undefined>
-	loading?: MaybeRefOrGetter<boolean | undefined>
 }
 
 /** Shared pane create/settings menu items for context menu and wand dropdown. */
@@ -36,7 +35,7 @@ export function useFolderContainerMenuItems(options?: FolderContainerMenuOptions
 
 	const { newItems, importItem } = useCreateChildItems(scope.folderId, {
 		position: () => toValue(options?.position),
-		disabled: () => toValue(options?.loading) || workspace.value?.can_write === false,
+		disabled: () => workspace.value?.can_write === false,
 	})
 	const { viewItems } = useFolderViewMenuItems()
 
@@ -89,9 +88,7 @@ export function useFolderContainerMenuItems(options?: FolderContainerMenuOptions
 	const isMdUp = useMediaQuery('(min-width: 768px)')
 
 	const items = computed<DropdownMenuItem[][]>(() => {
-		const loading = toValue(options?.loading) ?? false
 		const readonly = workspace.value?.can_write === false
-		const mutations_disabled = loading || readonly
 		// Hotkey hints only make sense with a physical keyboard (desktop/web).
 		const kbdHint = (key: string) => (isMdUp.value ? [key] : undefined)
 
@@ -100,7 +97,7 @@ export function useFolderContainerMenuItems(options?: FolderContainerMenuOptions
 			[
 				{
 					label: 'New',
-					disabled: mutations_disabled,
+					disabled: readonly,
 					children: [
 						...newItems.value.map((item) =>
 							item.label === 'Folder'
@@ -112,7 +109,7 @@ export function useFolderContainerMenuItems(options?: FolderContainerMenuOptions
 						),
 						{
 							label: 'Note',
-							disabled: mutations_disabled,
+							disabled: readonly,
 							kbds: kbdHint('dblclick'),
 							onSelect() {
 								void createNote()
@@ -120,7 +117,7 @@ export function useFolderContainerMenuItems(options?: FolderContainerMenuOptions
 						},
 						{
 							label: 'Text',
-							disabled: mutations_disabled,
+							disabled: readonly,
 							kbds: kbdHint('T'),
 							onSelect() {
 								void createText()
@@ -128,7 +125,7 @@ export function useFolderContainerMenuItems(options?: FolderContainerMenuOptions
 						},
 						{
 							label: 'Shape',
-							disabled: mutations_disabled,
+							disabled: readonly,
 							children: SHAPE_TEMPLATES.flatMap((template): DropdownMenuItem[] => {
 								if (template === 'line') {
 									const lineKbds = scope.container.value?.view === 'canvas'
@@ -137,7 +134,7 @@ export function useFolderContainerMenuItems(options?: FolderContainerMenuOptions
 									return [
 										{
 											label: 'Line',
-											disabled: mutations_disabled,
+											disabled: readonly,
 											kbds: lineKbds,
 											onSelect() {
 												void createLine('none')
@@ -145,7 +142,7 @@ export function useFolderContainerMenuItems(options?: FolderContainerMenuOptions
 										},
 										{
 											label: 'Arrow',
-											disabled: mutations_disabled,
+											disabled: readonly,
 											kbds: kbdHint('A'),
 											onSelect() {
 												void createLine('arrow')
@@ -155,7 +152,7 @@ export function useFolderContainerMenuItems(options?: FolderContainerMenuOptions
 								}
 								return [{
 									label: SHAPE_TEMPLATE_LABELS[template],
-									disabled: mutations_disabled,
+									disabled: readonly,
 									onSelect() {
 										void createShape(template)
 									},
@@ -169,7 +166,7 @@ export function useFolderContainerMenuItems(options?: FolderContainerMenuOptions
 			// The folder's grid and background, drawn as in its "⋯" menu (BackgroundItems)
 			readonly ? [] : [{ slot: 'grid-background' as const, raw: true }],
 			// The folder's AI actions in one submenu, as the header's "AI" button (AiItems)
-			readonly || loading || workspace.value?.type === 'demo' ? [] : [{ slot: 'ai' as const, raw: true }],
+			readonly || workspace.value?.type === 'demo' ? [] : [{ slot: 'ai' as const, raw: true }],
 		]
 		return groups.filter(group => group.length > 0)
 	})

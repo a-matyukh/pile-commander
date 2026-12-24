@@ -13,7 +13,6 @@ import BoardFolderItems from '@/ui/explorer/views/BoardFolderItems.vue'
 
 const props = defineProps<{
 	node: WorkspaceTreeNode
-	loading?: boolean
 	showPreviewToggle?: boolean
 	isPreview?: boolean
 	pressOpenDelay?: number
@@ -50,7 +49,6 @@ const items = computed<DropdownMenuItem[][]>(() => {
 
 	const open: DropdownMenuItem = {
 		label: 'Open folder',
-		disabled: props.loading,
 		onSelect() {
 			void requireWorkspace().open_folder(props.node.id)
 		},
@@ -66,7 +64,7 @@ const items = computed<DropdownMenuItem[][]>(() => {
 		: []
 	const uncombine: DropdownMenuItem = {
 		label: 'Uncombine',
-		disabled: props.loading || readonly.value,
+		disabled: readonly.value,
 		onSelect() {
 			void requireWorkspace().uncombine_folder(props.node.id)
 		},
