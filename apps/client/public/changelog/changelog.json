@@ -1,6 +1,82 @@
 {
   "entries": [
     {
+      "version": "3.1.4",
+      "date": "2026-12-24",
+      "title": {
+        "ru": "ИИ-кредиты за $2",
+        "en": "AI credits for $2",
+        "es": "Créditos de IA por 2 $",
+        "de": "KI-Credits für 2 $",
+        "fr": "Des crédits IA pour 2 $",
+        "it": "Crediti IA a 2 $",
+        "pt": "Créditos de IA por US$ 2",
+        "ja": "2 ドルの AI クレジット",
+        "zh": "2 美元的 AI 积分"
+      },
+      "text": {
+        "ru": "Стартовый пакет, чтобы попробовать ИИ на своих папках: 1500 кредитов за $2, один раз на аккаунт. Он стоит первым на экране пополнения, пока вы ещё не покупали кредиты.",
+        "en": "A starter pack to try AI on your own folders: 1,500 credits for $2, once per account. It comes first on the top-up screen until you buy any credits.",
+        "es": "Un paquete inicial para probar la IA en tus carpetas: 1500 créditos por 2 $, una vez por cuenta. Aparece el primero en la pantalla de recarga mientras no hayas comprado créditos.",
+        "de": "Ein Startpaket, um die KI an deinen Ordnern auszuprobieren: 1.500 Credits für 2 $, einmal pro Konto. Es steht beim Aufladen an erster Stelle, solange du noch keine Credits gekauft hast.",
+        "fr": "Un pack de démarrage pour essayer l’IA sur vos dossiers : 1 500 crédits pour 2 $, une fois par compte. Il s’affiche en premier sur l’écran de recharge tant que vous n’avez pas acheté de crédits.",
+        "it": "Un pacchetto iniziale per provare l’IA sulle tue cartelle: 1500 crediti a 2 $, una volta per account. È il primo nella schermata di ricarica finché non acquisti crediti.",
+        "pt": "Um pacote inicial para experimentar a IA nas suas pastas: 1.500 créditos por US$ 2, uma vez por conta. Ele aparece primeiro na tela de recarga enquanto você ainda não comprou créditos.",
+        "ja": "自分のフォルダで AI を試せるスターターパックです。1,500 クレジットで 2 ドル、1 アカウントにつき 1 回限り。まだクレジットを購入していない間、補充画面の先頭に表示されます。",
+        "zh": "入门积分包，让你在自己的文件夹上试试 AI：2 美元 1500 积分，每个账号限购一次。在你购买任何积分之前，它会显示在充值界面的最前面。"
+      }
+    },
+    {
+      "version": "3.1.4",
+      "title": {
+        "ru": "Цвет выноски",
+        "en": "Callout color",
+        "es": "Color del destacado",
+        "de": "Farbe der Hinweisbox",
+        "fr": "Couleur de l’encadré",
+        "it": "Colore del riquadro",
+        "pt": "Cor do destaque",
+        "ja": "コールアウトの色",
+        "zh": "提示框颜色"
+      },
+      "text": {
+        "ru": "Выноску в заметке теперь можно покрасить целиком: выделите в ней текст, откройте «Цвет» и выберите цвет выноски.",
+        "en": "A callout in a note can now have its own color: select text in it, open Color and pick the callout color.",
+        "es": "Un destacado en una nota ya puede tener su propio color: selecciona texto dentro de él, abre Color y elige el color del destacado.",
+        "de": "Eine Hinweisbox in einer Notiz kann jetzt ihre eigene Farbe haben: Markiere Text darin, öffne „Farbe“ und wähle die Farbe der Hinweisbox.",
+        "fr": "Un encadré dans une note peut désormais avoir sa propre couleur : sélectionnez du texte dedans, ouvrez Couleur et choisissez la couleur de l’encadré.",
+        "it": "Un riquadro in una nota ora può avere un colore tutto suo: seleziona del testo al suo interno, apri Colore e scegli il colore del riquadro.",
+        "pt": "Um destaque em uma nota agora pode ter sua própria cor: selecione um texto dentro dele, abra Cor e escolha a cor do destaque.",
+        "ja": "ノート内のコールアウトに色を付けられるようになりました。コールアウト内のテキストを選択し、「色」を開いてコールアウトの色を選びます。",
+        "zh": "笔记中的提示框现在可以有自己的颜色：选中其中的文字，打开“颜色”，然后选择提示框颜色。"
+      }
+    },
+    {
+      "version": "3.1.4",
+      "title": {
+        "ru": "Cursor теперь Grok Build",
+        "en": "Cursor is now Grok Build",
+        "es": "Cursor ahora es Grok Build",
+        "de": "Cursor heißt jetzt Grok Build",
+        "fr": "Cursor devient Grok Build",
+        "it": "Cursor ora è Grok Build",
+        "pt": "O Cursor agora é Grok Build",
+        "ja": "Cursor は Grok Build になりました",
+        "zh": "Cursor 现更名为 Grok Build"
+      },
+      "text": {
+        "ru": "Cursor сменил имя, и в Настройки → ИИ → «Свой агент» он теперь называется Grok Build. Если он уже подключён, заново ничего настраивать не нужно.",
+        "en": "Cursor has a new name, so in Settings → AI → Your agent it is now called Grok Build. If it is already connected, there is nothing to set up again.",
+        "es": "Cursor ha cambiado de nombre: en Ajustes → IA → Tu agente ahora se llama Grok Build. Si ya lo tienes conectado, no hace falta configurar nada de nuevo.",
+        "de": "Cursor hat einen neuen Namen: Unter Einstellungen → KI → Dein Agent heißt es jetzt Grok Build. Wenn es schon verbunden ist, musst du nichts neu einrichten.",
+        "fr": "Cursor a changé de nom : dans Réglages → IA → Votre agent, il s’appelle désormais Grok Build. S’il est déjà connecté, vous n’avez rien à reconfigurer.",
+        "it": "Cursor ha cambiato nome: in Impostazioni → IA → Il tuo agente ora si chiama Grok Build. Se è già collegato, non devi configurare di nuovo nulla.",
+        "pt": "O Cursor mudou de nome: em Configurações → IA → Seu agente, ele agora se chama Grok Build. Se já estiver conectado, não é preciso configurar nada de novo.",
+        "ja": "Cursor の名称が変わり、設定 → AI → ご自分のエージェント では Grok Build と表示されます。すでに接続済みの場合、設定し直す必要はありません。",
+        "zh": "Cursor 已更名，在 设置 → AI → 你的智能体 中现在显示为 Grok Build。如果已经连接，无需重新设置。"
+      }
+    },
+    {
       "version": "3.1.3",
       "date": "2026-12-18",
       "title": {
