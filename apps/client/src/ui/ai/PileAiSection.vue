@@ -5,7 +5,7 @@ import { intl_locale, t } from '@/i18n'
 import { actions_for, credits_available, ledger_change, PLAN_CREDITS, plan_credits_now, type AiLedgerRow } from '@/services/ai/credits'
 import { format_money } from '@/services/billing'
 import { ai_signed_in } from '@/store/ai'
-import { ai_wallet, buy_ai_pack, load_ai_wallet, record_ai_step } from '@/store/aiWallet'
+import { ai_wallet, buy_ai_pack, clear_ai_purchase_notes, record_ai_step, refresh_ai_wallet, starter_offer } from '@/store/aiWallet'
 import cloud_store from '@/store/cloud'
 import { explorer_navigation } from '@/store/explorer/navigation'
 import Button from '@/ui/kit/Button.vue'
@@ -15,7 +15,8 @@ import Button from '@/ui/kit/Button.vue'
  * credits. The balance (the plan's month, then bought packs), how many
  * actions it is about, the pack to buy, and the last entries of the journal.
  * Read again when the window comes back, so a pack paid in another tab or
- * the system browser shows up
+ * the system browser shows up. The starter pack comes first for an account
+ * that never bought credits, and is gone after any purchase
  */
 
 const number = (value: number) => new Intl.NumberFormat(intl_locale()).format(value)
@@ -49,7 +50,7 @@ function row_amount(row: AiLedgerRow): string {
 }
 
 function refresh() {
-	if (ai_signed_in.value) void load_ai_wallet()
+	if (ai_signed_in.value) void refresh_ai_wallet()
 }
 
 onMounted(() => {
@@ -57,7 +58,10 @@ onMounted(() => {
 	refresh()
 	window.addEventListener('focus', refresh)
 })
-onBeforeUnmount(() => window.removeEventListener('focus', refresh))
+onBeforeUnmount(() => {
+	window.removeEventListener('focus', refresh)
+	clear_ai_purchase_notes()
+})
 watch(ai_signed_in, refresh)
 </script>
 
@@ -103,12 +107,33 @@ watch(ai_signed_in, refresh)
 			</ul>
 			<p v-if="plan_month === 0" class="note">{{ t('pile_ai.plans_hint', { pro: number(PLAN_CREDITS.pro), actions: number(actions_for(PLAN_CREDITS.pro)) }) }}</p>
 
+			<p v-if="ai_wallet.just_bought" class="landed" role="status">
+				<Icon icon="tabler:circle-check" class="landed-i" />{{ t('pile_ai.just_bought', { credits: number(ai_wallet.just_bought) }) }}
+			</p>
+			<p v-else-if="ai_wallet.awaiting" class="note" role="status">{{ t('pile_ai.awaiting') }}</p>
+
 			<div class="buy">
-				<p v-if="ai_wallet.packs.length || ai_wallet.custom" class="lb top">
+				<p v-if="ai_wallet.packs.length || ai_wallet.custom || starter_offer" class="lb top">
 					{{ t('pile_ai.top_up') }}
 					<span class="never"><Icon icon="lucide:infinity" class="never-i" />{{ t('pile_ai.pack_never') }}</span>
 				</p>
-				<div v-if="ai_wallet.packs.length || ai_wallet.custom" class="packs">
+				<div v-if="ai_wallet.packs.length || ai_wallet.custom || starter_offer" class="packs">
+					<button
+						v-if="starter_offer"
+						type="button"
+						class="pack starter"
+						:class="{ busy: ai_wallet.buying_what === 'starter' }"
+						:disabled="ai_wallet.buying"
+						@click="buy_ai_pack('starter')"
+					>
+						<span class="starter-row">
+							<span class="price">{{ format_money(starter_offer.amount, starter_offer.currency, intl_locale()) }}</span>
+							<span class="credits"><Icon icon="lucide:sparkles" class="spark-s" />{{ t('pile_ai.pack_credits', { credits: number(starter_offer.credits) }) }}</span>
+							<span class="acts">{{ t('pile_ai.pack_actions', { actions: number(actions_for(starter_offer.credits)) }) }}</span>
+						</span>
+						<span class="starter-t"><Icon icon="tabler:coffee" class="own-i" />{{ t('pile_ai.starter') }}</span>
+						<span class="acts">{{ t('pile_ai.starter_once') }}</span>
+					</button>
 					<button
 						v-for="pack in ai_wallet.packs"
 						:key="pack.credits"
@@ -134,8 +159,9 @@ watch(ai_signed_in, refresh)
 						<span class="acts">{{ t('pile_ai.pack_from', { min: format_money(ai_wallet.custom.min_amount, ai_wallet.custom.currency, intl_locale()) }) }}</span>
 					</button>
 				</div>
-				<p v-if="!ai_wallet.packs.length && !ai_wallet.custom" class="note">{{ t('pile_ai.not_on_sale') }}</p>
-								<p v-if="ai_wallet.custom" class="note">{{ custom_note }}</p>
+				<p v-if="!ai_wallet.packs.length && !ai_wallet.custom && !starter_offer" class="note">{{ t('pile_ai.not_on_sale') }}</p>
+				<p v-if="ai_wallet.custom" class="note">{{ custom_note }}</p>
+				<p v-if="ai_wallet.starter_used" class="note" role="status">{{ t('pile_ai.starter_used') }}</p>
 				<p v-if="ai_wallet.buy_failed" class="err">{{ t('pile_ai.buy_failed') }}</p>
 			</div>
 
@@ -278,6 +304,40 @@ watch(ai_signed_in, refresh)
 .acts {
 	font-size: 12px;
 	color: var(--text-muted);
+}
+.pack.starter {
+	grid-column: 1 / -1;
+	border-color: color-mix(in srgb, var(--text-accent) 45%, transparent);
+	background: color-mix(in srgb, var(--text-accent) 5%, transparent);
+}
+.starter-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 10px;
+}
+.starter-t {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 13px;
+	font-weight: 500;
+}
+.landed {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	padding: 10px 12px;
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--text-success) 12%, transparent);
+	font-size: 13px;
+	line-height: 1.4;
+}
+.landed-i {
+	flex: none;
+	font-size: 18px;
+	color: var(--text-success);
 }
 .pack.own {
 	grid-column: 1 / -1;

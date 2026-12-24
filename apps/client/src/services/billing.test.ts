@@ -2,9 +2,12 @@ import { describe, expect, test } from 'vitest'
 import type { BillingAccount } from '@pile-commander/file-manager'
 import {
 	billing_return_of,
+	credits_intent_of,
+	fetch_ai_offers,
 	format_money,
 	parse_prices,
 	parse_saved_before,
+	parse_saved_credits_intent,
 	parse_saved_intent,
 	per_month,
 	PLAN_INTENT_MAX_AGE_MS,
@@ -15,6 +18,7 @@ import {
 	plan_name,
 	price_of,
 	without_billing_param,
+	without_credits_param,
 	without_plan_params,
 } from './billing'
 
@@ -79,6 +83,8 @@ describe('coming back from Polar', () => {
 		expect(billing_return_of('?billing=paid')).toBe('paid')
 		expect(billing_return_of('?x=1&billing=portal')).toBe('portal')
 		expect(billing_return_of('?billing=back')).toBe('back')
+		expect(billing_return_of('?billing=credits')).toBe('credits')
+		expect(billing_return_of('?billing=credits_back')).toBe('credits_back')
 		expect(billing_return_of('?billing=https://evil.test')).toBeNull()
 		expect(billing_return_of('')).toBeNull()
 		expect(without_billing_param('https://pile-commander.app/?billing=paid')).toBe('/')
@@ -120,6 +126,31 @@ describe('coming back from Polar', () => {
 		expect(plan_changed({ before: plan_fingerprint(pro), expect_paid: false }, pro)).toBe(false)
 		expect(plan_changed({ before: plan_fingerprint(pro), expect_paid: false }, cancelled)).toBe(true)
 		expect(plan_changed({ before: plan_fingerprint(pro), expect_paid: false }, null)).toBe(false)
+	})
+})
+
+describe('AI credits on sale', () => {
+	const answer = (body: unknown) => (async () => Response.json(body)) as unknown as typeof fetch
+
+	test('the starter pack is read apart from the packs; a backend without it sells none', async () => {
+		const packs = [{ credits: 15000, amount: 1500, currency: 'usd' }, { credits: 5000, amount: 500, currency: 'usd' }]
+		const offers = await fetch_ai_offers(answer({ ai_packs: packs, ai_custom: null, ai_starter: { credits: 1500, amount: 200, currency: 'usd' } }))
+		expect(offers.starter).toEqual({ credits: 1500, amount: 200, currency: 'usd' })
+		expect(offers.packs.map(p => p.credits)).toEqual([5000, 15000])
+		expect((await fetch_ai_offers(answer({ ai_packs: packs }))).starter).toBeNull()
+	})
+
+	test('the landing\'s link opens the credits, and is kept as long as a plan\'s pick', () => {
+		expect(credits_intent_of('?credits=starter')).toBe(true)
+		expect(credits_intent_of('?plan=pro')).toBe(false)
+		expect(without_credits_param('https://www.pile-commander.app/?a=1&credits=starter#top')).toBe('/?a=1#top')
+		const now = Date.UTC(2026, 11, 24, 12, 0)
+		expect(parse_saved_credits_intent(JSON.stringify({ at: now - 60_000 }), now)).toBe(true)
+		expect(parse_saved_credits_intent(JSON.stringify({ at: now - PLAN_INTENT_MAX_AGE_MS - 1 }), now)).toBe(false)
+		expect(parse_saved_credits_intent(JSON.stringify({ at: now + 60_000 }), now)).toBe(false)
+		expect(parse_saved_credits_intent('null', now)).toBe(false)
+		expect(parse_saved_credits_intent('{not json', now)).toBe(false)
+		expect(parse_saved_credits_intent(null, now)).toBe(false)
 	})
 })
 

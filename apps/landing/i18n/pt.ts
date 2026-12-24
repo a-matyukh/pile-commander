@@ -163,7 +163,7 @@ export const pt: Messages = {
       rename: { label: "Renomear arquivos pelo conteúdo", caption: "Nomes tirados do que há dentro: fotos pelo que mostram, notas pelo que dizem. Desmarque o que deve ficar." },
       sort: { label: "Organizar em pastas", caption: "Um plano de pastas com caixas de seleção. Nada se move até você clicar em Organizar." },
       ideas: { label: "Gerar ideias", caption: "Novas ideias como cartões direto no quadro. As que você adiciona viram notas comuns." },
-      pile: { label: "Pile Commander AI", caption: "Entre e funciona: sem chaves, sem configuração. Pago em créditos: os planos pagos trazem créditos todo mês, e os pacotes a partir de US$ 5 recarregam e nunca expiram." },
+      pile: { label: "Pile Commander AI", caption: "Entre e funciona: sem chaves, sem configuração. Pago em créditos: os planos pagos trazem créditos todo mês, e os pacotes recarregam e nunca expiram. O primeiro, para experimentar, custa US$ 2." },
       model: { label: "Seu modelo", caption: "Qualquer provedor compatível com a OpenAI com a sua chave, ou Ollama e LM Studio no seu computador, que não enviam nada para fora." },
       agent: { label: "Seu agente", caption: "Claude, Codex ou Cursor trabalha nas suas pastas pelo servidor MCP do app, e cada plano abre no app para o seu OK. App para desktop, macOS e Linux." },
     },
@@ -458,6 +458,9 @@ export const pt: Messages = {
       packs: "Pacotes de créditos",
       credits: "{credits} créditos",
       actions: "≈ {actions} ações de IA",
+      starter: "Pelo preço de um café: experimente a IA nas suas pastas",
+      starterOnce: "Pacote inicial: uma vez por conta, antes de qualquer outro pacote",
+      starterCta: "Experimente por {price}",
       custom: "Qualquer valor",
       customHint: "a partir de $5 · 1.000 créditos a cada $1",
       perks: [

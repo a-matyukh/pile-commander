@@ -163,7 +163,7 @@ export const ja: Messages = {
       rename: { label: "内容に合わせてファイル名を変更", caption: "中身から名前を付けます。写真は写っているもの、ノートは書かれていることから。残したいものはチェックを外します。" },
       sort: { label: "フォルダに仕分け", caption: "チェックボックス付きのフォルダ案を表示します。「仕分け」を押すまで何も動きません。" },
       ideas: { label: "アイデアを生成", caption: "新しいアイデアをカードとしてボード上に並べます。追加したものはふつうのノートになります。" },
-      pile: { label: "Pile Commander AI", caption: "サインインするだけで使えます。キーも設定も不要です。料金はクレジット制で、有料プランには毎月付与され、5 ドルからのパックで補充でき、期限はありません。" },
+      pile: { label: "Pile Commander AI", caption: "サインインするだけで使えます。キーも設定も不要です。料金はクレジット制で、有料プランには毎月付与され、パックで補充でき、期限はありません。お試し用の最初のパックは 2 ドルです。" },
       model: { label: "ご自分のモデル", caption: "OpenAI 互換のプロバイダをご自分のキーで、またはパソコン上の Ollama や LM Studio を使えます。後者は外部に何も送りません。" },
       agent: { label: "ご自分のエージェント", caption: "Claude、Codex、Cursor がアプリの MCP サーバー経由でフォルダを扱い、各プランはアプリで確認してから実行されます。デスクトップアプリ、macOS と Linux。" },
     },
@@ -458,6 +458,9 @@ export const ja: Messages = {
       packs: "クレジットパック",
       credits: "{credits} クレジット",
       actions: "≈ {actions} 回の AI 操作",
+      starter: "コーヒー 1 杯の値段で、自分のフォルダで AI を試せます",
+      starterOnce: "スターターパックは 1 アカウントにつき 1 回、ほかのパックを買う前に限ります",
+      starterCta: "{price} で試す",
       custom: "好きな金額",
       customHint: "$5 から · $1 ごとに 1,000 クレジット",
       perks: [

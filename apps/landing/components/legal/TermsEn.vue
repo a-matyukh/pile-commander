@@ -142,7 +142,7 @@ const { operatorName, operatorLocation, governingLaw, abuseEmail } = useSiteLega
       Pile Commander AI runs the app’s AI actions — summarizing a folder, suggesting names, sorting into folders, ideas — on a model we choose, through our server. It is paid in credits. Using your own provider or your own agent instead costs nothing here.
     </p>
     <p>
-      Paid plans include an allowance of credits for each calendar month (UTC); the amounts are on the <NuxtLink to="/pricing">Pricing</NuxtLink> page. The allowance is renewed on the 1st, and what is left of it does not carry over. Credit packs are bought separately, once, through Polar; bought credits do not expire while the account exists. An action uses the plan’s allowance first, then bought credits.
+      Paid plans include an allowance of credits for each calendar month (UTC); the amounts are on the <NuxtLink to="/pricing">Pricing</NuxtLink> page. The allowance is renewed on the 1st, and what is left of it does not carry over. Credit packs are bought separately, once, through Polar; the starter pack is sold once per account, before any other credits; bought credits do not expire while the account exists. An action uses the plan’s allowance first, then bought credits.
     </p>
     <p>
       How many credits an action takes depends on how much it sends and receives; the app shows the balance and every charge. Credits have no cash value, cannot be transferred, and are lost when the account is deleted.

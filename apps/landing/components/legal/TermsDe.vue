@@ -152,7 +152,7 @@ const { operatorName, operatorLocation, governingLaw, abuseEmail } = useSiteLega
       Pile Commander AI führt die KI-Aktionen der App aus — einen Ordner zusammenfassen, Namen vorschlagen, in Ordner sortieren, Ideen — mit einem Modell unserer Wahl, über unseren Server. Bezahlt wird mit Credits. Wer stattdessen einen eigenen Anbieter oder einen eigenen Agenten nutzt, zahlt hier nichts.
     </p>
     <p>
-      Bezahltarife enthalten ein Kontingent an Credits für jeden Kalendermonat (UTC); die Mengen stehen auf der Seite <NuxtLink to="/pricing">Preise</NuxtLink>. Es wird am 1. erneuert, Reste werden nicht übertragen. Credit-Pakete werden separat und einmalig über Polar gekauft; gekaufte Credits verfallen nicht, solange das Konto besteht. Eine Aktion nutzt zuerst das Tarifkontingent, dann gekaufte Credits.
+      Bezahltarife enthalten ein Kontingent an Credits für jeden Kalendermonat (UTC); die Mengen stehen auf der Seite <NuxtLink to="/pricing">Preise</NuxtLink>. Es wird am 1. erneuert, Reste werden nicht übertragen. Credit-Pakete werden separat und einmalig über Polar gekauft; das Startpaket gibt es einmal pro Konto, vor jedem anderen Credit-Kauf; gekaufte Credits verfallen nicht, solange das Konto besteht. Eine Aktion nutzt zuerst das Tarifkontingent, dann gekaufte Credits.
     </p>
     <p>
       Wie viele Credits eine Aktion braucht, hängt davon ab, wie viel sie sendet und empfängt; die App zeigt das Guthaben und jede Abbuchung. Credits haben keinen Geldwert, sind nicht übertragbar und verfallen, wenn das Konto gelöscht wird.

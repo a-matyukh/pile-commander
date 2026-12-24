@@ -23,3 +23,10 @@ export const AI_PACKS = [
   { usd: 15, credits: 15000 },
   { usd: 30, credits: 30000 },
 ] as const;
+
+/**
+ * The starter pack (POLAR_AI_STARTER on the backend): one-time, once per
+ * account, only before any other credits purchase. The app decides who sees
+ * it; the site only says it exists
+ */
+export const AI_STARTER = { usd: 2, credits: 1500 } as const;

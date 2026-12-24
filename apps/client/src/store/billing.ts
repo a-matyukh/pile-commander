@@ -5,10 +5,12 @@ import { is_desktop } from '@/isDesktop'
 import {
 	PAYMENTS_OPEN,
 	billing_return_of,
+	credits_intent_of,
 	fetch_plan_prices,
 	go_to_polar,
 	is_paid_plan,
 	parse_saved_before,
+	parse_saved_credits_intent,
 	parse_saved_intent,
 	plan_changed,
 	plan_fingerprint,
@@ -16,6 +18,7 @@ import {
 	request_checkout,
 	request_portal,
 	without_billing_param,
+	without_credits_param,
 	without_plan_params,
 	type BillingInterval,
 	type BillingReturn,
@@ -25,8 +28,11 @@ import {
 	type SavedBefore,
 } from '@/services/billing'
 import { require_supabase } from '@/services/cloud/client'
+import { PILE_AI_OPEN } from '@/store/ai'
+import { forget_ai_purchase, resume_ai_purchase } from '@/store/aiWallet'
 import cloud from '@/store/cloud'
 import { explorer_navigation } from '@/store/explorer/navigation'
+import { settings_ai_view, settings_tab } from '@/store/explorer/settings'
 
 /**
  * The plan chooser and the hand-off to Polar (stage 4.3 of the launch plan in
@@ -55,6 +61,8 @@ export type BillingState = {
 	notice: string | null
 	/** picked on the landing's pricing page: its checkout opens once the visitor is signed in */
 	pending_plan: PaidPlan | null
+	/** came from the landing for AI credits: their screen opens once the visitor is signed in */
+	pending_credits: boolean
 }
 
 const billing: BillingState = reactive({
@@ -69,6 +77,7 @@ const billing: BillingState = reactive({
 	celebrate: null,
 	notice: null,
 	pending_plan: null,
+	pending_credits: false,
 })
 
 export function close_celebration(): void {
@@ -76,6 +85,13 @@ export function close_celebration(): void {
 }
 
 export default billing
+
+/** The AI settings on Pile Commander AI: the balance, the packs, the journal */
+export function open_ai_credits(): void {
+	settings_tab.value = 'ai'
+	settings_ai_view.value = 'pile'
+	void explorer_navigation.open_page('settings')
+}
 
 /** Prices and limits are read again after this long (the backend caches prices for as long) */
 const PLANS_TTL_MS = 10 * 60 * 1000
@@ -277,6 +293,8 @@ watch(
 		billing.notice = null
 		billing.error = null
 		billing.chooser_open = false
+		// `before` is null when the page has only just read who is signed in
+		if (before) forget_ai_purchase()
 	},
 )
 
@@ -300,6 +318,11 @@ if (returned) {
 			const how = returned
 			returned = null
 			queueMicrotask(() => stop())
+			if (how === 'credits' || how === 'credits_back') {
+				resume_ai_purchase(how === 'credits')
+				open_ai_credits()
+				return
+			}
 			const saved = take_before(user_id)
 			if (how === 'back') {
 				void open_plans()
@@ -371,15 +394,13 @@ function take_intent(): PlanIntent | null {
 }
 
 /**
- * Signed out, the account page asks to sign in and says what follows.
- * Signed in, Polar's checkout opens (the portal for someone who already
- * pays) once the account's plan is read, so the way back can tell what
- * changed, and only in the tab on screen: after the email's link, that is
- * the new tab, not the one left behind
+ * What a visitor came from the landing for, once. Signed out, the account
+ * page asks to sign in and says what follows. Signed in, `run` is called,
+ * only in the tab on screen: after the email's link, that is the new tab,
+ * not the one left behind. `fresh`: the visitor came just now, not in an
+ * earlier tab; `needs_plan`: not before the account's plan is read
  */
-function follow_intent(): void {
-	billing.pending_plan = (unsaved ?? read_intent(false))?.plan ?? null
-	if (!billing.pending_plan) return
+function once_signed_in({ fresh, needs_plan }: { fresh: boolean; needs_plan: boolean }, run: () => void): void {
 	let asked_to_sign_in = false
 	let done = false
 	let stop_watch: (() => void) | null = null
@@ -388,25 +409,20 @@ function follow_intent(): void {
 		const user_id = cloud.user?.id ?? null
 		if (!user_id) {
 			// only for a pick made just now: an older one waits for a sign-in without taking over the app
-			if (picked && !asked_to_sign_in) {
+			if (fresh && !asked_to_sign_in) {
 				asked_to_sign_in = true
 				void explorer_navigation.open_page('account')
 			}
 			return
 		}
-		if (cloud.billing?.owner_id !== user_id || document.visibilityState !== 'visible') return
+		if (needs_plan && cloud.billing?.owner_id !== user_id) return
+		if (document.visibilityState !== 'visible') return
 		done = true
-		billing.pending_plan = null
 		queueMicrotask(() => {
 			stop_watch?.()
 			document.removeEventListener('visibilitychange', act)
 		})
-		const pick = take_intent()
-		// another tab took it first
-		if (!pick) return
-		billing.interval = pick.interval
-		void explorer_navigation.open_page('account')
-		void choose_plan(pick.plan)
+		run()
 	}
 	stop_watch = watch(
 		() => [cloud.user?.id ?? null, explorer_navigation.location !== null, cloud.billing?.owner_id ?? null] as const,
@@ -416,4 +432,65 @@ function follow_intent(): void {
 	document.addEventListener('visibilitychange', act)
 }
 
+/** Polar's checkout opens (the portal for someone who already pays), so the way back can tell what changed */
+function follow_intent(): void {
+	billing.pending_plan = (unsaved ?? read_intent(false))?.plan ?? null
+	if (!billing.pending_plan) return
+	once_signed_in({ fresh: picked !== null, needs_plan: true }, () => {
+		billing.pending_plan = null
+		const pick = take_intent()
+		// another tab took it first
+		if (!pick) return
+		billing.interval = pick.interval
+		void explorer_navigation.open_page('account')
+		void choose_plan(pick.plan)
+	})
+}
+
 if (PAYMENTS_OPEN && typeof window !== 'undefined') follow_intent()
+
+/* ---- the landing's "try the AI" button: ?credits=… ----
+   The credits screen, not a checkout: the starter pack is sold once, and
+   the screen shows what this account can buy. Kept as a plan's pick is */
+
+const CREDITS_INTENT_KEY = 'pile_commander_credits_intent'
+
+function credits_from_address(): boolean {
+	if (!credits_intent_of(window.location.search)) return false
+	window.history.replaceState(window.history.state, '', without_credits_param(window.location.href))
+	return PAYMENTS_OPEN && PILE_AI_OPEN
+}
+
+function read_credits_intent(remove: boolean): boolean {
+	try {
+		const raw = localStorage.getItem(CREDITS_INTENT_KEY)
+		if (remove) localStorage.removeItem(CREDITS_INTENT_KEY)
+		return parse_saved_credits_intent(raw, Date.now())
+	} catch {
+		return false
+	}
+}
+
+function follow_credits_intent(): void {
+	const fresh = credits_from_address()
+	let kept = !fresh
+	if (fresh) {
+		try {
+			localStorage.setItem(CREDITS_INTENT_KEY, JSON.stringify({ at: Date.now() }))
+			kept = true
+		} catch {
+			// no storage: the wish lasts as long as this page
+		}
+	}
+	// a plan picked goes first: it opens a checkout
+	billing.pending_credits = !billing.pending_plan && (fresh || read_credits_intent(false))
+	if (!billing.pending_credits) return
+	once_signed_in({ fresh, needs_plan: false }, () => {
+		billing.pending_credits = false
+		// another tab took it first
+		if (kept && !read_credits_intent(true)) return
+		open_ai_credits()
+	})
+}
+
+if (typeof window !== 'undefined') follow_credits_intent()

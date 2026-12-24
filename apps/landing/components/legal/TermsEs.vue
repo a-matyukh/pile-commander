@@ -148,7 +148,7 @@ const { operatorName, operatorLocation, governingLaw, abuseEmail } = useSiteLega
       Pile Commander AI ejecuta las acciones de IA de la app —resumir una carpeta, sugerir nombres, ordenar en carpetas, ideas— con un modelo que elegimos, a través de nuestro servidor. Se paga con créditos. Usar tu propio proveedor o tu propio agente en su lugar no cuesta nada aquí.
     </p>
     <p>
-      Los planes de pago incluyen una cantidad de créditos para cada mes natural (UTC); las cantidades están en la página de <NuxtLink to="/pricing">Precios</NuxtLink>. Se renueva el día 1 y lo que sobra no pasa al mes siguiente. Los paquetes de créditos se compran aparte, una vez, a través de Polar; los créditos comprados no caducan mientras exista la cuenta. Una acción usa primero los créditos del plan y después los comprados.
+      Los planes de pago incluyen una cantidad de créditos para cada mes natural (UTC); las cantidades están en la página de <NuxtLink to="/pricing">Precios</NuxtLink>. Se renueva el día 1 y lo que sobra no pasa al mes siguiente. Los paquetes de créditos se compran aparte, una vez, a través de Polar; el paquete inicial se vende una vez por cuenta, antes de cualquier otra compra de créditos; los créditos comprados no caducan mientras exista la cuenta. Una acción usa primero los créditos del plan y después los comprados.
     </p>
     <p>
       Cuántos créditos usa una acción depende de cuánto envía y recibe; la app muestra el saldo y cada cargo. Los créditos no tienen valor en dinero, no se pueden transferir y se pierden al eliminar la cuenta.

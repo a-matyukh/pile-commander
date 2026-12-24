@@ -81,6 +81,14 @@ const packs = computed(() =>
     actions: fmt(p.value.aiTopUp.actions, { actions: number(pack.credits / CREDITS_PER_ACTION) }),
   })),
 );
+/** The starter pack, first in the row: the app opens on its credits screen, after sign-in when needed */
+const starter = computed(() => ({
+  price: `$${AI_STARTER.usd}`,
+  credits: fmt(p.value.aiTopUp.credits, { credits: number(AI_STARTER.credits) }),
+  actions: fmt(p.value.aiTopUp.actions, { actions: number(AI_STARTER.credits / CREDITS_PER_ACTION) }),
+  cta: fmt(p.value.aiTopUp.starterCta, { price: `$${AI_STARTER.usd}` }),
+  href: `${clientUrl}/?credits=starter`,
+}));
 const perkIcons = ["i-lucide-infinity", "i-lucide-users", "i-lucide-layers"];
 const perks = computed(() => p.value.aiTopUp.perks.map((x, i) => ({ ...x, icon: perkIcons[i]! })));
 const faq = computed(() => (AI_CREDITS_OPEN ? [...p.value.faq, ...p.value.aiTopUp.faq] : p.value.faq));
@@ -317,6 +325,18 @@ useSeoMeta({
             <h2 id="topup-title" class="tu-h">{{ p.aiTopUp.title }}</h2>
             <p class="tu-b">{{ p.aiTopUp.text }}</p>
           </div>
+        </div>
+        <div class="starter">
+          <div class="st-text">
+            <p class="st-h"><UIcon name="i-tabler-coffee" class="pack-i" />{{ p.aiTopUp.starter }}</p>
+            <p class="st-line">
+              <span class="pack-price">{{ starter.price }}</span>
+              <span class="room-chip ai-chip"><UIcon name="i-tabler-sparkles" class="room-i" />{{ starter.credits }}</span>
+              <span class="pack-actions">{{ starter.actions }}</span>
+            </p>
+            <p class="st-once">{{ p.aiTopUp.starterOnce }}</p>
+          </div>
+          <a :href="starter.href" target="_blank" rel="noopener noreferrer" class="lf-btn lf-btn-primary">{{ starter.cta }}</a>
         </div>
         <ul class="packs" :aria-label="p.aiTopUp.packs">
           <li v-for="pack in packs" :key="pack.price" class="pack">
@@ -856,11 +876,56 @@ useSeoMeta({
   line-height: 1.5;
 }
 
+/* The starter pack: the one card here with a button */
+.starter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin: 1.5rem 0 0;
+  border: 1px solid rgb(139 92 246 / 0.35);
+  border-radius: 12px;
+  background: rgb(139 92 246 / 0.05);
+  padding: 1.25rem;
+}
+
+.st-text {
+  display: flex;
+  flex: 1 1 20rem;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.st-text p {
+  margin: 0;
+}
+
+.st-h {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.st-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+}
+
+.st-once {
+  color: var(--lf-ink-3);
+  font-size: 0.875rem;
+}
+
 .packs {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.75rem;
-  margin: 1.5rem 0 0;
+  margin: 0.75rem 0 0;
   padding: 0;
   list-style: none;
 }

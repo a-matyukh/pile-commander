@@ -173,7 +173,7 @@ export const en = {
       rename: { label: "Rename files by content", caption: "Names from what is inside: photos by what they show, notes by what they say. Uncheck what to keep." },
       sort: { label: "Sort into folders", caption: "A plan of folders with checkboxes. Nothing moves until you click Sort." },
       ideas: { label: "Generate ideas", caption: "New ideas as cards right on the board. The ones you add become ordinary notes." },
-      pile: { label: "Pile Commander AI", caption: "Sign in and it works: no keys, no setup. Paid in credits: paid plans bring them every month, and packs from $5 top them up and never expire." },
+      pile: { label: "Pile Commander AI", caption: "Sign in and it works: no keys, no setup. Paid in credits: paid plans bring them every month, and credit packs top them up and never expire. The first one, to try it, is $2." },
       model: { label: "Your model", caption: "Any OpenAI-compatible provider with your key, or Ollama and LM Studio on your computer, which sends nothing out." },
       agent: { label: "Your agent", caption: "Claude, Codex or Cursor works on your folders through the app's MCP server, and each plan opens in the app for your OK. Desktop app, macOS and Linux." },
     },
@@ -479,6 +479,9 @@ export const en = {
       packs: "Credit packs",
       credits: "{credits} credits",
       actions: "≈ {actions} AI actions",
+      starter: "For the price of a coffee: try AI on your own folders",
+      starterOnce: "A starter pack, once per account, before any other pack",
+      starterCta: "Try it for {price}",
       custom: "Any amount",
       customHint: "from $5 · 1,000 credits for every $1",
       perks: [

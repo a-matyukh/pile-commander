@@ -117,10 +117,13 @@ export function parse_saved_before(raw: string | null, user_id: string, now: num
 	return { fingerprint: saved.fingerprint ?? null, plan: saved.plan ?? null, user: saved.user, at: saved.at }
 }
 
-/** How Polar sent the web app back: paid, came from the portal, or left the checkout */
-export type BillingReturn = 'paid' | 'portal' | 'back'
+/**
+ * How Polar sent the web app back: a plan paid, from the portal, or its
+ * checkout left; AI credits paid, or their checkout left
+ */
+export type BillingReturn = 'paid' | 'portal' | 'back' | 'credits' | 'credits_back'
 
-const RETURNS: readonly BillingReturn[] = ['paid', 'portal', 'back']
+const RETURNS: readonly BillingReturn[] = ['paid', 'portal', 'back', 'credits', 'credits_back']
 
 /** `?billing=…` of an address; null for anything else */
 export function billing_return_of(search: string): BillingReturn | null {
@@ -208,15 +211,46 @@ export function parse_custom(value: unknown): CustomTopUp | null {
 	return { min_amount: min, credits_per_cent: row.credits_per_cent, currency: typeof row.currency === 'string' && row.currency ? row.currency : 'usd' }
 }
 
-/** The packs on sale (smallest first) and the top-up of any amount */
-export async function fetch_ai_offers(fetcher: typeof fetch = fetch): Promise<{ packs: PackPrice[]; custom: CustomTopUp | null }> {
+export type AiOffers = {
+	/** smallest first */
+	packs: PackPrice[]
+	custom: CustomTopUp | null
+	/** the small first pack, sold once to an account that never bought credits */
+	starter: PackPrice | null
+}
+
+/** The packs on sale, the top-up of any amount and the starter pack */
+export async function fetch_ai_offers(fetcher: typeof fetch = fetch): Promise<AiOffers> {
 	const response = await fetcher(`${backend_url}/billing/plans`)
 	if (!response.ok) throw new Error(`billing plans: ${response.status}`)
-	const body = (await response.json()) as { ai_packs?: unknown; ai_custom?: unknown }
+	const body = (await response.json()) as { ai_packs?: unknown; ai_custom?: unknown; ai_starter?: unknown }
 	const packs = Array.isArray(body.ai_packs)
 		? body.ai_packs.map(parse_pack).filter((pack): pack is PackPrice => pack !== null).sort((a, b) => a.credits - b.credits)
 		: []
-	return { packs, custom: parse_custom(body.ai_custom) }
+	return { packs, custom: parse_custom(body.ai_custom), starter: parse_pack(body.ai_starter) }
+}
+
+/** The landing's "try the AI" button: `?credits=…` opens the credits screen */
+export function credits_intent_of(search: string): boolean {
+	return new URLSearchParams(search).has('credits')
+}
+
+/** The address without `?credits=…`, everything else as it was */
+export function without_credits_param(href: string): string {
+	const url = new URL(href)
+	url.searchParams.delete('credits')
+	return `${url.pathname}${url.search}${url.hash}`
+}
+
+/** Whether the kept wish to see the credits is well-formed and as recent as a plan's pick must be */
+export function parse_saved_credits_intent(raw: string | null, now: number): boolean {
+	if (!raw) return false
+	try {
+		const { at } = (JSON.parse(raw) ?? {}) as { at?: unknown }
+		return typeof at === 'number' && at <= now && now - at <= PLAN_INTENT_MAX_AGE_MS
+	} catch {
+		return false
+	}
 }
 
 async function access_token(): Promise<string> {
@@ -252,9 +286,16 @@ export async function request_checkout(
 	throw new Error('billing checkout: no address')
 }
 
-/** Polar's checkout for a pack (named by its credits) or a top-up of any amount: anyone signed in, paying or not */
-export async function request_pack_checkout(pack: number | 'custom'): Promise<string> {
+/** What a person buys: a pack by its credits, a top-up of any amount, or the starter pack */
+export type PackChoice = number | 'custom' | 'starter'
+
+/** The starter pack is sold once per account, and this account has bought credits before */
+export class StarterUsedError extends Error {}
+
+/** Polar's checkout for credits: anyone signed in, paying or not */
+export async function request_pack_checkout(pack: PackChoice): Promise<string> {
 	const response = await post('/billing/checkout', { kind: 'ai_pack', pack })
+	if (response.status === 409) throw new StarterUsedError('billing checkout: the starter pack is used')
 	if (!response.ok) throw new Error(`billing checkout: ${response.status}`)
 	const body = (await response.json()) as { url?: unknown }
 	if (typeof body.url !== 'string') throw new Error('billing checkout: no address')

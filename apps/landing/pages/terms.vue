@@ -15,7 +15,7 @@ useSeoMeta({
 <template>
   <LegalArticle
     :title="t.legal.termsTitle"
-    updated="2026-12-16"
+    updated="2026-12-24"
     binding
   >
     <LegalTermsRu v-if="locale === 'ru'" />

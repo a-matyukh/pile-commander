@@ -8,8 +8,7 @@ import { cloud_unavailable, cloud_status_message } from '@/services/cloud/client
 import { PILE_AI_OPEN, ai_signed_in } from '@/store/ai'
 import { ai_wallet, load_ai_wallet } from '@/store/aiWallet'
 import { explorer_navigation } from '@/store/explorer/navigation'
-import { settings_ai_view, settings_tab } from '@/store/explorer/settings'
-import billing, { check_plan, manage_subscription, open_plans } from '@/store/billing'
+import billing, { check_plan, manage_subscription, open_ai_credits, open_plans } from '@/store/billing'
 import cloud from '@/store/cloud'
 import { format_bytes } from '@/utils/format_bytes'
 import Button from '@/ui/kit/Button.vue'
@@ -65,10 +64,11 @@ const plan = computed(() => {
 	}
 })
 
-/** A plan picked on the landing: its checkout opens after the sign-in */
-const pending_line = computed(() =>
-	billing.pending_plan ? t('billing.continue_after_sign_in', { plan: plan_name(billing.pending_plan) }) : null,
-)
+/** What the visitor came from the landing for: a plan's checkout or the AI credits open after the sign-in */
+const pending_line = computed(() => {
+	if (billing.pending_plan) return t('billing.continue_after_sign_in', { plan: plan_name(billing.pending_plan) })
+	return billing.pending_credits ? t('billing.credits_after_sign_in') : null
+})
 
 /**
  * Pile Commander AI credits in short: the balance, how many actions it is,
@@ -98,12 +98,6 @@ const ai = computed(() => {
 		bought_pct: pct(bought, bought_whole),
 	}
 })
-
-function open_ai_settings() {
-	settings_tab.value = 'ai'
-	settings_ai_view.value = 'pile'
-	void explorer_navigation.open_page('settings')
-}
 
 function read_ai() {
 	if (PILE_AI_OPEN && ai_signed_in.value) void load_ai_wallet()
@@ -169,7 +163,7 @@ const offline = computed(() => notice.value === cloud_unavailable())
 								<span class="gb">{{ ai.actions }}</span>
 							</div>
 						</div>
-						<Button variant="link" @click="open_ai_settings">
+						<Button variant="link" @click="open_ai_credits">
 							{{ t('account.ai_details') }}
 							<Icon icon="tabler:chevron-right" />
 						</Button>

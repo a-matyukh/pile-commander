@@ -163,7 +163,7 @@ export const zh: Messages = {
       rename: { label: "按内容重命名文件", caption: "根据内容取名：照片按画面，笔记按文字。想保留原名的取消勾选即可。" },
       sort: { label: "归类到文件夹", caption: "带勾选框的文件夹方案。在你点击“归类”之前，什么都不会移动。" },
       ideas: { label: "生成灵感", caption: "新的灵感以卡片形式直接出现在白板上。你添加的会变成普通笔记。" },
-      pile: { label: "Pile Commander AI", caption: "登录即可使用：无需密钥，无需设置。按积分计费：付费套餐每月赠送，从 $5 起的积分包可随时补充且永不过期。" },
+      pile: { label: "Pile Commander AI", caption: "登录即可使用：无需密钥，无需设置。按积分计费：付费套餐每月赠送，积分包可随时补充且永不过期。首个试用包只需 $2。" },
       model: { label: "你自己的模型", caption: "任何兼容 OpenAI 的服务商（用你自己的密钥），或你电脑上的 Ollama 和 LM Studio（不会向外发送任何内容）。" },
       agent: { label: "你自己的智能体", caption: "Claude、Codex 或 Cursor 通过应用的 MCP 服务器处理你的文件夹，每个方案都会在应用中打开，等你确认。桌面应用，支持 macOS 和 Linux。" },
     },
@@ -458,6 +458,9 @@ export const zh: Messages = {
       packs: "积分包",
       credits: "{credits} 积分",
       actions: "≈ {actions} 次 AI 操作",
+      starter: "一杯咖啡的价格：在你自己的文件夹上试试 AI",
+      starterOnce: "入门积分包：每个账号限购一次，且须在购买其他积分包之前",
+      starterCta: "{price} 试用",
       custom: "任意金额",
       customHint: "$5 起 · 每 $1 得 1,000 积分",
       perks: [

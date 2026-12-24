@@ -163,7 +163,7 @@ export const fr: Messages = {
       rename: { label: "Renommer les fichiers selon leur contenu", caption: "Des noms tirés de ce qu’il y a dedans : les photos d’après ce qu’elles montrent, les notes d’après ce qu’elles disent. Décochez ce qui doit rester." },
       sort: { label: "Trier dans des dossiers", caption: "Un plan de dossiers avec des cases à cocher. Rien ne bouge tant que vous ne cliquez pas sur Trier." },
       ideas: { label: "Générer des idées", caption: "De nouvelles idées en cartes, directement sur le tableau. Celles que vous ajoutez deviennent des notes ordinaires." },
-      pile: { label: "Pile Commander AI", caption: "Connectez-vous et ça marche : sans clés, sans réglages. Payé en crédits : les forfaits payants en apportent chaque mois, et les packs à partir de 5 $ les rechargent sans jamais expirer." },
+      pile: { label: "Pile Commander AI", caption: "Connectez-vous et ça marche : sans clés, sans réglages. Payé en crédits : les forfaits payants en apportent chaque mois, et les packs les rechargent sans jamais expirer. Le premier, pour essayer, coûte 2 $." },
       model: { label: "Votre modèle", caption: "N’importe quel fournisseur compatible OpenAI avec votre clé, ou Ollama et LM Studio sur votre ordinateur, qui n’envoient rien à l’extérieur." },
       agent: { label: "Votre agent", caption: "Claude, Codex ou Cursor travaille sur vos dossiers via le serveur MCP de l’app, et chaque plan s’ouvre dans l’app pour votre accord. App de bureau, macOS et Linux." },
     },
@@ -458,6 +458,9 @@ export const fr: Messages = {
       packs: "Packs de crédits",
       credits: "{credits} crédits",
       actions: "≈ {actions} actions IA",
+      starter: "Pour le prix d'un café : essayez l'IA sur vos dossiers",
+      starterOnce: "Pack de démarrage : une fois par compte, avant tout autre pack",
+      starterCta: "Essayer pour {price}",
       custom: "Montant libre",
       customHint: "à partir de 5 $ · 1 000 crédits pour 1 $",
       perks: [

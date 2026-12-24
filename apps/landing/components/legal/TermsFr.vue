@@ -159,7 +159,7 @@ const { operatorName, operatorLocation, governingLaw, abuseEmail } = useSiteLega
       Pile Commander AI exécute les actions IA de l’app — résumer un dossier, proposer des noms, trier dans des dossiers, trouver des idées — sur un modèle que nous choisissons, via notre serveur. Il est payé en crédits. Utiliser à la place votre propre fournisseur ou votre propre agent ne coûte rien ici.
     </p>
     <p>
-      Les forfaits payants incluent une allocation de crédits pour chaque mois calendaire (UTC) ; les montants figurent sur la page <NuxtLink to="/pricing">Tarifs</NuxtLink>. L’allocation est renouvelée le 1er du mois, et ce qu’il en reste ne se reporte pas. Les packs de crédits s’achètent séparément, en une fois, via Polar ; les crédits achetés n’expirent pas tant que le compte existe. Une action utilise d’abord l’allocation du forfait, puis les crédits achetés.
+      Les forfaits payants incluent une allocation de crédits pour chaque mois calendaire (UTC) ; les montants figurent sur la page <NuxtLink to="/pricing">Tarifs</NuxtLink>. L’allocation est renouvelée le 1er du mois, et ce qu’il en reste ne se reporte pas. Les packs de crédits s’achètent séparément, en une fois, via Polar ; le pack de démarrage est vendu une fois par compte, avant tout autre achat de crédits ; les crédits achetés n’expirent pas tant que le compte existe. Une action utilise d’abord l’allocation du forfait, puis les crédits achetés.
     </p>
     <p>
       Le nombre de crédits qu’une action consomme dépend de ce qu’elle envoie et reçoit ; l’app affiche le solde et chaque débit. Les crédits n’ont aucune valeur en argent, ne sont pas transférables et sont perdus à la suppression du compte.

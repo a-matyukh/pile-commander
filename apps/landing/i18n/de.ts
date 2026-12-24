@@ -163,7 +163,7 @@ export const de: Messages = {
       rename: { label: "Dateien nach Inhalt umbenennen", caption: "Namen nach dem, was drin ist: Fotos nach dem, was sie zeigen, Notizen nach dem, was sie sagen. Entferne das Häkchen bei dem, was bleiben soll." },
       sort: { label: "In Ordner sortieren", caption: "Ein Plan aus Ordnern mit Häkchen. Nichts wird verschoben, bis du auf Sortieren klickst." },
       ideas: { label: "Ideen generieren", caption: "Neue Ideen als Karten direkt auf dem Board. Die, die du hinzufügst, werden normale Notizen." },
-      pile: { label: "Pile Commander AI", caption: "Anmelden, und es läuft: ohne Schlüssel, ohne Einrichtung. Bezahlt mit Credits: bezahlte Tarife bringen sie jeden Monat, und Pakete ab 5 $ laden auf und verfallen nicht." },
+      pile: { label: "Pile Commander AI", caption: "Anmelden, und es läuft: ohne Schlüssel, ohne Einrichtung. Bezahlt mit Credits: bezahlte Tarife bringen sie jeden Monat, und Pakete laden auf und verfallen nicht. Das erste zum Ausprobieren kostet 2 $." },
       model: { label: "Dein Modell", caption: "Jeder OpenAI-kompatible Anbieter mit deinem Schlüssel, oder Ollama und LM Studio auf deinem Computer, die nichts nach außen senden." },
       agent: { label: "Dein Agent", caption: "Claude, Codex oder Cursor arbeiten über den MCP-Server der App mit deinen Ordnern, und jeder Plan öffnet sich zur Freigabe in der App. Desktop-App, macOS und Linux." },
     },
@@ -459,6 +459,9 @@ export const de: Messages = {
       packs: "Credit-Pakete",
       credits: "{credits} Credits",
       actions: "≈ {actions} KI-Aktionen",
+      starter: "Zum Preis eines Kaffees: probier die KI an deinen Ordnern aus",
+      starterOnce: "Startpaket: einmal pro Konto, vor jedem anderen Paket",
+      starterCta: "Für {price} testen",
       custom: "Beliebiger Betrag",
       customHint: "ab $5 · 1.000 Credits für je $1",
       perks: [
