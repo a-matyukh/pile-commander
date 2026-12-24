@@ -11,6 +11,7 @@ import {
 	DEFAULT_GRID_SIZE,
 	type BoardSnapSettings,
 } from '@/services/board/layout'
+import { keys_elsewhere } from '@/ui/explorer/folder_keys'
 import { useRequireWorkspace } from '@/ui/workspace/useWorkspace'
 import { t } from '@/i18n'
 import { record_action } from '@/store/history'
@@ -34,13 +35,6 @@ const ARROW_DELTAS: Record<string, Position> = {
 	ArrowDown: { x: 0, y: 1 },
 	ArrowLeft: { x: -1, y: 0 },
 	ArrowRight: { x: 1, y: 0 },
-}
-
-function isTypingTarget(target: EventTarget | null): boolean {
-	if (!(target instanceof HTMLElement)) return false
-	if (target.isContentEditable) return true
-	const tag = target.tagName
-	return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
 }
 
 /**
@@ -90,10 +84,12 @@ export function useMoveSelectedWidgets(options: UseMoveSelectedWidgetsOptions) {
 		if (!delta) return
 		if (event.defaultPrevented) return
 		if (event.metaKey || event.ctrlKey || event.altKey) return
-		if (isTypingTarget(event.target)) return
 		if (toValue(options.enabled) === false) return
 		if (!ws.can_write) return
 		if (options.editingNoteId.value) return
+		// Typing, and an open menu or dialog: the arrows are theirs. This listener
+		// captures, so it would take them before the menu sees them
+		if (keys_elsewhere(event)) return
 
 		const children = toValue(options.children)
 		const moves = compute_nudge_positions(
