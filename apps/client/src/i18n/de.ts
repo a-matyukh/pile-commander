@@ -525,6 +525,7 @@ export const de: typeof ru = {
 		quote: 'Zitat',
 		code_block: 'Codeblock',
 		callout: 'Hinweisbox',
+		callout_color: 'Farbe der Hinweisbox',
 		bold: 'Fett',
 		italic: 'Kursiv',
 		underline: 'Unterstrichen',

@@ -528,6 +528,7 @@ export const zh: typeof ru = {
 		quote: '引用',
 		code_block: '代码块',
 		callout: '提示框',
+		callout_color: '提示框颜色',
 		bold: '加粗',
 		italic: '斜体',
 		underline: '下划线',

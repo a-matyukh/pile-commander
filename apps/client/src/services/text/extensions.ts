@@ -24,7 +24,7 @@ import { Superscript } from '@tiptap/extension-superscript'
 import { Table, TableKit, renderTableToMarkdown } from '@tiptap/extension-table'
 import { Underline } from '@tiptap/extension-underline'
 import { minimal_escape, protect_heading_end, protect_line_starts } from './escape'
-import { DEFAULT_BG, is_bg_color, is_text_color, normalize_hex } from './palette'
+import { BG_COLORS, bg_hex, DEFAULT_BG, is_bg_color, is_text_color, normalize_hex } from './palette'
 
 export type Align = 'left' | 'center' | 'right'
 
@@ -591,14 +591,17 @@ const Align = Extension.create<{ default_align: Align }>({
 	},
 })
 
-const CALLOUT_LINE = /\n[ ]{0,3}(?:> ?\[![A-Za-z][\w-]*\]|<aside\b)/i
-const CALLOUT_QUOTE = /^ {0,3}> ?\[!([A-Za-z][\w-]*)\]([^\n]*)(?:\n|$)((?:[ \t]{0,3}>[^\n]*(?:\n|$))*)/
+/** `[!NOTE]` or `[!NOTE|blue]`: only a palette name counts as a color. */
+const CALLOUT_HEAD = String.raw`\[!([a-z][\w-]*)(?:\|(${BG_COLORS.map(color => color.id).join('|')}))?\]`
+const CALLOUT_LINE = new RegExp(String.raw`\n[ ]{0,3}(?:> ?${CALLOUT_HEAD}|<aside\b)`, 'i')
+const CALLOUT_QUOTE = new RegExp(String.raw`^ {0,3}> ?${CALLOUT_HEAD}([^\n]*)(?:\n|$)((?:[ \t]{0,3}>[^\n]*(?:\n|$))*)`, 'i')
 const CALLOUT_ASIDE = /^ {0,3}<aside\b[^>]*>([\s\S]*?)<\/aside>[ \t]*(?:\n|$)/i
 
 /**
  * A callout: `> [!NOTE]` as GitHub and Obsidian write it (any kind, with a
  * fold mark or a title after it), and Notion's `<aside>`, which is written
- * back as `> [!NOTE]`. `kind` keeps the word as written.
+ * back as `> [!NOTE]`. `kind` keeps the word as written. A color of its own
+ * goes after a bar, `> [!NOTE|blue]`, where Obsidian keeps callout metadata.
  */
 const Callout = Node.create({
 	name: 'callout',
@@ -609,6 +612,17 @@ const Callout = Node.create({
 		return {
 			kind: { default: 'NOTE', rendered: false },
 			suffix: { default: '', rendered: false },
+			color: {
+				default: null,
+				parseHTML: (element) => {
+					const hex = normalize_hex(element.style.backgroundColor)
+					return BG_COLORS.find(color => color.hex === hex)?.id ?? null
+				},
+				renderHTML: (attrs) => {
+					const hex = bg_hex(attrs.color as string | null)
+					return hex ? { style: `background-color: ${hex}` } : {}
+				},
+			},
 		}
 	},
 	parseHTML() {
@@ -617,9 +631,9 @@ const Callout = Node.create({
 			{ tag: 'div[data-callout]', getAttrs: element => ({ kind: ((element as HTMLElement).dataset.callout || 'note').toUpperCase() }) },
 		]
 	},
-	renderHTML({ node }) {
+	renderHTML({ node, HTMLAttributes }) {
 		const kind = String(node.attrs.kind ?? 'note').toLowerCase().replace(/[^a-z0-9-]/g, '')
-		return ['div', { 'data-callout': kind || 'note' }, 0]
+		return ['div', { 'data-callout': kind || 'note', ...HTMLAttributes }, 0]
 	},
 	markdownTokenizer: {
 		name: 'callout',
@@ -634,16 +648,17 @@ const Callout = Node.create({
 			if (aside) return { type: 'callout', raw: aside[0], kind: 'NOTE', suffix: '', tokens: lexer.blockTokens(aside[1]!.trim()) }
 			const quote = CALLOUT_QUOTE.exec(src)
 			if (!quote) return undefined
-			const inner = quote[3]!.replace(/\n$/, '').split('\n').map(line => line.replace(/^[ \t]{0,3}> ?/, '')).join('\n')
-			return { type: 'callout', raw: quote[0], kind: quote[1], suffix: quote[2], tokens: inner.trim() ? lexer.blockTokens(inner) : [] }
+			const inner = quote[4]!.replace(/\n$/, '').split('\n').map(line => line.replace(/^[ \t]{0,3}> ?/, '')).join('\n')
+			return { type: 'callout', raw: quote[0], kind: quote[1], color: quote[2]?.toLowerCase() ?? null, suffix: quote[3], tokens: inner.trim() ? lexer.blockTokens(inner) : [] }
 		},
 	},
 	parseMarkdown(token, helpers) {
 		const content = helpers.parseChildren(token.tokens ?? [])
-		return helpers.createNode('callout', { kind: token.kind, suffix: token.suffix ?? '' }, content.length ? content : [{ type: 'paragraph' }])
+		return helpers.createNode('callout', { kind: token.kind, suffix: token.suffix ?? '', color: token.color ?? null }, content.length ? content : [{ type: 'paragraph' }])
 	},
 	renderMarkdown(node, h) {
-		const head = `> [!${node.attrs?.kind ?? 'NOTE'}]${node.attrs?.suffix ?? ''}`
+		const color = node.attrs?.color ? `|${node.attrs.color}` : ''
+		const head = `> [!${node.attrs?.kind ?? 'NOTE'}${color}]${node.attrs?.suffix ?? ''}`
 		const inner = h.renderChildren(node.content ?? [], '\n\n')
 		if (!inner.trim()) return head
 		return head + '\n' + inner.split('\n').map(line => line.trim() ? `> ${line}` : '>').join('\n')

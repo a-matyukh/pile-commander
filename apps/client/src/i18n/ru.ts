@@ -518,6 +518,7 @@ export const ru = {
 		quote: 'Цитата',
 		code_block: 'Блок кода',
 		callout: 'Выноска',
+		callout_color: 'Цвет выноски',
 		bold: 'Жирный',
 		italic: 'Курсив',
 		underline: 'Подчёркнутый',

@@ -30,6 +30,11 @@ export const BG_COLORS: readonly PaletteColor[] = [
 	{ id: 'red', hex: '#fddcd9' },
 ]
 
+/** A background by its name, as a callout's color is written in the file. */
+export function bg_hex(id: string | null | undefined): string | null {
+	return BG_COLORS.find(color => color.id === id)?.hex ?? null
+}
+
 /** A bare `<mark>` reads as the yellow highlighter. */
 export const DEFAULT_BG = '#fff0a0'
 

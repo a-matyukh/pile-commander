@@ -78,6 +78,13 @@ describe('the format table of the text plan', () => {
 		expect(blocks('see > [!NOTE] here')).toEqual(['paragraph'])
 	})
 
+	test('a callout keeps its color after a bar; another word there is not one', () => {
+		kept('> [!NOTE|blue]\n> Remember')
+		kept('text\n\n> [!warning|red]- Title\n> body')
+		expect(parse_note('> [!NOTE|Blue]\n> x').content?.[0]).toMatchObject({ type: 'callout', attrs: { kind: 'NOTE', color: 'blue' } })
+		expect(blocks('> [!NOTE|url(x)]\n> x')).toEqual(['blockquote'])
+	})
+
 	test('a line break is a newline; a Tab at the start of a line survives', () => {
 		kept('line one\nline two')
 		kept('steps:\n&#9;one\n&#9;two')

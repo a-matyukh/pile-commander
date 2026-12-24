@@ -116,6 +116,30 @@ function setColor(color: RecentColor | { kind: RecentColor['kind']; hex: null })
 	if (color.hex) rememberColor({ kind: color.kind, hex: color.hex })
 }
 
+/**
+ * The selection touches a callout. Not `is('callout')`: that wants all of the
+ * selection inside, and ⌘A also takes the empty line kept after the block.
+ */
+const inCallout = computed(() => {
+	const { doc, selection } = props.editor.state
+	let found = false
+	doc.nodesBetween(selection.from, selection.to, (node) => {
+		if (node.type.name === 'callout') found = true
+		return !found
+	})
+	return found
+})
+
+/** Without the palette's grey: a plain callout is grey already. */
+const CALLOUT_COLORS = BG_COLORS.filter(color => color.id !== 'gray')
+
+/** The block's own color, by its palette name; null is the plain grey one. */
+const calloutColor = computed(() => (props.editor.getAttributes('callout').color as string | null | undefined) ?? null)
+
+function setCalloutColor(color: string | null) {
+	run(chain => chain.updateAttributes('callout', { color }))
+}
+
 const colorName = (kind: RecentColor['kind'], hex: string) => {
 	const found = (kind === 'text' ? TEXT_COLORS : BG_COLORS).find(color => color.hex === hex)
 	const name = found ? t(`editor.colors.${found.id}`) : hex
@@ -301,6 +325,30 @@ defineExpose({ openLink })
 					<Icon icon="tabler:chevron-down" class="fb-chevron" />
 				</IconButton>
 				<div v-if="open === 'color'" class="mn fb-panel fb-colors">
+					<template v-if="inCallout">
+						<div class="fb-label">{{ t('editor.callout_color') }}</div>
+						<div class="fb-swatches">
+							<button
+								type="button"
+								class="fb-swatch fb-swatch--callout"
+								:class="{ cur: !calloutColor }"
+								:data-tip="t('editor.default_color')"
+								:aria-label="`${t('editor.callout_color')}: ${t('editor.default_color')}`"
+								@click="setCalloutColor(null)"
+							/>
+							<button
+								v-for="color in CALLOUT_COLORS"
+								:key="color.id"
+								type="button"
+								class="fb-swatch"
+								:class="{ cur: calloutColor === color.id }"
+								:data-tip="t(`editor.colors.${color.id}`)"
+								:aria-label="`${t('editor.callout_color')}: ${t(`editor.colors.${color.id}`)}`"
+								:style="{ background: color.hex }"
+								@click="setCalloutColor(color.id)"
+							/>
+						</div>
+					</template>
 					<template v-if="recentColors.length">
 						<div class="fb-label">{{ t('editor.recent') }}</div>
 						<div class="fb-swatches">
@@ -612,6 +660,11 @@ defineExpose({ openLink })
 .fb-swatch.cur {
 	outline: 2px solid var(--fill-accent);
 	outline-offset: 1px;
+}
+
+/* A callout without a color of its own, as the note draws it. */
+.fb-swatch--callout {
+	background: linear-gradient(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.06)), #fff;
 }
 
 /* No background: a white square with a diagonal. */

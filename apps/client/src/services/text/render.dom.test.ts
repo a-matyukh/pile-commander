@@ -65,6 +65,8 @@ describe('render_note_html', () => {
 	test('alignment and callouts', () => {
 		expect(dom('<p align="center">c</p>').querySelector('p')?.getAttribute('style')).toMatch(/text-align: center/)
 		expect(dom('> [!WARNING]\n> careful').querySelector('div[data-callout="warning"] p')?.textContent).toBe('careful')
+		expect(dom('> [!NOTE]\n> x').querySelector('div[data-callout]')?.hasAttribute('style')).toBe(false)
+		expect(dom('> [!NOTE|blue]\n> x').querySelector<HTMLElement>('div[data-callout="note"]')?.style.backgroundColor).toBe('rgb(217, 233, 251)')
 	})
 
 	test('an empty paragraph shows as a blank line, as in the editor', () => {

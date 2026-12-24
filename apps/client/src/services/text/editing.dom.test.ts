@@ -189,6 +189,14 @@ describe('what the formatting popup runs writes the plan’s format', () => {
 		const callout = open('remember')
 		callout.chain().toggleWrap('callout').run()
 		expect(markdown(callout)).toBe('> [!NOTE]\n> remember')
+		callout.chain().updateAttributes('callout', { color: 'green' }).run()
+		expect(markdown(callout)).toBe('> [!NOTE|green]\n> remember')
+		// Copied and pasted as HTML, it keeps the color.
+		const pasted = open('')
+		pasted.commands.setContent(callout.getHTML())
+		expect(markdown(pasted)).toBe('> [!NOTE|green]\n> remember')
+		callout.chain().updateAttributes('callout', { color: null }).run()
+		expect(markdown(callout)).toBe('> [!NOTE]\n> remember')
 
 		const link = open('site')
 		select_all(link)

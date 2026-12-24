@@ -528,6 +528,7 @@ export const ja: typeof ru = {
 		quote: '引用',
 		code_block: 'コードブロック',
 		callout: 'コールアウト',
+		callout_color: 'コールアウトの色',
 		bold: '太字',
 		italic: '斜体',
 		underline: '下線',

@@ -521,6 +521,7 @@ export const en: typeof ru = {
 		quote: 'Quote',
 		code_block: 'Code block',
 		callout: 'Callout',
+		callout_color: 'Callout color',
 		bold: 'Bold',
 		italic: 'Italic',
 		underline: 'Underline',
