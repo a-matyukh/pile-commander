@@ -794,6 +794,13 @@ from the account's AI wallet.
   monthly cap (`ai_month_cap_credits`, 100 000 credits by default). A hold
   the proxy never settles is given back after 30 minutes
   (`ai-requests-release` cron).
+- **The starter pack is sold once, by the server's word.** `POST
+  /billing/checkout` answers 409 to an account with any `pack_grant` in
+  `ai_ledger`, refunded or not; the app hiding the card is only a courtesy.
+  Two checkouts opened before either is paid can both be paid, and both are
+  granted. The cap also makes testing stolen cards with $2 orders harder:
+  one paid order per account. It does not limit declined attempts, those are
+  Polar's to stop.
 - **Nothing of a request is kept.** The proxy streams the request and the
   answer through without writing them anywhere; the journal holds the model,
   tokens and cost only, and a provider error is logged by its status alone

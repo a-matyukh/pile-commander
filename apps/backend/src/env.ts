@@ -34,6 +34,13 @@ export type PolarEnv = {
 	 * dollar paid before tax. Null: not on sale
 	 */
 	ai_custom: { product_id: string; credits_per_cent: number } | null;
+	/**
+	 * POLAR_AI_STARTER="prod_x:1500": the small one-time pack to try the AI
+	 * with, sold once per account and only before any other credits purchase
+	 * (billing/routes.ts). Not one of ai_packs: those are sold again and
+	 * again, and the smallest of them is the default. Null: not on sale
+	 */
+	ai_starter: { product_id: string; credits: number } | null;
 };
 
 /** "prod_a:5000,prod_b:15000" → packs; malformed entries are dropped */
@@ -64,6 +71,7 @@ export function polar_env(source: Record<string, string | undefined> = process.e
 		products,
 		ai_packs: parse_ai_packs(source.POLAR_AI_PACKS),
 		ai_custom: custom_id ? { product_id: custom_id, credits_per_cent } : null,
+		ai_starter: parse_ai_packs(source.POLAR_AI_STARTER)[0] ?? null,
 	};
 }
 

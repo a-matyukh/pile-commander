@@ -26,6 +26,7 @@ export function order_credits(env: Env, data: Record<string, unknown>): number |
 	if (!product) return null;
 	const pack = env.polar.ai_packs.find((p) => p.product_id === product);
 	if (pack) return pack.credits;
+	if (env.polar.ai_starter?.product_id === product) return env.polar.ai_starter.credits;
 	if (env.polar.ai_custom?.product_id === product) {
 		const net = typeof data.net_amount === "number" ? data.net_amount : 0;
 		return Math.floor(net * env.polar.ai_custom.credits_per_cent);

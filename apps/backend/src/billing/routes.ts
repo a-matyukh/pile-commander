@@ -1,4 +1,4 @@
-import { ApiError, bearer_token, require_live_user, user_client } from "../auth";
+import { ApiError, bearer_token, internal_error, require_live_user, service_client, user_client } from "../auth";
 import { PAID_PLANS, type BillingInterval, type Env, type PaidPlan } from "../env";
 import { PolarApi, type PolarProduct } from "./polar";
 import { KEEPS_PLAN, product_for } from "./state";
@@ -11,6 +11,8 @@ export type BillingRouteDeps = {
 	api?: Pick<PolarApi, "create_checkout" | "create_portal_session" | "list_subscriptions" | "list_products">;
 	/** the verified caller: id from the JWT, email from Auth */
 	caller?: (req: Request) => Promise<{ id: string; email: string | null }>;
+	/** whether the account ever bought AI credits, refunded or not */
+	bought_credits?: (owner: string) => Promise<boolean>;
 };
 
 function require_billing(env: Env): string {
@@ -26,6 +28,19 @@ async function verified_caller(env: Env, req: Request): Promise<{ id: string; em
 	const token = bearer_token(req);
 	const user = await require_live_user(user_client(env, token), token);
 	return { id: user.id, email: user.email ?? null };
+}
+
+// Every credits order the webhook granted is a pack_grant row, and a refund
+// is a row of its own: a starter that was refunded still counts as bought
+async function ever_bought_credits(env: Env, owner: string): Promise<boolean> {
+	const { data, error } = await service_client(env)
+		.from("ai_ledger")
+		.select("id")
+		.eq("owner_id", owner)
+		.eq("kind", "pack_grant")
+		.limit(1);
+	if (error) throw internal_error("ai purchases lookup", error);
+	return data.length > 0;
 }
 
 async function json_object(req: Request): Promise<Record<string, unknown>> {
@@ -107,11 +122,15 @@ export async function handle_checkout(env: Env, req: Request, ip: string, deps: 
 	return Response.json({ url });
 }
 
-// POST /billing/checkout { kind: "ai_pack", pack: 5000 | "custom" } → { url }:
-// a one-time pack of AI credits (env.polar.ai_packs, named by its credits),
-// or a top-up of any amount (env.polar.ai_custom), for anybody signed in,
-// paying or not. The webhook's order.paid adds the credits. Only products
-// this server names, and only while Polar sells them as one-time products
+// POST /billing/checkout { kind: "ai_pack", pack: 5000 | "custom" | "starter" }
+// → { url }: a one-time pack of AI credits (env.polar.ai_packs, named by its
+// credits), or a top-up of any amount (env.polar.ai_custom), for anybody
+// signed in, paying or not; or the starter pack (env.polar.ai_starter), for
+// an account that never bought credits — 409 after that. The webhook's
+// order.paid adds the credits. Only products this server names, and only
+// while Polar sells them as one-time products.
+// Two starter checkouts opened before either is paid can both be paid; the
+// webhook then grants both, since the money is taken
 async function pack_checkout(
 	env: Env,
 	app_url: string,
@@ -125,6 +144,8 @@ async function pack_checkout(
 	let product: string | null = null;
 	if (body.pack === "custom") {
 		product = on_sale.custom ? env.polar.ai_custom?.product_id ?? null : null;
+	} else if (body.pack === "starter") {
+		product = on_sale.starter ? env.polar.ai_starter?.product_id ?? null : null;
 	} else {
 		// no pack named: the smallest, as the single pack used to be
 		const credits = typeof body.pack === "number" ? body.pack : on_sale.packs[0]?.credits;
@@ -132,14 +153,19 @@ async function pack_checkout(
 		product = sold ? env.polar.ai_packs.find((pack) => pack.credits === credits)?.product_id ?? null : null;
 	}
 	if (!product) throw new ApiError(503, "credits are not on sale yet");
+	if (body.pack === "starter" && (await (deps.bought_credits ?? ((id) => ever_bought_credits(env, id)))(caller.id))) {
+		throw new ApiError(409, "the starter pack is sold once, before any other credits");
+	}
 	const from = client_of(body);
-	const back = checkout_return(app_url, from);
 	const url = await api.create_checkout({
 		products: [product],
 		external_customer_id: caller.id,
 		...(caller.email ? { customer_email: caller.email } : {}),
 		...(IP_RE.test(ip) ? { customer_ip_address: ip } : {}),
-		...(from === "web" ? { ...back, success_url: `${app_url}/?billing=credits` } : back),
+		// back to the credits screen, not to the plans
+		...(from === "web"
+			? { success_url: `${app_url}/?billing=credits`, return_url: `${app_url}/?billing=credits_back` }
+			: checkout_return(app_url, from)),
 	});
 	return Response.json({ url });
 }
@@ -236,7 +262,7 @@ export function custom_price(products: PolarProduct[], custom: Env["polar"]["ai_
 }
 
 const PLANS_TTL_MS = 10 * 60 * 1000;
-type Catalog = { plans: PlanPrice[]; packs: PackPrice[]; custom: CustomPrice | null };
+type Catalog = { plans: PlanPrice[]; packs: PackPrice[]; custom: CustomPrice | null; starter: PackPrice | null };
 let plans_cache: { at: number; catalog: Catalog } | null = null;
 
 /** what is on sale in the live catalog, cached for a few minutes; shared by the list and the checkouts */
@@ -247,6 +273,7 @@ async function catalog(env: Env, api: Pick<PolarApi, "list_products">, now = Dat
 		plans: plan_prices(products, env.polar.products),
 		packs: pack_prices(products, env.polar.ai_packs),
 		custom: custom_price(products, env.polar.ai_custom),
+		starter: env.polar.ai_starter ? pack_prices(products, [env.polar.ai_starter])[0] ?? null : null,
 	};
 	plans_cache = { at: now, catalog: result };
 	return result;
@@ -256,13 +283,14 @@ async function plans_on_sale(env: Env, api: Pick<PolarApi, "list_products">, now
 	return (await catalog(env, api, now)).plans;
 }
 
-// GET /billing/plans → { plans, ai_packs, ai_custom }: prices live in Polar, limits in
-// plan_defaults; the app shows both without duplicating either. Public,
-// cached for a few minutes so a busy pricing dialog is not a Polar call each
+// GET /billing/plans → { plans, ai_packs, ai_custom, ai_starter }: prices live in
+// Polar, limits in plan_defaults; the app shows both without duplicating
+// either. The starter is a field of its own: an app that does not know it
+// would list it among the packs sold again and again. Public, cached for a few minutes so a busy pricing dialog is not a Polar call each
 export async function handle_plans(env: Env, deps: BillingRouteDeps = {}, now = Date.now()): Promise<Response> {
 	if (!env.polar.access_token) throw new ApiError(503, "billing is not configured on this server");
-	const { plans, packs, custom } = await catalog(env, deps.api ?? new PolarApi(env.polar), now);
-	return Response.json({ plans, ai_packs: packs, ai_custom: custom });
+	const { plans, packs, custom, starter } = await catalog(env, deps.api ?? new PolarApi(env.polar), now);
+	return Response.json({ plans, ai_packs: packs, ai_custom: custom, ai_starter: starter });
 }
 
 /** tests only: the next handle_plans call reads Polar again */
