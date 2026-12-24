@@ -156,7 +156,7 @@ const ideas = computed(() => ideaPlaces.map((p, i) => ({ ...p, ...t.value.ai.ide
             <div class="modes">
               <span class="mode on"><UIcon name="i-lucide-sparkles" class="vi" />{{ t.ai.pile.modes[0] }}</span>
               <span class="mode"><UIcon name="i-tabler-server-2" class="vi" />{{ t.ai.pile.modes[1] }}</span>
-              <span class="mode"><UIcon name="i-lucide-terminal" class="vi" />{{ t.ai.pile.modes[2] }}</span>
+              <span class="mode">{{ t.ai.pile.modes[2] }}<FinalAgentLogos /></span>
             </div>
             <p class="mode-d">{{ t.ai.pile.modeNote }}</p>
             <div class="wallet">

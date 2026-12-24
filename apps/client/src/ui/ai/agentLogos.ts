@@ -8,6 +8,7 @@ import { addIcon } from '@iconify/vue'
  */
 export const AGENT_LOGO = {
 	claude: 'brand:claude',
+	// Grok Build, the former Cursor: it kept the mark
 	cursor: 'brand:cursor',
 	openai: 'brand:openai',
 	antigravity: 'brand:antigravity',

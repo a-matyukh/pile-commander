@@ -28,7 +28,7 @@ const facts = [
     :n="2"
     label="AI"
     title="AI with your model, or your agent."
-    lede="Four actions in every folder: Rename files by content, Summarize this folder, Generate ideas, Sort into folders. Run them on any OpenAI-compatible model you connect, or let an agent like Claude or Cursor rename, add ideas and sort through the app's MCP server. You see a preview first, and nothing changes until you confirm."
+    lede="Four actions in every folder: Rename files by content, Summarize this folder, Generate ideas, Sort into folders. Run them on any OpenAI-compatible model you connect, or let an agent like Claude or Grok Build rename, add ideas and sort through the app's MCP server. You see a preview first, and nothing changes until you confirm."
     :facts="facts"
   >
     <Alt2AiScene />
@@ -50,10 +50,10 @@ const facts = [
 
       <article class="way">
         <p class="way-label"><UIcon name="i-lucide-terminal" class="size-4" />Your agent</p>
-        <h3 class="a2-h3">Let Claude or Cursor work on your folders.</h3>
+        <h3 class="a2-h3">Let Claude or Grok Build work on your folders.</h3>
         <p class="way-text">
           Turn on Agent access and add the app's config to Claude Desktop,
-          Claude Code or Cursor. The agent reads your bookmarked folders and
+          Claude Code, Grok Build or Antigravity. The agent reads your bookmarked folders and
           proposes new names, notes and folders. Each proposal opens in the
           app for you to confirm.
         </p>

@@ -167,10 +167,10 @@ export const zh: Messages = {
       ideas: { label: "生成灵感", caption: "新的灵感以卡片形式直接出现在白板上。你添加的会变成普通笔记。" },
       pile: { label: "Pile Commander AI", caption: "登录即可使用：无需密钥，无需设置。按积分计费：付费套餐每月赠送，积分包可随时补充且永不过期。首个试用包只需 $2。" },
       model: { label: "你自己的模型", caption: "任何兼容 OpenAI 的服务商（用你自己的密钥），或你电脑上的 Ollama 和 LM Studio（不会向外发送任何内容）。" },
-      agent: { label: "你自己的智能体", caption: "Claude、Codex 或 Cursor 通过应用的 MCP 服务器处理你的文件夹，每个方案都会在应用中打开，等你确认。桌面应用，支持 macOS 和 Linux。" },
+      agent: { label: "你自己的智能体", caption: "Claude、Codex、Grok Build 或 Antigravity 通过应用的 MCP 服务器处理你的文件夹，每个方案都会在应用中打开，等你确认。桌面应用，支持 macOS 和 Linux。" },
     },
     pile: {
-      modes: ["Pile Commander AI", "服务商", "你自己的智能体：Claude、Codex、Cursor"],
+      modes: ["Pile Commander AI", "服务商", "你的智能体"],
       modeNote: "无需密钥和设置的 AI：登录即可使用。按积分计费 —— 先用套餐的每月额度，再用你购买的积分包。",
       balance: "8,120",
       unit: "积分 · ≈ 2,030 次 AI 操作",

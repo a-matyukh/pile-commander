@@ -167,11 +167,11 @@ export const es: Messages = {
       ideas: { label: "Generar ideas", caption: "Ideas nuevas como tarjetas en el tablero. Las que agregues se convierten en notas normales." },
       pile: { label: "Pile Commander AI", caption: "Inicia sesión y funciona: sin claves ni configuración. Se paga con créditos: los planes de pago los traen cada mes, y los paquetes recargan el saldo y no caducan. El primero, para probar, cuesta 2 US$." },
       model: { label: "Tu modelo", caption: "Cualquier proveedor compatible con OpenAI con tu clave, u Ollama y LM Studio en tu computadora, que no envían nada fuera." },
-      agent: { label: "Tu agente", caption: "Claude, Codex o Cursor trabajan con tus carpetas a través del servidor MCP de la app, y cada plan se abre en la app para que lo apruebes. App de escritorio, macOS y Linux." },
+      agent: { label: "Tu agente", caption: "Claude, Codex, Grok Build o Antigravity trabajan con tus carpetas a través del servidor MCP de la app, y cada plan se abre en la app para que lo apruebes. App de escritorio, macOS y Linux." },
     },
     /** Settings → AI → Pile Commander AI (PileAiSection.vue), in the app's words */
     pile: {
-      modes: ["Pile Commander AI", "Proveedores", "Tu agente: Claude, Codex, Cursor"],
+      modes: ["Pile Commander AI", "Proveedores", "Tu agente"],
       modeNote: "IA sin claves ni configuración: inicia sesión y funciona. Se paga con créditos: primero los del mes de tu plan, luego los paquetes que compres.",
       balance: "8120",
       unit: "créditos · ≈ 2030 acciones de IA",

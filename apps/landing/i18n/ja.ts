@@ -167,10 +167,10 @@ export const ja: Messages = {
       ideas: { label: "アイデアを生成", caption: "新しいアイデアをカードとしてボード上に並べます。追加したものはふつうのノートになります。" },
       pile: { label: "Pile Commander AI", caption: "サインインするだけで使えます。キーも設定も不要です。料金はクレジット制で、有料プランには毎月付与され、パックで補充でき、期限はありません。お試し用の最初のパックは 2 ドルです。" },
       model: { label: "ご自分のモデル", caption: "OpenAI 互換のプロバイダをご自分のキーで、またはパソコン上の Ollama や LM Studio を使えます。後者は外部に何も送りません。" },
-      agent: { label: "ご自分のエージェント", caption: "Claude、Codex、Cursor がアプリの MCP サーバー経由でフォルダを扱い、各プランはアプリで確認してから実行されます。デスクトップアプリ、macOS と Linux。" },
+      agent: { label: "ご自分のエージェント", caption: "Claude、Codex、Grok Build、Antigravity がアプリの MCP サーバー経由でフォルダを扱い、各プランはアプリで確認してから実行されます。デスクトップアプリ、macOS と Linux。" },
     },
     pile: {
-      modes: ["Pile Commander AI", "プロバイダ", "ご自分のエージェント：Claude、Codex、Cursor"],
+      modes: ["Pile Commander AI", "プロバイダ", "ご自分のエージェント"],
       modeNote: "キーも設定も不要の AI。サインインするだけで使えます。料金はクレジット制で、プランの毎月の付与分、そのあと購入したパックを使います。",
       balance: "8,120",
       unit: "クレジット · 約 2,030 回の AI 操作",
