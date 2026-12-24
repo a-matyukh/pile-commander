@@ -4,6 +4,7 @@ import { t } from '@/i18n'
 import { open_external } from '@/services/openExternal'
 import { sign_up_in_browser, throwaway_password, turnstile_site_key, web_sign_up_url } from '@/services/cloud/turnstile'
 import cloud from '@/store/cloud'
+import { take_sign_up_wish } from '@/store/signUpLink'
 import Button from '@/ui/kit/Button.vue'
 import TextField from '@/ui/kit/TextField.vue'
 import TurnstileWidget from '@/ui/kit/TurnstileWidget.vue'
@@ -18,8 +19,10 @@ const SIGN_UP_CLOSED = false
 /** What follows the sign-in, said under the title (a plan picked on the landing) */
 defineProps<{ next?: string | null }>()
 
-const mode = ref<'sign_in' | 'sign_up'>('sign_in')
-const email = ref('')
+/** Opened by the desktop's "create an account in the browser": sign-up, with the address typed there */
+const wish = take_sign_up_wish()
+const mode = ref<'sign_in' | 'sign_up'>(wish && !SIGN_UP_CLOSED ? 'sign_up' : 'sign_in')
+const email = ref(wish?.email ?? '')
 const password = ref('')
 const email_missing = ref(false)
 const busy = ref(false)
@@ -104,7 +107,7 @@ const landing_url = (import.meta.env.VITE_LANDING_URL as string | undefined)?.tr
 		<p v-if="cloud.notice" class="msg ok">{{ cloud.notice }}</p>
 		<template v-if="in_browser">
 			<p class="msg">{{ t('auth.sign_up_in_browser') }}</p>
-			<Button variant="primary" block @click="open_external(web_sign_up_url())">{{ t('auth.sign_up_open_browser') }}</Button>
+			<Button variant="primary" block @click="open_external(web_sign_up_url(email))">{{ t('auth.sign_up_open_browser') }}</Button>
 		</template>
 		<template v-else-if="!(mode === 'sign_up' && signed_up)">
 			<TurnstileWidget v-if="needs_captcha" ref="captcha" @token="captcha_token = $event">

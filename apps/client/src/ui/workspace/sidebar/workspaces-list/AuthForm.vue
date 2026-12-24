@@ -122,7 +122,7 @@ const landing_url = (import.meta.env.VITE_LANDING_URL as string | undefined)
 		</p>
 		<template v-if="in_browser">
 			<p class="text-xs opacity-60">{{ t('auth.sign_up_in_browser') }}</p>
-			<UButton size="sm" block @click="open_external(web_sign_up_url())">{{ t('auth.sign_up_open_browser') }}</UButton>
+			<UButton size="sm" block @click="open_external(web_sign_up_url(email))">{{ t('auth.sign_up_open_browser') }}</UButton>
 		</template>
 		<template v-else-if="!(mode === 'sign_up' && signed_up)">
 			<TurnstileWidget v-if="needs_captcha" ref="captcha" @token="captcha_token = $event">

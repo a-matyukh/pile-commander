@@ -1,4 +1,5 @@
 import { is_desktop } from '@/isDesktop'
+import { sign_up_link } from '@/services/cloud/signUpLink'
 
 /**
  * Cloudflare Turnstile on the sign-up form. The token goes to Supabase Auth
@@ -48,10 +49,10 @@ export function load_turnstile(): Promise<TurnstileApi> {
 	return loading
 }
 
-/** Where the web app lives, for "create the account in the browser" */
-export function web_sign_up_url(): string {
-	const base = ((import.meta.env.VITE_PUBLIC_BASE_URL as string | undefined) ?? '').trim().replace(/\/$/, '')
-	return base || 'https://www.pile-commander.app'
+/** The web app's sign-up form with the typed address in it, for "create the account in the browser" */
+export function web_sign_up_url(email: string): string {
+	const base = ((import.meta.env.VITE_PUBLIC_BASE_URL as string | undefined) ?? '').trim()
+	return sign_up_link(base || 'https://www.pile-commander.app', email)
 }
 
 /**
