@@ -32,6 +32,8 @@ export const zh: Messages = {
     pricing: "价格",
     github: "GitHub 上的 Pile Commander：a-matyukh/pile-commander",
     tryBrowser: "在浏览器中试用",
+    tryDemo: "在线试玩",
+    demoNote: "不会保存",
   },
 
   download: {

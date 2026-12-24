@@ -32,6 +32,8 @@ export const de: Messages = {
     pricing: "Preise",
     github: "Pile Commander auf GitHub: a-matyukh/pile-commander",
     tryBrowser: "Im Browser testen",
+    tryDemo: "Online testen",
+    demoNote: "ohne Speichern",
   },
 
   download: {

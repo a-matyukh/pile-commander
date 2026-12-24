@@ -1,13 +1,13 @@
 <!-- Not sticky: the page gives the whole screen to the content. One row on
      a wide screen: the app's icon on the desktop (as far from the OS bar as
-     from the page's edge), the tagline beside it, the ways in (download and
-     the browser). Narrower, the tagline takes a row of its own. A phone cannot run the desktop
-     app, so there the browser comes first and the download leaves. -->
+     from the page's edge), the tagline beside it, the ways in (the demo,
+     the web app and the download). Narrower, the tagline takes a row of its own. A phone cannot run the desktop
+     app, so there the demo comes first and the download leaves. -->
 <script setup lang="ts">
 /** The landing's own header: the tagline is the page's h1. On the other
  *  pages it is a line, and the page's title is the h1 */
 const props = defineProps<{ main?: boolean }>();
-const { demoUrl } = useAppLinks();
+const { clientUrl, demoUrl } = useAppLinks();
 const { os, downloadLabel } = useDownloadCta({ localized: true });
 const t = useT();
 
@@ -31,21 +31,20 @@ const external = { target: "_blank", rel: "noopener noreferrer" };
       <FinalNameGlossCard v-if="props.main" class="gloss" />
 
       <nav class="nav" :aria-label="t.header.primary">
-        <NuxtLink to="/pricing" class="nav-link">{{ t.header.pricing }}</NuxtLink>
-        <a :href="githubUrl" v-bind="external" class="lf-btn lf-btn-sm lf-btn-outline repo" :aria-label="t.header.github">
-          <UIcon name="i-tabler-brand-github" class="size-[1.15em]" />
-          <span class="repo-name">a-matyukh/pile-commander</span>
+        <NuxtLink to="/pricing" class="lf-btn lf-btn-sm lf-btn-outline">{{ t.header.pricing }}</NuxtLink>
+        <a :href="githubUrl" v-bind="external" class="lf-btn lf-btn-sm lf-btn-outline repo" :aria-label="t.header.github" :title="t.header.github">
+          <UIcon name="i-tabler-brand-github" class="size-[1.25em]" />
         </a>
-        <a v-if="os === 'mobile'" :href="demoUrl" v-bind="external" class="lf-btn lf-btn-sm lf-btn-primary">
-          {{ t.header.tryBrowser }}
+        <!-- The demo is a sandbox, the web app keeps your files: two ways in -->
+        <a :href="demoUrl" v-bind="external" :class="os === 'mobile' ? 'lf-btn-primary' : 'lf-btn-secondary'" class="lf-btn lf-btn-sm play">
+          <span>{{ t.header.tryDemo }}</span>
+          <span class="play-note">{{ t.header.demoNote }}</span>
         </a>
-        <template v-else>
-          <a :href="demoUrl" v-bind="external" class="lf-btn lf-btn-sm lf-btn-secondary">{{ t.header.tryBrowser }}</a>
-          <NuxtLink to="/download" class="lf-btn lf-btn-sm lf-btn-primary">
-            <UIcon name="i-lucide-download" class="size-[1.1em]" />
-            {{ downloadLabel }}
-          </NuxtLink>
-        </template>
+        <a :href="clientUrl" v-bind="external" class="lf-btn lf-btn-sm lf-btn-secondary">{{ t.footer.webApp }}</a>
+        <NuxtLink v-if="os !== 'mobile'" to="/download" class="lf-btn lf-btn-sm lf-btn-primary">
+          <UIcon name="i-lucide-download" class="size-[1.1em]" />
+          {{ downloadLabel }}
+        </NuxtLink>
       </nav>
     </div>
   </header>
@@ -187,33 +186,44 @@ const external = { target: "_blank", rel: "noopener noreferrer" };
   }
 }
 
-.nav-link {
-  display: inline-flex;
-  margin-right: 0.5rem;
-  color: var(--lf-ink-2);
-  font-size: 0.9375rem;
-  text-decoration: none;
+/* The demo: what it is, and under it that nothing is saved */
+.play {
+  flex-direction: column;
+  gap: 0;
+  line-height: 1.15;
 }
 
-.nav-link:hover {
-  color: var(--lf-ink);
-}
-
-/* The repository's name, as GitHub writes it */
-.repo-name {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.8125rem;
+.play-note {
+  font-size: 0.6875rem;
   font-weight: 500;
+  opacity: 0.75;
 }
 
-/* The tagline needs the room: the repository keeps its icon */
-@media (max-width: 1360px) {
-  .repo-name {
-    display: none;
+/* The repository: a round icon button */
+.repo {
+  width: 2.25rem;
+  padding: 0;
+}
+
+/* Just wide enough for one row: tighter buttons leave the tagline its room */
+@media (min-width: 1240px) and (max-width: 1365px) {
+  .nav {
+    column-gap: 0.375rem;
   }
 
-  .repo {
+  .nav .lf-btn:not(.repo) {
     padding: 0 0.625rem;
+  }
+}
+
+/* A phone: two rows of buttons, not three */
+@media (max-width: 520px) {
+  .nav {
+    column-gap: 0.5rem;
+  }
+
+  .nav .lf-btn:not(.repo) {
+    padding: 0 0.8125rem;
   }
 }
 
@@ -233,15 +243,11 @@ const external = { target: "_blank", rel: "noopener noreferrer" };
   }
 }
 
-/* The narrowest phones: the icon, Pricing and the one action on a row; the
-   repository waits for a wider screen */
+/* The narrowest phones: Pricing and the two ways in; the repository
+   waits for a wider screen */
 @media (max-width: 369px) {
   .repo {
     display: none;
-  }
-
-  .nav-link {
-    margin-right: 0;
   }
 }
 

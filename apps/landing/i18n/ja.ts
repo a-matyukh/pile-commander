@@ -32,6 +32,8 @@ export const ja: Messages = {
     pricing: "料金",
     github: "GitHub の Pile Commander：a-matyukh/pile-commander",
     tryBrowser: "ブラウザで試す",
+    tryDemo: "ブラウザで試す",
+    demoNote: "保存されません",
   },
 
   download: {

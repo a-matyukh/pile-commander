@@ -36,6 +36,8 @@ export const en = {
     pricing: "Pricing",
     github: "Pile Commander on GitHub: a-matyukh/pile-commander",
     tryBrowser: "Try in the browser",
+    tryDemo: "Play online",
+    demoNote: "nothing is saved",
   },
 
   download: {
